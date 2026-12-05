@@ -105,3 +105,8 @@ LIMINAL's own: `sys.h`, `synth.c`, `events.c`, `keys.c`, `ui.c`.
 ## Licence
 
 GPL-3.0-only, like Felucca; see [LICENSING.md](LICENSING.md) and [CREDITS.md](CREDITS.md).
+
+
+## Physical interface vision
+
+The complete creative assignment of every physical FM-1 control — while preserving the familiar workflow — is documented in [LIMINAL — THE PHYSICAL INSTRUMENT](docs/LIMINAL_PHYSICAL_INTERFACE_CRAYON.md).
