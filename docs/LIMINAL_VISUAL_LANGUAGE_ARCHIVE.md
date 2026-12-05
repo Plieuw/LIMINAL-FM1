@@ -155,3 +155,90 @@ Agents hoeven niet te wachten op toestemming om concepten te verkennen. Nieuwe v
 **LIMINAL is een speelbaar kunstwerk: de muzikant speelt niet alleen noten, maar tekent, vormt, laat groeien en transformeert een muzikaal canvas.**
 
 Dit archief is een uitnodiging tot verbeelding, geen stijlpolitie. Als iets visueel onverwacht, muzikaal betekenisvol en technisch haalbaar is, hoort het thuis in LIMINAL.
+
+
+---
+
+## 12. Bounded Generative Artistry — vrijheid binnen een wereldgrammatica
+
+**Hoofdregel: genereer zoveel mogelijk, maar altijd binnen de kleine, herkenbare kaders van de actieve wereld of het actieve model.**
+
+Een wereld is geen vooraf gerenderde skin en ook geen onbeperkte willekeur-generator. Iedere wereld definieert een compacte visuele grammatica: een beperkt vocabulaire van vormen, materialen, relaties, bewegingen en transformaties. De generator combineert die bouwstenen telkens opnieuw op basis van muzikale gebeurtenissen en de actuele toestand.
+
+### 12.1 De grammatica per wereld
+
+Elke wereld beschrijft minimaal:
+
+1. **Vormvocabulaire:** de toegestane basisvormen, lijnen, contouren, symbolen en structuren.
+2. **Materiaalpalet:** een kleine familie van visuele materialen, texturen en kleurrelaties.
+3. **Ruimtelijke regels:** hoe elementen zich ordenen, vertakken, clusteren, overlappen of verspreiden.
+4. **Bewegingsregels:** toegestane groei, rotatie, pulsatie, stroming, vervorming, verval en overgang.
+5. **Muzikale koppelingen:** welke events en dimensies welke eigenschappen beïnvloeden.
+6. **Grenzen:** maximale aantallen elementen, vertakkingsdiepte, levensduur, bewegingssnelheid en updatefrequentie.
+7. **Variatiebron:** een reproduceerbare seed en begrensde variatie, zodat dezelfde muzikale situatie herkenbaar kan terugkeren.
+
+De grammatica moet klein genoeg zijn om de identiteit van de wereld te bewaren, maar rijk genoeg om veel verschillende composities te genereren.
+
+### 12.2 Voorbeelden van wereldgebonden generativiteit
+
+- **HERBARIUM:** groeit alleen met botanisch geïnspireerde onderdelen: stengels, nerven, bladeren, knoppen, wortels en vertakkingen. Muziek bepaalt groeirichting, vertakking, dichtheid en bloeitijd.
+- **ASTROLABE:** gebruikt banen, cirkels, ellipsen, snijpunten, orbitale markeringen en fasebogen. Ritme en pitch bepalen omlooptijd, verhouding en onderlinge verschuiving.
+- **BALNEA:** gebruikt vloeistofvelden, rimpels, stromingslijnen, poelen en zachte contouren. Envelopes en resonantie sturen golfvorming, menging en uitdoving.
+- **GLYPH:** gebruikt een eigen set abstracte tekens, verbindingen, herhalingen en grammaticale transformaties. Frases worden visuele syntax; het resultaat blijft een originele LIMINAL-notatie, geen reconstructie van een historische taal.
+- **CRYSTAL:** gebruikt facetten, roosters, breuklijnen, symmetrie en gecontroleerde defecten. Harmonie en timbre bepalen groei, vervorming en kristalstructuur.
+- **MYCELIUM:** gebruikt knopen, hyfen, verbindingen, clusters en vertakkingen. Stemmen en muzikale interacties bepalen waar het netwerk groeit en welke verbindingen actief blijven.
+
+Deze voorbeelden zijn startgrammatica's, geen definitieve art direction. Agents mogen nieuwe werelden ontwerpen.
+
+### 12.3 Variatie zonder identiteitsverlies
+
+Generatieve variatie mag onder meer komen uit:
+- Andere composities en onderlinge verhoudingen.
+- Variabele aantallen binnen vaste limieten.
+- Kleine verschuivingen in vorm, schaal, rotatie en timing.
+- Muzikale seed, frase, envelope, velocity, harmonie en ritmische dichtheid.
+- Langzame evolutie tussen opeenvolgende muzikale gebeurtenissen.
+
+Variatie mag niet leiden tot een willekeurige stijlbreuk. Een HERBARIUM-vorm mag onverwacht groeien, maar mag niet ongemotiveerd veranderen in een futuristische HUD of een ASTROLABE-diagram. De wereldgrammatica blijft herkenbaar.
+
+### 12.4 Crossbreeding is expliciet en begrensd
+
+Wanneer twee werelden worden gecombineerd, blijft hun afkomst zichtbaar. Gebruik een expliciete crossbreed-regel:
+- Kies een primaire wereldgrammatica.
+- Kies één secundaire grammatica of een klein aantal gedeelde motieven.
+- Definieer welke eigenschappen mogen worden uitgewisseld.
+- Beperk het aandeel en de complexiteit van de secundaire grammatica.
+- Behoud de visuele leesbaarheid en herkenbaarheid van de primaire wereld.
+
+Een crossbreed is dus geen onbegrensde mix van alle stijlen. Het is een nieuwe, herkenbare hybride met eigen regels en een eigen seed.
+
+### 12.5 Resourcebudgetten zijn onderdeel van de kunstvorm
+
+De generator moet rekening houden met de FM1:
+- Stel per wereld harde limieten in voor primitives, objecten, vertakkingsdiepte en actieve animaties.
+- Gebruik vaste of vooraf begrensde datastructuren.
+- Hergebruik geometrie en tekenroutines waar mogelijk.
+- Werk met detailniveaus: **SEED** (enkele eenvoudige vormen), **GROWTH** (meer relaties en variatie), **ECOSYSTEM** (rijkere compositie binnen vaste maxima).
+- Verminder eerst detail, deeltjes, lagen en updatefrequentie wanneer rendering te zwaar wordt; behoud de wereldidentiteit en essentiële muzikale feedback.
+- Laat visuele complexiteit nooit audio-stabiliteit, note-off of directe bediening verdringen.
+
+Begrensde middelen zijn geen artistiek nadeel. Ze dwingen iedere wereld tot een eigen, sterke beeldtaal.
+
+### 12.6 Generatieve continuïteit en geheugen
+
+Gebruik waar passend een deterministische seed die aan een preset, Synthesis Seed of bewust bewaarde visuele toestand gekoppeld kan worden. De wereld kan door de tijd evolueren, maar moet niet bij iedere frame volledig opnieuw worden uitgevonden.
+
+Bewaar bij voorkeur compacte toestand: seed, actieve grammatica, enkele parameters en relevante muzikale relaties. Sla geen complete reeks gerenderde frames op als dat niet nodig is.
+
+### 12.7 Acceptatiecriteria
+
+Een wereldgebonden generator is geslaagd wanneer:
+- Een reeks gegenereerde composities duidelijk tot dezelfde wereld behoort.
+- Twee sessies met dezelfde seed en dezelfde eventreeks reproduceerbaar zijn, voor zover de implementatie dit vereist.
+- Variatie zichtbaar en muzikaal betekenisvol is.
+- De generator nooit buiten zijn ingestelde limieten groeit.
+- Crossbreeding herkenbaar en beheersbaar blijft.
+- De compositie op het kleine display leesbaar blijft.
+- Rendering voorspelbaar blijft en de audio-thread niet belast.
+
+**Ontwerpregel:** maximale verbeelding, minimale grammatica, harde grenzen. Iedere wereld heeft weinig regels, maar veel manieren om die regels muzikaal tot leven te brengen.
