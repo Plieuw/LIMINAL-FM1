@@ -115,3 +115,9 @@ The complete creative assignment of every physical FM-1 control — while preser
 ## Reciprocal instrument philosophy
 
 LIMINAL's next design direction — equal creative initiative, musical (not personal) memory, and instrument-first interaction — is documented for all agents in [THE INSTRUMENT THAT PLAYS BACK](docs/LIMINAL_RECIPROCAL_INSTRUMENT_PHILOSOPHY.md).
+
+## World × Synthesis universe
+
+The next synthesis direction is documented in [LIMINAL — THE EVOLVING SYNTHESIS UNIVERSE](docs/LIMINAL_WORLD_SYNTHESIS_UNIVERSE.md). It defines twelve initial synthesis worlds, shared DSP primitives, hybrid crossbreeding, adaptive complexity, Synthesis Seeds and the rules all firmware, DSP and UI agents should follow.
+
+**Design direction:** all worlds are equal creative entry points; synthesis methods may cooperate; complexity adapts to musical need and measured FM1 resources. This is a conceptual baseline, not a claim that the proposed worlds are already implemented or hardware-verified.
