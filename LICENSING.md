@@ -11,6 +11,7 @@ Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments, and the 
 
 - the firmware: `firmware/` (app, HAL, update loader)
 - the build script and tools: `build.sh`, `tools/`
+- the web installer: `web/`
 - the host tests: `tests/`
 
 If you distribute this firmware, or firmware derived from it (a `.fwsc` package, a device with it inside), you must
@@ -30,7 +31,8 @@ A `.fwsc` package made by `tools/build.py` holds three unmodified files from the
 (<https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK>, `cpu/wl82/tools/`): `uboot.boot` (the boot loader), `cfg_tool.bin`
 (the chip configuration) and `eq_cfg_hw.bin` (the default hardware EQ table). They are read from your SDK checkout at
 build time (see BUILDING.md), are licensed under Apache-2.0 (`LICENSES/Apache-2.0.txt`), and their copyright stays with
-JieLi Technology. Every distribution of a package carries the licence texts with it (`tools/build.py --release` copies them).
+JieLi Technology. Every distribution of a package carries the licence texts with it (`tools/build.py --release` and
+`web/make_site.py` copy them).
 
 ## No vendor material
 

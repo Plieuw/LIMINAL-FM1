@@ -353,9 +353,9 @@ static const uint8_t STR1[] = {20, 3, 'P', 0, 'l', 0, 'i', 0, 'e', 0, 'u', 0, 'w
 /* (the instrument's name with "FM-1" in it: any FM-1 updater (Felucca's, other firmwares') finds the port by that name,
  * so moving to another firmware needs nothing more) */
 #ifdef FELUCCA_LOADER
-static const uint8_t STR2[] = {38, 3, 'H', 0, 'A', 0, 'W', 0, 'K', 0, ' ', 0, 'C', 0, 'H', 0, 'U', 0, 'A', 0, ' ', 0, 'F', 0, 'M', 0, '-', 0, '1', 0, ' ', 0, 'O', 0, 'T', 0, 'A', 0};
+static const uint8_t STR2[] = {34, 3, 'L', 0, 'I', 0, 'M', 0, 'I', 0, 'N', 0, 'A', 0, 'L', 0, ' ', 0, 'F', 0, 'M', 0, '-', 0, '1', 0, ' ', 0, 'O', 0, 'T', 0, 'A', 0};
 #else
-static const uint8_t STR2[] = {30, 3, 'H', 0, 'A', 0, 'W', 0, 'K', 0, ' ', 0, 'C', 0, 'H', 0, 'U', 0, 'A', 0, ' ', 0, 'F', 0, 'M', 0, '-', 0, '1', 0};
+static const uint8_t STR2[] = {26, 3, 'L', 0, 'I', 0, 'M', 0, 'I', 0, 'N', 0, 'A', 0, 'L', 0, ' ', 0, 'F', 0, 'M', 0, '-', 0, '1', 0};
 #endif
 
 static int get_desc(uint32_t wvalue, const uint8_t **d, uint16_t *l)

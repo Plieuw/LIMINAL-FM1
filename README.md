@@ -30,7 +30,13 @@ things put in:
 | OCT- + OCT+ 5 s | update mode (UBOOT); the installers also reach it over USB |
 | PLAY green | lit while the second core works |
 
-## Build, test, install
+## Install
+
+**https://plieuw.github.io/LIMINAL-FM1/** in Chrome or Edge, FM-1 on USB. The page installs only the latest full
+release. Until there is one (nothing has run on an FM-1 yet) it offers "a LIMINAL file of your own": unzip a run's
+artifact from GitHub Actions and pick its `liminal.fwsc`.
+
+## Build, test
 
 See [BUILDING.md](BUILDING.md): `./build.sh` makes `build/liminal.fwsc`, `tests/run_tests.sh` runs the host tests,
 `python3 tools/fm1_install.py build/liminal.fwsc` installs. GitHub Actions builds every push; the `.fwsc` is the run's

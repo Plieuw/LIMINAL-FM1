@@ -1,6 +1,9 @@
 # LIMINAL: on every push (main, beta/...) and pull request, build the firmware and run the host tests; the .fwsc is the
 # run's artifact. A release: Run workflow with a version X.Y.Z, or push a tag vX.Y.Z: a release build and a GitHub
-# pre-release with the .fwsc. Nothing is published to an install page (CLAUDE.md: a build goes to one FM-1 first).
+# release with the .fwsc (a pre-release unless "tested" is true).
+# The install page (GitHub Pages, https://<owner>.github.io/<repo>/) installs only the latest full release, never a
+# build of main (CLAUDE.md: a build goes to one FM-1 first). With no full release yet it offers only "a file of your
+# own": a run's .fwsc, as a beta. One-time setup: Settings > Pages > Build and deployment > Source: "GitHub Actions".
 name: firmware
 
 on:
@@ -14,8 +17,8 @@ on:
         description: "make a release of this commit: its version X.Y.Z (e.g. 1.9.9); the tag vX.Y.Z is made with it"
         required: false
         default: ""
-      draft:
-        description: "the release as a draft (not published: to try its .fwsc first; publish it on GitHub later)"
+      tested:
+        description: "true: this version has run on an FM-1, a full release (the install page offers it); false: a pre-release"
         required: false
         default: "false"
 
@@ -109,6 +112,33 @@ jobs:
       - name: Tests
         run: sh tests/run_tests.sh
 
+      - name: Installer site
+        env:
+          SOURCE_URL: ${{ github.server_url }}/${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        # the latest full release (pre-releases are skipped by releases/latest); none yet: own files only
+        run: |
+          set -e
+          if [ -n "${{ steps.ver.outputs.release }}" ] && [ "${{ github.event.inputs.tested }}" = "true" ]; then
+            python3 web/make_site.py build/liminal.fwsc "${{ steps.ver.outputs.label }}" site
+          else
+            api="$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases/latest"
+            tag=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "$api" 2>/dev/null | python3 -c "import json,sys; print(json.load(sys.stdin).get('tag_name',''))" 2>/dev/null || true)
+            if [ -n "$tag" ] && curl -fsSL -o build/latest-release.fwsc "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$tag/liminal.fwsc"; then
+              echo "install page: the latest release, $tag"
+              python3 web/make_site.py build/latest-release.fwsc "$tag" site
+            else
+              echo "install page: no full release yet (own files only)"
+              python3 web/make_site.py - none site
+            fi
+          fi
+
+      - name: Pages artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
       - name: Firmware file
         uses: actions/upload-artifact@v4
         with:
@@ -124,6 +154,20 @@ jobs:
         with:
           name: release
           path: build/release-${{ steps.ver.outputs.release }}/
+
+  pages:
+    needs: build
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}webapp/installer/
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
 
   release:
     needs: build
@@ -143,6 +187,13 @@ jobs:
           tar -czf release/LICENSES.tar.gz -C release LICENSES
           TAG="${GITHUB_REF_NAME}"
           [ -n "${{ github.event.inputs.release }}" ] && TAG="v${{ github.event.inputs.release }}"
+          if [ "${{ github.event.inputs.tested }}" = "true" ]; then
+            PRE=""
+            NOTES="Install: open https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/ in Chrome or Edge, connect the FM-1 by USB and press Install. Or: python3 tools/fm1_install.py liminal.fwsc"
+          else
+            PRE="--prerelease"
+            NOTES="Not yet run on an FM-1. Try it on one FM-1 with an FM-1 Transporter at hand (install page: A LIMINAL file of your own). Or: python3 tools/fm1_install.py liminal.fwsc"
+          fi
           gh release create "$TAG" $(find release -maxdepth 1 -type f) --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --prerelease --title "LIMINAL $TAG" \
-            --notes "Untested on hardware until said otherwise. Try on one FM-1 with an FM-1 Transporter at hand. Install: python3 tools/fm1_install.py liminal.fwsc"
+            $PRE --title "LIMINAL $TAG" \
+            --notes "$NOTES"

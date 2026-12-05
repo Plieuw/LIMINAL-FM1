@@ -84,7 +84,16 @@ python3 tools/fm1_install.py build/liminal.fwsc
 python3 tools/fm1_install.py --info          # identity of the connected FM-1
 ```
 
-It talks to the running firmware (the M-UPGRADE entry, `firmware/src/ota.c`): keep it in your own builds, or
+Or with the web installer in Chrome or Edge: make a local copy of the site and open it from `localhost`
+(Web MIDI needs a secure context):
+
+```
+python3 web/make_site.py build/liminal.fwsc dev /tmp/liminal-site
+cd /tmp/liminal-site && python3 -m http.server 8000
+# open http://localhost:8000/webapp/installer/
+```
+
+Both talk to the running firmware (the M-UPGRADE entry, `firmware/src/ota.c`): keep it in your own builds, or
 the next install needs UBOOT. Back to the official firmware: `python3 tools/fm1_install.py FM-1.fwsc` with the
 official V15 file from M-VAVE.
 
