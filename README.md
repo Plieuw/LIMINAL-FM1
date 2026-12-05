@@ -138,3 +138,10 @@ LIMINAL's visual identity is an artistic, eccentric and playful canvas, not a co
 ## Visual moodboard — shared art direction
 
 The [Playable Canvas moodboard](docs/assets/LIMINAL_PLAYABLE_CANVAS_MOODBOARD.svg) is the shared visual starting point for UI, graphics, DSP and synthesis agents. It is a direction, not a fixed skin: each world keeps a compact visual grammar while generating new musical compositions. Read it together with the [Visual Language Archive](docs/LIMINAL_VISUAL_LANGUAGE_ARCHIVE.md).
+
+
+## FM1 feasibility & implementation blueprint
+
+The shared [LIMINAL — FM1 Feasibility & Implementation Blueprint](docs/engineering/LIMINAL_FM1_FEASIBILITY_IMPLEMENTATION_BLUEPRINT.md) translates the multidimensional sound universe, Musical Behaviour Engine, Musical Memory Garden, Playable Canvas and SYNAPTIC direction into a staged plan for the actual FM1 hardware. It separates repository-described functionality from proposed work and hardware-verified results, defines a required hardware/resource audit, preserves the existing physical controls and realtime safety rules, and gives concrete work packages and release gates to firmware, DSP, behaviour, UI, memory, BLE and QA agents.
+
+**Implementation rule:** measure first; extend the shared engine; keep every phase independently playable. No unverified claims about polyphony, CPU headroom, LEDs, BLE mesh or hardware compatibility.
