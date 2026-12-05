@@ -242,3 +242,16 @@ Een wereldgebonden generator is geslaagd wanneer:
 - Rendering voorspelbaar blijft en de audio-thread niet belast.
 
 **Ontwerpregel:** maximale verbeelding, minimale grammatica, harde grenzen. Iedere wereld heeft weinig regels, maar veel manieren om die regels muzikaal tot leven te brengen.
+
+
+---
+
+## 13. Visueel moodboard — gedeelde art direction
+
+Het eerste visuele referentieblad staat in **[LIMINAL — THE PLAYABLE CANVAS MOODBOARD](assets/LIMINAL_PLAYABLE_CANVAS_MOODBOARD.svg)**. Gebruik dit als gezamenlijke visuele starttaal voor UI-, graphics-, DSP- en synthesis-agents.
+
+Het moodboard is richtinggevend, geen pixel-perfecte UI-specificatie. Het verankert de combinatie van organische en geometrische vormen, botanische en kosmische motieven, tactiele materialen, gelaagde composities en een bespeelbaar canvas. De zes getoonde wereldgrammatica's zijn voorbeelden; de volledige wereldfamilie mag verder groeien.
+
+**Agent-instructie:** gebruik het moodboard samen met dit archief. Ontwerp nieuwe beelden vanuit de grammatica van de actieve wereld, laat muzikale events het canvas betekenisvol veranderen en documenteer nieuwe visuele vondsten. Kopieer het moodboard niet als één vaste skin. Iedere sessie mag een eigen compositie voortbrengen.
+
+De gegenereerde conceptplaat in de ontwerpsessie is aanvullende inspiratie; de SVG in de repository is de lichte, schaalbare en versiebeheerbare referentie voor agents.
