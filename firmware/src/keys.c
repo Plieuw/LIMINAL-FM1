@@ -102,4 +102,5 @@ static void keys_block(void)
     }
     keyboard_block();
     midi_in_block();
+    net_block(CTL);                              /* SYNAPTIC: the peers' notes (events.c) */
 }

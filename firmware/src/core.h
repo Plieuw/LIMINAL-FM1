@@ -22,6 +22,8 @@ int ble_app_scan_device(uint8_t index, char name[24], int *rssi);
 int ble_app_connect(uint8_t index);
 void ble_app_disconnect(void);
 void ble_app_task(void);
+int ble_app_sysex_send(const uint8_t *b, uint32_t n);   /* SYNAPTIC frames (synnet.c) */
+int ble_app_sysex_take(uint8_t *b, uint32_t max);
 
 #define CTL 32                   /* frames per block: keys and MIDI are handled once a block (~0.7 ms) */
 #define NVOICE 8                 /* synth voices (synth.c); every other sounding voice renders on the second core */

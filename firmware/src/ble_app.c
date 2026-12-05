@@ -5,8 +5,10 @@
  * copy fixed-size events into bounded single-producer/single-consumer rings.
  * TIMER5 routes them into Felucca's MIDI queue as source 3 (keys.c: events.c's SRC_BLE).
  * The stack, the WL82 driver and its HAL are HAWK CHUA's, byte for byte (BLE MIDI confirmed on an FM-1 there).
- * The one LIMINAL change: no clock scheduler (LIMINAL follows no external clock yet), so BLE realtime messages
- * (clock, start, stop) are dropped here; everything else is as in HAWK CHUA.
+ * LIMINAL's changes: no clock scheduler (LIMINAL follows no external clock yet), so BLE realtime messages
+ * (clock, start, stop) are dropped here; and SysEx both ways for SYNAPTIC (synnet.c): frames in are assembled in
+ * TIMER5 and handed to the main loop (ble_app_sysex_take), frames out queue in a ring of their own that the radio
+ * drains between notes, a frame never split by a note (ble_app_midi_peek). The rest is HAWK CHUA's.
  */
 #include "ble/ble.h"
 #include "ble/ble_util.h"
@@ -33,6 +35,17 @@ static volatile uint32_t bao_w, bao_r;
 static volatile uint8_t ba_live;
 static uint8_t ba_held[16][16] BLE_POOL;
 static volatile uint32_t ba_rx_drop, ba_tx_drop;
+/* SYNAPTIC SysEx: out (main loop -> radio IRQ), in (TIMER5 -> main loop) */
+#define BA_SXQ 64u
+#define BA_SXF 4u
+#define BA_SXLEN 40u
+static uint32_t ba_sx_out[BA_SXQ] BLE_POOL;
+static volatile uint32_t bso_w, bso_r;
+static uint8_t ba_sx_cur;                        /* (radio IRQ) 1: in the middle of sending a frame */
+static uint8_t ba_sx_in[BA_SXF][BA_SXLEN] BLE_POOL;
+static uint8_t ba_sx_in_n[BA_SXF];
+static volatile uint32_t bsi_w, bsi_r;
+static uint8_t ba_sx_buf[BA_SXLEN], ba_sx_len, ba_sx_on;   /* (TIMER5) the frame being assembled */
 
 #if FELUCCA_BLE_RUNTIME
 /* The radio stays initialized after first use, but every boot starts Off.
@@ -94,6 +107,17 @@ static uint32_t ble_app_when(uint16_t ts)
 /* Stack -> firmware callbacks. All are bounded and allocation-free. */
 BLE_API int ble_app_midi_peek(uint32_t *pkt, uint32_t *t_ms)
 {
+    if (!ba_sx_cur && bao_r == bao_w && bso_r != bso_w)
+        ba_sx_cur = 1;                           /* (no note waiting: a SYNAPTIC frame, all of it) */
+    if (ba_sx_cur) {
+        if (bso_r == bso_w) {                    /* (cannot be: frames are published whole) */
+            ba_sx_cur = 0;
+            return 0;
+        }
+        *pkt = ba_sx_out[bso_r % BA_SXQ];
+        *t_ms = fm1_ms;
+        return 1;
+    }
     if (bao_r == bao_w)
         return 0;
     *pkt = ba_out[bao_r % BAQ].pkt;
@@ -103,8 +127,73 @@ BLE_API int ble_app_midi_peek(uint32_t *pkt, uint32_t *t_ms)
 
 BLE_API void ble_app_midi_pop(void)
 {
+    if (ba_sx_cur) {
+        uint32_t cin = ba_sx_out[bso_r % BA_SXQ] & 15u;
+        bso_r++;
+        if (cin >= 5u && cin <= 7u)              /* (the frame's end) */
+            ba_sx_cur = 0;
+        return;
+    }
     if (bao_r != bao_w)
         bao_r++;
+}
+
+/* main loop: a whole SysEx frame (F0 .. F7) out; 0 queued, -1 no link or no room (the router counts it) */
+int ble_app_sysex_send(const uint8_t *b, uint32_t n)
+{
+    uint32_t pk = (n + 2u) / 3u, i, w = bso_w;
+    if (!ba_live || n < 2u || b[0] != 0xF0u || b[n - 1u] != 0xF7u || BA_SXQ - (bso_w - bso_r) < pk)
+        return -1;
+    for (i = 0; i < n; i += 3u) {                /* USB-MIDI packets: CIN 4 (three, going on), 5/6/7 (the end) */
+        uint32_t left = n - i, cin = left > 3u ? 4u : left == 3u ? 7u : left == 2u ? 6u : 5u, pkt = cin, k;
+        for (k = 0; k < 3u && k < left; k++)
+            pkt |= (uint32_t)b[i + k] << (8u * (k + 1u));
+        ba_sx_out[w++ % BA_SXQ] = pkt;
+    }
+    RING_PUBLISH();
+    bso_w = w;                                   /* (published whole) */
+    return 0;
+}
+
+/* main loop: the next whole frame that came in; its length, 0 none */
+int ble_app_sysex_take(uint8_t *b, uint32_t max)
+{
+    uint32_t i, n;
+    if (bsi_r == bsi_w)
+        return 0;
+    n = ba_sx_in_n[bsi_r % BA_SXF];
+    for (i = 0; i < n && i < max; i++)
+        b[i] = ba_sx_in[bsi_r % BA_SXF][i];
+    RING_PUBLISH();
+    bsi_r++;
+    return (int)(n < max ? n : max);
+}
+
+static void ba_sx_byte(uint8_t c)                /* TIMER5: SysEx octets into a frame */
+{
+    if (c == 0xF0u) {
+        ba_sx_on = 1;
+        ba_sx_len = 0;
+    }
+    if (!ba_sx_on)
+        return;
+    if (ba_sx_len >= BA_SXLEN) {                 /* (too long for SYNAPTIC: dropped) */
+        ba_sx_on = 0;
+        return;
+    }
+    ba_sx_buf[ba_sx_len++] = c;
+    if (c == 0xF7u) {
+        ba_sx_on = 0;
+        if (bsi_w - bsi_r < BA_SXF) {
+            uint32_t i;
+            for (i = 0; i < ba_sx_len; i++)
+                ba_sx_in[bsi_w % BA_SXF][i] = ba_sx_buf[i];
+            ba_sx_in_n[bsi_w % BA_SXF] = ba_sx_len;
+            RING_PUBLISH();
+            bsi_w++;
+        } else
+            ba_rx_drop++;
+    }
 }
 
 BLE_API void ble_app_midi_in(uint32_t pkt, uint16_t ts, uint16_t last_ts)
@@ -160,7 +249,11 @@ static void ble_app_poll(void)
         uint32_t cin = pkt & 15u;
         uint32_t st = (pkt >> 8) & 255u;
         bai_r++;
-        if (cin >= 8u && cin <= 0xEu && (st >> 4) == cin) {
+        if (cin >= 4u && cin <= 7u) {           /* SysEx (SYNAPTIC) */
+            uint32_t k, nb = cin == 4u || cin == 7u ? 3u : cin == 6u ? 2u : 1u;
+            for (k = 0; k < nb; k++)
+                ba_sx_byte((uint8_t)(pkt >> (8u * (k + 1u))));
+        } else if (cin >= 8u && cin <= 0xEu && (st >> 4) == cin) {
             uint32_t ch = st & 15u;
             uint32_t note = (pkt >> 16) & 127u;
             if (cin == 9u && ((pkt >> 24) & 127u))

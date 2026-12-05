@@ -14,7 +14,10 @@
  *   GLO       the NETWORK view (BLE MIDI, the start of SYNAPTIC), connected as on HAWK CHUA's BLE MIDI page:
  *             KNOB 1 BLE MODE (OFF, DEVICE, HOST: turning it starts the radio), KNOB 2 SCAN, KNOB 3 the DEVICE,
  *             KNOB 4 LINK (connect / disconnect). GLO again: back. The radio is off at every power-on (builds without
- *             BLE say so) */
+ *             BLE say so)
+ *   GLO 2x    the SYNAPTIC view: the other nodes and how they are reached (a line: direct; dotted: through others),
+ *             PRESETS the peer, KNOB 1 MODE (PLAY, ECHO, CALL, MUTATION, GRAFT), KNOB 2 SEND, KNOB 3 RECEIVE (NONE,
+ *             NOTES, LEVELS, ALL), KNOB 4 INFLUENCE (synnet.c). GLO 3x: back */
 #define UI_VERSION FELUCCA_VERSION
 #define UI_PALETTE 4u                    /* VIOLET (build/gen/ui_palettes.h) */
 #define SET_MAGIC 0x4C494D32u            /* "LIM2" */
@@ -53,6 +56,8 @@ typedef struct {
     uint8_t character, mode, bpm;
     uint8_t lvl[4];
     uint8_t coupling, pad[3];
+    uint16_t node_id;                            /* SYNAPTIC: this node (0: none yet; LIM2 saved before it: 0) */
+    uint8_t pad2[2];
 } settings_t;
 
 static void character_load(uint32_t ch)          /* its levels and mode (the knobs then change them) */
@@ -74,10 +79,10 @@ static void settings_boot(void)          /* power-on, before the audio */
         fm1_emu = 1;
     irq_restore(f);
     character_load(0);
-    if (!flash_ok)
-        return;
+    syn_id = 0;
+    if (flash_ok) {
     memset(&s, 0, sizeof s);
-    if (st_load(OBJ_SETTINGS, &s, sizeof s) >= (int)sizeof s && s.magic == SET_MAGIC) {
+    if (st_load(OBJ_SETTINGS, &s, sizeof s) >= (int)__builtin_offsetof(settings_t, node_id) && s.magic == SET_MAGIC) {
         uint32_t j;
         sys.octave = (int8_t)clamp(s.octave, OCT_MIN, OCT_MAX);
         character_load(s.character);
@@ -86,6 +91,12 @@ static void settings_boot(void)          /* power-on, before the audio */
         sys.coupling = s.coupling & 127u;
         for (j = 0; j < 4u; j++)
             sys.lvl[j] = s.lvl[j] & 127u;
+        syn_id = s.node_id & 0x3FFFu;
+    }
+    }
+    if (!syn_id) {                               /* a new node: an identity from the clock (kept by the next SAVE) */
+        uint32_t t = fm1_ticks() * 2654435761u ^ fm1_ms * 40503u;
+        syn_id = (uint16_t)(1u + (t >> 7) % 0x3FFEu);
     }
 }
 
@@ -101,6 +112,7 @@ static int settings_save(void)           /* 0 = saved */
     s.mode = sys.mode;
     s.bpm = sys.bpm;
     s.coupling = sys.coupling;
+    s.node_id = syn_id;
     {
         uint32_t j;
         for (j = 0; j < 4u; j++)
@@ -123,7 +135,8 @@ static void note_name(char *b, uint32_t n)
 }
 
 /* ----------------------------------------------------------- network --- */
-enum { PAGE_MORPHIC, PAGE_NETWORK };
+enum { PAGE_MORPHIC, PAGE_NETWORK, PAGE_SYNAPTIC };
+static uint8_t syn_sel;                          /* the peer the SYNAPTIC view points at (router slot) */
 static uint8_t net_cursor;                       /* the scanned device KNOB 3 points at (HAWK CHUA's ble_sel) */
 static const char *const ROLE_NAME[3] = {"OFF", "DEVICE", "HOST"};
 static const char *const BLE_ST_NAME[7] = {"OFF", "ADVERTISING", "SCANNING", "CONNECTING", "CONNECTED", "MIDI READY",
@@ -175,6 +188,83 @@ static void draw_network(void)                   /* the top, in the NETWORK view
         (void)b;
     }
 #endif
+    cv_blit(0, 0);
+}
+
+static void hex4(char *b, uint32_t v)
+{
+    uint32_t i;
+    for (i = 0; i < 4u; i++)
+        b[i] = "0123456789ABCDEF"[(v >> (12u - 4u * i)) & 15u];
+    b[4] = 0;
+}
+
+static int syn_sel_valid(void)                   /* the pointed-at peer is live; else the first that is */
+{
+    uint32_t k;
+    if (syn_sel < SN_PEERS && syn.peer[syn_sel].live)
+        return 1;
+    for (k = 0; k < SN_PEERS; k++)
+        if (syn.peer[k].live) {
+            syn_sel = (uint8_t)k;
+            return 1;
+        }
+    return 0;
+}
+
+static void draw_synaptic(void)                  /* the top, in the SYNAPTIC view: rows 0 .. 115 */
+{
+    char b[24];
+    uint32_t k, n = 0, live[SN_PEERS], i;
+    int flash = fm1_ms - syn_flash_ms < 150u;
+    cv_begin(240, 116, T_BG);
+    cv_text(8, 4, &AF_S, "SYNAPTIC", T_MID);
+    str_cpy(b, "NODE ", sizeof b);
+    hex4(b + 5, syn_id);
+    cv_text_r(232, 4, &AF_S, b, T_THEME, T_BG);
+    for (k = 0; k < SN_PEERS; k++)
+        if (syn.peer[k].live)
+            live[n++] = k;
+    cv_rect(16, 34, 10, 10, flash ? T_TEXT : T_ACCENT);   /* this node */
+    for (i = 0; i < n; i++) {                    /* the peers, and how each is reached */
+        const sn_peer_t *p = &syn.peer[live[i]];
+        int32_t x = n == 1u ? 200 : 70 + (int32_t)(i * 150u / (n - 1u)), y = i & 1u ? 50 : 24, t, len;
+        uint16_t c = live[i] == syn_sel ? T_THEME : T_MID;
+        len = x - 26;
+        for (t = 0; t < len; t++)                /* (direct: solid; through other nodes: dotted) */
+            if (p->hops <= 1u || (t / 3) % 2 == 0)
+                cv_pset(26 + t, 39 + (y + 5 - 39) * t / len, c);
+        if (live[i] == syn_sel)
+            cv_rect(x - 1, y - 1, 12, 12, T_SEL);
+        cv_rect(x, y, 10, 10, c);
+    }
+    if (!n) {
+        cv_text(ink_in(&AF_S, "NO PEERS: CONNECT BLE (GLO)", 240), 64, &AF_S, "NO PEERS: CONNECT BLE (GLO)", T_MID);
+        cv_blit(0, 0);
+        return;
+    }
+    (void)syn_sel_valid();
+    {
+        const sn_peer_t *p = &syn.peer[syn_sel];
+        peer_cfg_t *c = syn_cfg(syn_sel);
+        static const char *const LBL[4] = {"1 MODE", "2 SEND", "3 RECEIVE", "4 INFL."};
+        char val[4][16];
+        str_cpy(b, "PEER ", sizeof b);
+        hex4(b + 5, p->id);
+        ui_cat(b, sizeof b, "  ");
+        ui_cat(b, sizeof b, p->ncaps ? CHARACTERS[p->caps[0] % NCHAR].name : "?");
+        ui_cat(b, sizeof b, p->hops > 1u ? "  (RELAYED)" : "");
+        cv_text(8, 62, &AF_S, b, T_TEXT);
+        str_cpy(val[0], IM_NAME[c->mode % NIM], 16);
+        str_cpy(val[1], SEND_NAME[c->send % NSEND], 16);
+        str_cpy(val[2], SEND_NAME[c->recv % NSEND], 16);
+        fmt_int(val[3], c->influence);
+        for (i = 0; i < 4u; i++) {
+            int32_t x = (int32_t)(i * 60u);
+            cv_text(x + 4, 80, &AF_S, LBL[i] + 2, T_MID);
+            cv_text(x + 4, 94, &AF_S, val[i], T_TEXT);
+        }
+    }
     cv_blit(0, 0);
 }
 
@@ -288,12 +378,15 @@ static void ui_draw(void)
     if (fm1_ms - last < 33u)                     /* (~30 frames/s) */
         return;
     last = fm1_ms;
-    if (sys.page == PAGE_NETWORK) {
+    if (sys.page == PAGE_NETWORK || sys.page == PAGE_SYNAPTIC) {
         static uint32_t net_ms;
-        if (shown_top != 0xFFFFFFFEu || fm1_ms - net_ms > 250u) {   /* (its state changes by itself: 4 x a second) */
+        if (shown_top != 0xFFFFFFFEu - sys.page || fm1_ms - net_ms > 100u) {   /* (it changes by itself) */
             net_ms = fm1_ms;
-            shown_top = 0xFFFFFFFEu;
-            draw_network();
+            shown_top = 0xFFFFFFFEu - sys.page;
+            if (sys.page == PAGE_NETWORK)
+                draw_network();
+            else
+                draw_synaptic();
         }
     } else if (top_key() != shown_top) {
         shown_top = top_key();
@@ -339,7 +432,7 @@ static void ui_leds(void)
         led_on(nl, panel.btn[B_OCTDN]);
     if (sys.octave > 0)
         led_on(nl, panel.btn[B_OCTUP]);
-    led_on(nl, panel.btn[sys.page == PAGE_NETWORK ? B_GLO : B_HOME]);
+    led_on(nl, panel.btn[sys.page != PAGE_MORPHIC ? B_GLO : B_HOME]);
     if (ble_app_status() == BLE_APP_ST_READY)            /* PLAY (red): a BLE MIDI peer is connected */
         led_on(nl, panel.btn[B_PLAY]);
 #if FELUCCA_CPU2
@@ -381,7 +474,7 @@ static void ui_input(void)
     int home = (fm1_in.buttons & btn_bit(B_HOME)) != 0u;
     rm_btn = 0;
     if (pressed & btn_bit(B_GLO)) {
-        sys.page = sys.page == PAGE_NETWORK ? PAGE_MORPHIC : PAGE_NETWORK;
+        sys.page = sys.page == PAGE_MORPHIC ? PAGE_NETWORK : sys.page == PAGE_NETWORK ? PAGE_SYNAPTIC : PAGE_MORPHIC;
         ui_force = 1;
     }
     if (sys.page == PAGE_NETWORK) {              /* the NETWORK view: SELECT, PRESETS, PLAY, REC are its own */
@@ -417,15 +510,39 @@ static void ui_input(void)
             }
         }
     }
-    if (sys.page != PAGE_NETWORK && (d = panel_enc(EN_PRESET)) != 0) {
+    if (sys.page == PAGE_SYNAPTIC) {             /* the SYNAPTIC view: the peer and its settings */
+        if ((d = panel_enc(EN_PRESET)) != 0 && syn_sel_valid()) {
+            uint32_t k = syn_sel, t;
+            for (t = 0; t < SN_PEERS; t++) {     /* (the next live one, that way round) */
+                k = (k + (d > 0 ? 1u : SN_PEERS - 1u)) % SN_PEERS;
+                if (syn.peer[k].live)
+                    break;
+            }
+            syn_sel = (uint8_t)k;
+        }
+        if (syn_sel_valid()) {
+            peer_cfg_t *c = syn_cfg(syn_sel);
+            if ((d = panel_enc(EN_K1)) != 0) {
+                c->mode = (uint8_t)clamp(c->mode + d, 0, NIM - 1);
+                ui_say(IM_NAME[c->mode]);
+            }
+            if ((d = panel_enc(EN_K2)) != 0)
+                c->send = (uint8_t)clamp(c->send + d, 0, NSEND - 1);
+            if ((d = panel_enc(EN_K3)) != 0)
+                c->recv = (uint8_t)clamp(c->recv + d, 0, NSEND - 1);
+            if ((d = panel_enc(EN_K4)) != 0)
+                c->influence = (uint8_t)clamp(c->influence + d * 2, 0, 127);
+        }
+    }
+    if (sys.page == PAGE_MORPHIC && (d = panel_enc(EN_PRESET)) != 0) {
         character_load((uint32_t)((int32_t)sys.character + NCHAR * 8 + d) % NCHAR);
         ui_say(CHARACTERS[sys.character].name);
     }
-    if (sys.page != PAGE_NETWORK && (d = panel_enc(EN_SELECT)) != 0) {
+    if (sys.page != PAGE_NETWORK && (d = panel_enc(EN_SELECT)) != 0) {   /* (the mode: also from SYNAPTIC) */
         sys.mode = (uint8_t)((sys.mode + NMODES * 8 + d) % NMODES);
         ui_say(MODE_NAME[sys.mode]);
     }
-    for (j = 0; j < 4u && sys.page != PAGE_NETWORK; j++)
+    for (j = 0; j < 4u && sys.page == PAGE_MORPHIC; j++)
         if ((d = panel_enc(EN_K1 + j)) != 0) {
             sys.lvl[j] = (uint8_t)clamp(sys.lvl[j] + d * 2, 0, 127);
             ui_value(ZONE_NAME[j + 1u], sys.lvl[j]);

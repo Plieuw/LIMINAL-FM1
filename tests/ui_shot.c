@@ -99,8 +99,14 @@ int ble_app_connect(uint8_t index) { (void)index; return -1; }
 void ble_app_disconnect(void) {}
 void ble_app_task(void) {}
 #endif
+int ble_app_sysex_send(const uint8_t *b, uint32_t n) { (void)b; (void)n; return -1; }
+int ble_app_sysex_take(uint8_t *b, uint32_t max) { (void)b; (void)max; return 0; }
+static uint32_t fm1_ticks(void) { return 12345u; }
 #include "../firmware/src/panel.c"
 #include "../firmware/src/synth.c"
+#include "../firmware/src/events.c"
+#include "../firmware/src/synaptic.c"
+#include "../firmware/src/synnet.c"
 #include "../firmware/src/ui.c"
 
 static int32_t abuf_[2 * CTL];
@@ -123,7 +129,7 @@ static void shot(const char *dir, const char *name, int draw)
     uint32_t i;
     if (draw) {
         ui_draw();
-        run_ms(40);
+        run_ms(150);                             /* (the network views redraw by themselves, 10 x a second) */
         ui_draw();
     }
     snprintf(path, sizeof path, "%s/%s.ppm", dir, name);
@@ -161,12 +167,29 @@ int main(int argc, char **argv)
         snprintf(name, sizeof name, "%02u_%s", ch + 1u, CHARACTERS[ch].name);
         shot(dir, name, 1);
     }
-    enc_steps[EN_K1] = 5;                        /* a knob turned: its status line */
+    enc_steps[panel.enc[EN_K1]] = 5;                        /* a knob turned: its status line */
     ui_input();
     shot(dir, "20_knob", 1);
     edges = btn_bit(B_GLO);                      /* the NETWORK view */
     ui_input();
     shot(dir, "21_network", 1);
+    edges = btn_bit(B_GLO);                      /* the SYNAPTIC view: no peers, then three (one relayed) */
+    ui_input();
+    syn_init(0x1A2B);
+    shot(dir, "22_synaptic_alone", 1);
+    {
+        static const uint16_t ids[3] = {0x0456, 0x2F00, 0x3310};
+        static const uint8_t hops[3] = {1, 1, 2}, chars[3] = {4, 5, 2};
+        uint32_t k;
+        for (k = 0; k < 3u; k++) {
+            syn.peer[k].live = 1; syn.peer[k].id = ids[k]; syn.peer[k].hops = hops[k];
+            syn.peer[k].seen_ms = fm1_ms; syn.peer[k].caps[0] = chars[k]; syn.peer[k].ncaps = 1;
+        }
+        syn_cfg(0)->mode = IM_ECHO;
+        enc_steps[panel.enc[EN_K4]] = 10;
+        ui_input();
+    }
+    shot(dir, "23_synaptic_peers", 1);
     edges = btn_bit(B_GLO);
     ui_input();
     sys.octave = 2; sys.bpm = 97; sys.coupling = 33; sys.mode = MODE_MORPH;

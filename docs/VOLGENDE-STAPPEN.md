@@ -54,7 +54,8 @@ Elke stap eindigt met een build die eerst op één FM-1 met Transporter wordt ge
 3. **Host-test.** FM-1 als Host naar een BLE-MIDI-keyboard of de telefoon.
 4. **DUET.** Twee FM-1's: één Host, één Device. Beide spelen, beide horen elkaar; per peer SEND/RECEIVE.
    Rol kiezen op het scherm, zonder virtuele knoppen (een knop + het canvas).
-5. **SYNAPTIC-protocol over de ene link.** Node-ID, event-ID, TTL en deduplicatie (werkdocument §6), in eerste instantie
+5. **(gedaan, 5 dec.: docs/SYNAPTIC.md) SYNAPTIC-protocol over de ene link.** Plus DUET-interactie (fase 3):
+   ECHO, CALL & RESPONSE, MUTATION, GRAFT, per peer SEND/RECEIVE/INFLUENCE. Node-ID, event-ID, TTL en deduplicatie (werkdocument §6), in eerste instantie
    als SysEx binnen BLE MIDI (geen extra GATT-service nodig); later eventueel een eigen GATT-characteristic.
    Met ID's en TTL vanaf het begin werkt het protocol ongewijzigd zodra er ooit relay mogelijk is.
 6. **Onderzoek meerdere links.** Wat de WL82-baseband en Optimist nodig hebben voor 2 links (één als Host, één als

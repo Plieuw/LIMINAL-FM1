@@ -35,7 +35,7 @@ and the **couplings** between dimensions (how pitch colours timbre, timbre moves
 | SAVE | keeps octave, character, mode, levels, tempo, coupling |
 | OCT- + OCT+ 5 s | update mode (UBOOT) |
 | Screen | the character, the mode, the five zones and their couplings (arcs); the constellation: every sounding voice where it is (across SPACE, up PITCH, a ring for TIMBRE) |
-| GLO | the NETWORK view: BLE MIDI (below); there KNOB 1..4 are its own |
+| GLO | 1x the NETWORK view (BLE MIDI), 2x the SYNAPTIC view (below); there KNOB 1..4 are their own |
 | PLAY green | lit while the second core works; PLAY red: a BLE MIDI peer connected |
 
 Both cores render: every other sounding voice is on core 1, bit for bit what one core makes. One `.fwsc` for both
@@ -58,6 +58,22 @@ as on HAWK CHUA's BLE MIDI page. The radio is **off at every power-on**. GLO ope
 Notes in from BLE play through the event layer like USB and TRS; the keys' notes go out over BLE too; a lost link
 releases the peer's notes. Two FM-1s, one DEVICE and one HOST: a DUET. (BLE clock is not followed: LIMINAL has no
 external clock yet.) Untested in LIMINAL itself: try it on one FM-1 first.
+
+## SYNAPTIC (two FM-1s, or more)
+
+FM-1s running LIMINAL find each other over the BLE MIDI link and play together as one instrument
+([docs/SYNAPTIC.md](docs/SYNAPTIC.md)). Press GLO twice for the SYNAPTIC view: this node, the other nodes and how
+each is reached (a line: direct; dotted: through another node). PRESETS picks a peer; for each:
+
+| Knob | |
+| --- | --- |
+| KNOB 1 MODE | **PLAY** its notes sound here; **ECHO** they sound, and come back a beat later a fifth up; **CALL** its phrase is answered here after a pause, mirrored, and the answer goes back to it; **MUTATION** its zone levels pull ours (by INFLUENCE); **GRAFT** this FM-1 takes its character and levels, ours come back when GRAFT is off |
+| KNOB 2 SEND | what it gets from here: NONE, NOTES, LEVELS, ALL |
+| KNOB 3 RECEIVE | what is taken from it |
+| KNOB 4 INFL. | how strongly it acts here |
+
+A peer's notes carry their key's DNA, so they get the same dimensions here. A peer that goes away has its notes
+released. Needs the BLE build; one FM-1 DEVICE, the other HOST (NETWORK view).
 
 ## Install
 

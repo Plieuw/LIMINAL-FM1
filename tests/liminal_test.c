@@ -65,6 +65,41 @@ static int c1_wait(void)
 #include "../firmware/src/events.c"
 #include "../firmware/src/keys.c"
 
+/* SYNAPTIC against a fake peer: its own router (synaptic.c) on the other end of the BLE link */
+static uint8_t ble_ready = 1;
+uint8_t ble_app_status(void) { return ble_ready ? BLE_APP_ST_READY : BLE_APP_ST_OFF; }
+#include "../firmware/src/synaptic.c"
+static sn_node_t fake;                           /* the peer */
+static uint8_t inbox[16][SN_FRAME_MAX];
+static uint32_t inbox_n[16], ib_w, ib_r;
+static int fake_got[SN_NTYPES], fake_notes[128];
+static int fake_tx(void *ctx, uint32_t link, const uint8_t *b, uint32_t n)
+{
+    (void)ctx; (void)link;
+    if (!ble_ready || ib_w - ib_r >= 16u) return -1;
+    memcpy(inbox[ib_w % 16u], b, n);
+    inbox_n[ib_w % 16u] = n;
+    ib_w++;
+    return 0;
+}
+static void fake_deliver(void *ctx, const sn_frame_t *f, uint32_t peer)
+{
+    (void)ctx; (void)peer;
+    fake_got[f->type]++;
+    if (f->type == SN_NOTE_ON) fake_notes[f->p[0]]++;
+}
+int ble_app_sysex_send(const uint8_t *b, uint32_t n) { if (!ble_ready) return -1; sn_rx(&fake, 0, b, n, fm1_ms); return 0; }
+int ble_app_sysex_take(uint8_t *b, uint32_t max)
+{
+    uint32_t n;
+    if (ib_r == ib_w) return 0;
+    n = inbox_n[ib_r % 16u];
+    memcpy(b, inbox[ib_r % 16u], n < max ? n : max);
+    ib_r++;
+    return (int)n;
+}
+#include "../firmware/src/synnet.c"
+
 static int bad;
 static void check(const char *what, int ok)
 {
@@ -91,11 +126,22 @@ static void block(void)                      /* audio.c's audio_block, minus the
             fwrite(s, 2, 2, wav);
         }
 }
+static uint32_t ms_frac;
 static void run_ms(uint32_t ms)
 {
     uint32_t n = ms * FS / 1000u / CTL + 1u;
-    while (n--)
+    while (n--) {
         block();
+        ms_frac += CTL;                          /* (the clock with the audio; the network side every ms) */
+        while (ms_frac >= FS / 1000u) {
+            ms_frac -= FS / 1000u;
+            fm1_ms++;
+            if (syn.send)
+                syn_service();
+            if (fake.send)
+                sn_tick(&fake, fm1_ms);
+        }
+    }
 }
 static uint32_t sounding(void) { uint32_t i, n = 0; for (i = 0; i < NVOICE; i++) n += voice[i].stage != ST_OFF; return n; }
 static uint32_t held(void) { uint32_t i, n = 0; for (i = 0; i < NVOICE; i++) n += voice[i].stage == ST_ATK || voice[i].stage == ST_SUS; return n; }
@@ -292,6 +338,133 @@ static void morphic_tests(void)
     keys_init();
 }
 
+static void fake_play(uint32_t type, uint32_t note, uint32_t vel)
+{
+    uint8_t p[3] = {(uint8_t)note, (uint8_t)vel, ZONE_ALL};
+    sn_send(&fake, type, syn.id, p, 3, fm1_ms);
+}
+static void synaptic_tests(void)
+{
+    peer_cfg_t *c;
+    int k;
+    reset();
+    syn_init(0x0123);
+    sn_init(&fake, 0x0456, 1);
+    fake.send = fake_tx;
+    fake.deliver = fake_deliver;
+    fake.link_up[0] = 1;
+    fake.hello[0] = 4; fake.nhello = 1;          /* (it plays DREAM) */
+    run_ms(1500);
+    k = sn_peer_find(&syn, fake.id);
+    check("DUET: the two nodes find each other over the BLE link", k >= 0 && sn_peer_find(&fake, syn.id) >= 0);
+    check("... and this one knows what the peer plays (HELLO: DREAM)", k >= 0 && syn.peer[k].caps[0] == 4);
+    c = syn_cfg((uint32_t)k);
+
+    memset(fake_got, 0, sizeof fake_got);
+    fm1_in.notes = 1u << key_of_c4();
+    run_ms(10);
+    fm1_in.notes = 0;
+    run_ms(10);
+    check("a key here: the peer gets its note on and its note off", fake_got[SN_NOTE_ON] == 1 && fake_got[SN_NOTE_OFF] == 1);
+
+    fake_play(SN_NOTE_ON, 72, 100);
+    run_ms(10);
+    check("the peer's note sounds here (PLAY)", held() == 1u && sys.last_note == 72u);
+    memset(fake_got, 0, sizeof fake_got);
+    run_ms(10);
+    check("... and is never sent back to it (no loop)", fake_got[SN_NOTE_ON] == 0);
+    fake_play(SN_NOTE_OFF, 72, 0);
+    run_ms(10);
+    check("its note off ends it", held() == 0u);
+
+    fake_play(SN_NOTE_ON, 74, 100);
+    run_ms(10);
+    fake.send = 0;                               /* the peer goes silent (no HELLO, nothing) */
+    run_ms(4000);
+    check("the peer gone (no HELLO for 3.5 s): forgotten, its note released", sn_peers(&syn) == 0u && held() == 0u);
+    fake.send = fake_tx;
+    run_ms(1500);
+    k = sn_peer_find(&syn, fake.id);
+    c = syn_cfg((uint32_t)k);
+    check("it comes back: found again", k >= 0);
+
+    c->mode = IM_ECHO;
+    synth_kill();
+    fake_play(SN_NOTE_ON, 60, 100);
+    run_ms(20);
+    check("ECHO: the peer's note sounds at once", sys.last_note == 60u);
+    run_ms(600);                                 /* (a beat at 120 BPM: 500 ms) */
+    check("... and again a beat later, a fifth up", sys.last_note == 67u && held() == 2u);
+    fake_play(SN_NOTE_OFF, 60, 0);
+    run_ms(600);
+    check("... both end when it lets go", held() == 0u);
+
+    c->mode = IM_CALL;
+    synth_kill();
+    memset(fake_got, 0, sizeof fake_got);
+    memset(fake_notes, 0, sizeof fake_notes);
+    fake_play(SN_NOTE_ON, 60, 100); run_ms(150); fake_play(SN_NOTE_OFF, 60, 0); run_ms(50);
+    fake_play(SN_NOTE_ON, 64, 100); run_ms(150); fake_play(SN_NOTE_OFF, 64, 0); run_ms(50);
+    fake_play(SN_NOTE_ON, 67, 100); run_ms(150); fake_play(SN_NOTE_OFF, 67, 0);
+    run_ms(300);
+    check("CALL: the phrase is heard, not played as it comes", held() == 0u && !fake_got[SN_NOTE_ON]);
+    run_ms(1200);
+    check("... then answered, mirrored round its first note (C E G -> C G# F)",
+          fake_notes[60] == 1 && fake_notes[56] == 1 && fake_notes[53] == 1);
+    run_ms(500);
+    check("... the answer ends (no note left sounding)", held() == 0u);
+
+    c->mode = IM_MUTATION;
+    c->influence = 127;
+    sys.lvl[0] = 10;
+    {
+        uint8_t p[6] = {2, 1, 110, 0, 0, 64};
+        sn_send(&fake, SN_LEVELS, syn.id, p, 6, fm1_ms);
+        run_ms(5);
+        check("MUTATION: the peer's TIMBRE pulls ours towards it", sys.lvl[0] > 10u && sys.lvl[0] < 110u);
+        c->mode = IM_GRAFT;
+        sys.character = 0;
+        sn_send(&fake, SN_LEVELS, syn.id, p, 6, fm1_ms);
+        run_ms(5);
+        check("GRAFT: its character worn here (ORGANISM)", sys.character == 2u && sys.lvl[0] == 110u);
+        c->mode = IM_PLAY;
+        run_ms(5);
+        check("... and ours back when GRAFT is off", sys.character == 0u && sys.lvl[0] != 110u);
+    }
+
+    c->recv = SEND_NONE;
+    synth_kill();
+    fake_play(SN_NOTE_ON, 80, 100);
+    run_ms(10);
+    check("RECEIVE NONE: the peer's notes are not taken", held() == 0u);
+    c->recv = SEND_ALL;
+    c->send = SEND_NONE;
+    memset(fake_got, 0, sizeof fake_got);
+    fm1_in.notes = 1u;
+    run_ms(10);
+    fm1_in.notes = 0;
+    run_ms(10);
+    check("SEND NONE: this node's notes stay here", !fake_got[SN_NOTE_ON]);
+    c->send = SEND_ALL;
+
+    {   /* a full ring: note ons dropped, note offs still go in */
+        net_ev_t on = {EV_NOTE_ON, 50, 100, ZONE_ALL, 0, 0, 0}, off = on;
+        uint32_t i, w0;
+        off.type = EV_NOTE_OFF;
+        for (i = 0; i < NETQ; i++)
+            (void)net_push(net_in_q, &ni_w, &ni_r, &on);
+        w0 = ni_w;
+        check("a full ring: no more note ons, but a note off still goes in",
+              net_push(net_in_q, &ni_w, &ni_r, &on) != 0 && net_push(net_in_q, &ni_w, &ni_r, &off) == 0 && ni_w == w0 + 1u);
+        run_ms(50);
+    }
+    keys_panic_req = 1;
+    run_ms(5);
+    fake.send = 0;
+    syn.send = 0;
+    synth_kill();
+}
+
 int main(int argc, char **argv)
 {
     uint32_t k, hz;
@@ -424,6 +597,7 @@ int main(int argc, char **argv)
         check("every character x mode: in range", inrange);
     }
     morphic_tests();
+    synaptic_tests();
     c1_jobs = 0;
     c1_mode = 1;
     reset();

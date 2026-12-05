@@ -213,6 +213,8 @@ int ble_app_scan_device(uint8_t index, char name[24], int *rssi)
 int ble_app_connect(uint8_t index) { (void)index; return -1; }
 void ble_app_disconnect(void) {}
 void ble_app_task(void) {}
+int ble_app_sysex_send(const uint8_t *b, uint32_t n) { (void)b; (void)n; return -1; }
+int ble_app_sysex_take(uint8_t *b, uint32_t max) { (void)b; (void)max; return 0; }
 #endif
 
 #if FELUCCA_BLE_RUNTIME
@@ -256,6 +258,7 @@ static void fm1_main(void)
     fm1_input_init();
     fm1_adc_init();
     keys_init();
+    syn_init(syn_id);                               /* SYNAPTIC (synnet.c): this node, no peers yet */
     ble_app_init();                                 /* (the BLE rings; the radio stays off) */
     master_boot();
     kb_boot_hold = 1;                               /* no notes from the keys under the splash */
@@ -308,6 +311,7 @@ static void fm1_main(void)
         }
         master_poll();
         ble_app_task();                                 /* BLE scanning, reconnect: main loop, never an ISR */
+        syn_service();                                  /* SYNAPTIC: frames, peers, interactions */
         uboot_combo();
 #if FELUCCA_CPU2
         if (*(volatile uint8_t *)&fm1_c1_gave_up && !c1_told) {   /* (the audio ISR's) */
@@ -340,6 +344,7 @@ static void fm1_main(void)
 #if FELUCCA_OTA
             ota_service();
 #endif
+            syn_service();                              /* (also while waiting: a peer's note in a few ms) */
             /* (the timer read three times close together: an emulator sees a wait here and skips it; nothing
              * else on a real FM-1) */
             (void)fm1_ticks();
