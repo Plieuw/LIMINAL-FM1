@@ -26,7 +26,7 @@ and the **couplings** between dimensions (how pitch colours timbre, timbre moves
 
 | Control | |
 | --- | --- |
-| PRESETS | the character: BASIS, MATRIX (split keyboard: low keys tone, middle motion and place, top rhythm), ORGANISM, PULSE, DREAM, CHAOS, RESONANCE |
+| PRESETS | the character: BASIS, MATRIX (split keyboard: low keys tone, middle motion and place, top rhythm), ORGANISM, PULSE, DREAM, CHAOS, RESONANCE; and the worlds as Species: **HERBARIUM** (growth), **TESLA** (coupled electrical resonance), **MYCELIUM** (distributed interaction), each with its play model, visual world and seed |
 | SELECT | the mode: **MATRIX** (a note's values fixed at its start), **MORPH** (sounding notes follow the knobs, gliding), **ECOSYSTEM** (notes act on each other; the levels drift by themselves) |
 | KNOB 1..4 | the levels of TIMBRE, MOTION, RHYTHM, SPACE |
 | ALGORITHM | the tempo (RHYTHM); with HOME held: the couplings' strength |
@@ -34,10 +34,10 @@ and the **couplings** between dimensions (how pitch colours timbre, timbre moves
 | HOME + SELECT | the visual world: **CONSTELLATION**, **ORGANISM** (one living body, a lobe per voice), **TERRAIN** (the notes as places, each voice a hill) |
 | Keys, OCT- / OCT+ | 27 keys at the octave set; out on USB MIDI channel 1 |
 | MIDI in | USB and TRS: note on / off (any channel), CC 120 / 123 all off; MIDI notes drive all dimensions |
-| SAVE | keeps octave, character, mode, levels, tempo, coupling |
+| SAVE | keeps octave, character, mode, levels, tempo, coupling, play model, world, seed, node ID: one record with a version and a CRC (LIM3; v0.1 / v0.2 settings are taken over) |
 | OCT- + OCT+ 5 s | update mode (UBOOT) |
 | Screen | the character, the mode, the five zones and their couplings (arcs); the constellation: every sounding voice where it is (across SPACE, up PITCH, a ring for TIMBRE) |
-| GLO | 1x the NETWORK view (BLE MIDI), 2x the SYNAPTIC view (below); there KNOB 1..4 are their own |
+| GLO | 1x the NETWORK view (BLE MIDI), 2x the SYNAPTIC view (below), 3x the DIAG view (the hardware audit's numbers: [docs/engineering/FM1_HARDWARE_PROFILE.md](docs/engineering/FM1_HARDWARE_PROFILE.md)); there KNOB 1..4 are their own |
 | PLAY green | lit while the second core works; PLAY red: a BLE MIDI peer connected |
 
 Both cores render: every other sounding voice is on core 1, bit for bit what one core makes. A CPU guard lets fewer
