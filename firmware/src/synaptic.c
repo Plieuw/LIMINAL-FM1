@@ -28,7 +28,7 @@
 #define SN_BROADCAST 0x3FFFu
 #define SN_FRAME_MAX (2u + 14u + SN_PAYLOAD)
 
-enum { SN_HELLO = 1, SN_NOTE_ON, SN_NOTE_OFF, SN_ALL_OFF, SN_LEVELS, SN_GRAFT, SN_NTYPES };
+enum { SN_HELLO = 1, SN_NOTE_ON, SN_NOTE_OFF, SN_ALL_OFF, SN_LEVELS, SN_GRAFT, SN_BEAT, SN_NTYPES };
 
 typedef struct {
     uint8_t type, ttl, hops, len;

@@ -30,6 +30,8 @@ and the **couplings** between dimensions (how pitch colours timbre, timbre moves
 | SELECT | the mode: **MATRIX** (a note's values fixed at its start), **MORPH** (sounding notes follow the knobs, gliding), **ECOSYSTEM** (notes act on each other; the levels drift by themselves) |
 | KNOB 1..4 | the levels of TIMBRE, MOTION, RHYTHM, SPACE |
 | ALGORITHM | the tempo (RHYTHM); with HOME held: the couplings' strength |
+| HOME + PRESETS | the play model: **KEYS**, **ORBIT** (neighbouring keys a fifth apart), **MYCELIUM** (each note grows branches of thirds and fifths), **FLUX** (one voice that glides), **TOTEM** (keys start objects that stay: drones, rhythm cells, chords) |
+| HOME + SELECT | the visual world: **CONSTELLATION**, **ORGANISM** (one living body, a lobe per voice), **TERRAIN** (the notes as places, each voice a hill) |
 | Keys, OCT- / OCT+ | 27 keys at the octave set; out on USB MIDI channel 1 |
 | MIDI in | USB and TRS: note on / off (any channel), CC 120 / 123 all off; MIDI notes drive all dimensions |
 | SAVE | keeps octave, character, mode, levels, tempo, coupling |
@@ -38,7 +40,9 @@ and the **couplings** between dimensions (how pitch colours timbre, timbre moves
 | GLO | 1x the NETWORK view (BLE MIDI), 2x the SYNAPTIC view (below); there KNOB 1..4 are their own |
 | PLAY green | lit while the second core works; PLAY red: a BLE MIDI peer connected |
 
-Both cores render: every other sounding voice is on core 1, bit for bit what one core makes. One `.fwsc` for both
+Both cores render: every other sounding voice is on core 1, bit for bit what one core makes. A CPU guard lets fewer
+voices sound (down to 4) when the audio runs late, and gives them back after 10 s of headroom. The Dutch manual:
+[docs/HANDLEIDING.md](docs/HANDLEIDING.md). One `.fwsc` for both
 flash chips the FM-1 ships with.
 
 ## BLE MIDI (separate file)
@@ -67,7 +71,7 @@ each is reached (a line: direct; dotted: through another node). PRESETS picks a 
 
 | Knob | |
 | --- | --- |
-| KNOB 1 MODE | **PLAY** its notes sound here; **ECHO** they sound, and come back a beat later a fifth up; **CALL** its phrase is answered here after a pause, mirrored, and the answer goes back to it; **MUTATION** its zone levels pull ours (by INFLUENCE); **GRAFT** this FM-1 takes its character and levels, ours come back when GRAFT is off |
+| KNOB 1 MODE | **PLAY** its notes sound here; **ECHO** they sound, and come back a beat later a fifth up; **CALL** its phrase is answered here after a pause, mirrored, and the answer goes back to it; **MUTATION** its zone levels pull ours (by INFLUENCE); **GRAFT** this FM-1 takes its character and levels, ours come back when GRAFT is off; **FUSION** its notes join the harmony sounding here; **COLLECTIVE** one beat for the group (tempo and RHYTHM's grid follow the lowest node ID); **CASCADE** its notes sound here and go on to the other peers a fourth higher |
 | KNOB 2 SEND | what it gets from here: NONE, NOTES, LEVELS, ALL |
 | KNOB 3 RECEIVE | what is taken from it |
 | KNOB 4 INFL. | how strongly it acts here |

@@ -105,6 +105,10 @@ static uint32_t fm1_ticks(void) { return 12345u; }
 #include "../firmware/src/panel.c"
 #include "../firmware/src/synth.c"
 #include "../firmware/src/events.c"
+static void midi_out_event(uint32_t pkt) { (void)pkt; }
+#define KB_SILENT 0xFFu
+#define KEY_VEL 100u
+#include "../firmware/src/models.c"
 #include "../firmware/src/synaptic.c"
 #include "../firmware/src/synnet.c"
 #include "../firmware/src/ui.c"
@@ -167,6 +171,19 @@ int main(int argc, char **argv)
         snprintf(name, sizeof name, "%02u_%s", ch + 1u, CHARACTERS[ch].name);
         shot(dir, name, 1);
     }
+    for (ch = 0; ch < 3u; ch++) {                /* the visual worlds */
+        char name[32];
+        character_load(2);
+        sys.world = (uint8_t)ch;
+        synth_kill();
+        synth_note_on(48, 100, ZONE_ALL);
+        synth_note_on(64, 100, ZONE_ALL);
+        synth_note_on(71, 100, ZONE_ALL);
+        run_ms(300);
+        snprintf(name, sizeof name, "1%u_world_%s", ch, WORLD_NAME[ch]);
+        shot(dir, name, 1);
+    }
+    sys.world = 0;
     enc_steps[panel.enc[EN_K1]] = 5;                        /* a knob turned: its status line */
     ui_input();
     shot(dir, "20_knob", 1);

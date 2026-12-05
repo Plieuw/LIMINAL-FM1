@@ -9,14 +9,19 @@
  *   MODE       PLAY (its notes sound here as they are), ECHO (they sound, and come back a beat later, a fifth up,
  *              softer: a harmonised echo), CALL (CALL & RESPONSE: its phrase, after a pause, is answered here, mirrored round its
  *              first note, and the answer goes back to it), MUTATION (its levels pull ours, by INFLUENCE), GRAFT (this
- *              instrument takes its character and levels while GRAFT is on; ours come back after)
+ *              instrument takes its character and levels while GRAFT is on; ours come back after), FUSION (its notes
+ *              join the harmony held here: each moves to the nearest pitch class of the notes sounding here),
+ *              COLLECTIVE (one beat for the group: tempo and RHYTHM's grid follow the node with the lowest ID, a
+ *              technical coordinator with no say over the music, §4.1.5), CASCADE (its notes sound here and go on to
+ *              the other peers a fourth higher: a chain of transformations)
  * Local autonomy (§7): nothing here ever blocks the keys; the network side only adds. A peer that goes away (no HELLO
  * for 3.5 s) has its notes released and its settings forgotten. */
 
 enum { SEND_NONE, SEND_NOTES, SEND_LEVELS, SEND_ALL, NSEND };
-enum { IM_PLAY, IM_ECHO, IM_CALL, IM_MUTATION, IM_GRAFT, NIM };
+enum { IM_PLAY, IM_ECHO, IM_CALL, IM_MUTATION, IM_GRAFT, IM_FUSION, IM_COLLECTIVE, IM_CASCADE, NIM };
 static const char *const SEND_NAME[NSEND] = {"NONE", "NOTES", "LEVELS", "ALL"};
-static const char *const IM_NAME[NIM] = {"PLAY", "ECHO", "CALL", "MUTATION", "GRAFT"};
+static const char *const IM_NAME[NIM] = {"PLAY", "ECHO", "CALL", "MUTATION", "GRAFT", "FUSION", "COLLECTIVE",
+                                         "CASCADE"};
 
 typedef struct {
     uint16_t id;                                 /* whose settings these are (0: none yet) */
@@ -25,8 +30,10 @@ typedef struct {
 
 static sn_node_t syn;
 static peer_cfg_t pcfg[SN_PEERS];
+static uint8_t fusion_map[SN_PEERS][128];        /* FUSION: where each of a peer's notes was moved */
 static uint16_t syn_id;                          /* this node (ui.c settings: kept in flash) */
-static uint32_t syn_levels_ms, syn_flash_ms;
+static uint32_t syn_levels_ms, syn_flash_ms, syn_beat_ms;
+static uint8_t syn_led;                          /* COLLECTIVE: 1 while following a coordinator (the screen) */
 static uint32_t syn_events;                      /* events delivered here (the screen) */
 static struct {                                  /* GRAFT: ours while we wear the peer's */
     uint8_t on, peer, character, mode, lvl[4];
@@ -152,6 +159,30 @@ static void syn_deliver(void *ctx, const sn_frame_t *f, uint32_t k)
                 call_hear(k, e.note, now);
             return;
         }
+        if (c->mode == IM_FUSION && e.type == EV_NOTE_ON) {   /* to the nearest pitch class sounding here */
+            uint32_t pcs = 0, j;
+            for (j = 0; j < 128u; j++)
+                if (ev_held[j])
+                    pcs |= 1u << (j % 12u);
+            if (pcs) {
+                int32_t best = e.note, d;
+                for (d = 0; d <= 6; d++) {
+                    if (e.note + d <= 127 && (pcs >> ((e.note + d) % 12) & 1u)) { best = e.note + d; break; }
+                    if (e.note - d >= 0 && (pcs >> ((e.note - d) % 12) & 1u)) { best = e.note - d; break; }
+                }
+                fusion_map[k][e.note] = (uint8_t)best;
+                e.note = (uint8_t)best;
+            } else
+                fusion_map[k][e.note] = e.note;
+        } else if (c->mode == IM_FUSION && e.type == EV_NOTE_OFF)
+            e.note = fusion_map[k][e.note & 127u];   /* (the note it was moved to ends) */
+        if (c->mode == IM_CASCADE) {             /* on to the other peers, a fourth higher, as this node's */
+            uint8_t p[3] = {(uint8_t)clamp(e.note + 5, 0, 127), e.vel, e.zones};
+            uint32_t j;
+            for (j = 0; j < SN_PEERS; j++)
+                if (j != k && syn.peer[j].live && (syn_cfg(j)->send & SEND_NOTES))
+                    (void)sn_send(&syn, f->type, syn.peer[j].id, p, 3, now);
+        }
         if (c->mode == IM_ECHO) {                /* as it is now, and again a beat later, a fifth up, softer by INFLUENCE */
             syn_in(&e);
             e.delay_ms = (uint16_t)(60000u / (sys.bpm ? sys.bpm : 120u));
@@ -193,6 +224,27 @@ static void syn_deliver(void *ctx, const sn_frame_t *f, uint32_t k)
                 sys.lvl[j] = f->p[2u + j] & 127u;
         }
         break;
+    case SN_BEAT: {                              /* COLLECTIVE: the coordinator's tempo and beat */
+        uint32_t j, lowest = 1;
+        if (c->mode != IM_COLLECTIVE || f->len < 3u)
+            return;
+        for (j = 0; j < SN_PEERS; j++)           /* (the coordinator: the lowest ID among us all in COLLECTIVE) */
+            if (syn.peer[j].live && pcfg[j].id == syn.peer[j].id && pcfg[j].mode == IM_COLLECTIVE &&
+                syn.peer[j].id < f->src)
+                lowest = 0;
+        if (!lowest || f->src > syn.id)
+            return;
+        sys.bpm = (uint8_t)clamp(f->p[0] * 2, 40, 240);
+        {   /* its beat phase (14 bits) at sending; ours now: the difference, taken in slowly by the synth */
+            uint32_t theirs = (uint32_t)(f->p[1] << 7 | f->p[2]) << 18;
+            beat_req = (int32_t)(theirs - synth_beat);
+            RING_PUBLISH();
+            beat_req_n++;
+        }
+        syn_led = 1;
+        syn_beat_ms = now;
+        break;
+    }
     default:                                     /* (HELLO: the router keeps its payload; GRAFT: not used yet) */
         break;
     }
@@ -243,6 +295,19 @@ static void syn_service(void)
                 (void)sn_send(&syn, SN_LEVELS, syn.peer[k].id, p, 6, now);
     }
     call_answer(now);
+    {   /* BEAT: tempo and phase, twice a second, to the peers in COLLECTIVE (everyone sends; the lowest ID leads) */
+        static uint32_t last;
+        if (now - last >= 500u) {
+            uint32_t ph = synth_beat >> 18;      /* (14 bits of the beat) */
+            uint8_t p[3] = {(uint8_t)(sys.bpm / 2u), (uint8_t)(ph >> 7 & 127u), (uint8_t)(ph & 127u)};
+            last = now;
+            for (k = 0; k < SN_PEERS; k++)
+                if (syn.peer[k].live && syn_cfg(k)->mode == IM_COLLECTIVE)
+                    (void)sn_send(&syn, SN_BEAT, syn.peer[k].id, p, 3, now);
+        }
+        if (now - syn_beat_ms > 2000u)
+            syn_led = 0;
+    }
     if (graft.on && (graft.peer >= SN_PEERS || pcfg[graft.peer].mode != IM_GRAFT))
         graft_end();                             /* (GRAFT turned off: ours back) */
 }

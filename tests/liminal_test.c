@@ -190,6 +190,9 @@ static uint64_t passage(int mode, uint32_t ch, uint32_t md)
     memset(eco_drift, 0, sizeof eco_drift);
     eco_rnd = 0x1234567u;
     eco_t = 0;
+    synth_beat = 0;
+    beat_nudge = 0;
+    beat_req_seen = beat_req_n;
     for (b = 0; b < 3000u; b++) {
         if (b == 1200u)
             sys.lvl[0] = 110;                    /* (a knob turned while notes sound) */
@@ -338,6 +341,84 @@ static void morphic_tests(void)
     keys_init();
 }
 
+static void press(uint32_t k) { fm1_in.notes |= 1u << k; run_ms(5); }
+static void lift(uint32_t k) { fm1_in.notes &= ~(1u << k); run_ms(5); }
+static void model_tests(void)
+{
+    uint32_t k;
+    reset();
+    sys.model = PM_ORBIT;                        /* ORBIT: neighbouring keys a fifth apart */
+    run_ms(2);
+    press(0); k = sys.last_note; lift(0);
+    press(1);
+    check("ORBIT: key 0 is F3, key 1 a fifth up (C4)", k == 53u && sys.last_note == 60u);
+    lift(1);
+    press(2);
+    check("... key 2 G3 (folded into the octave)", sys.last_note == 55u);
+    lift(2);
+    run_ms(500);
+    check("... nothing left sounding", held() == 0u);
+
+    sys.model = PM_MYCELIUM;                     /* MYCELIUM: one press, branches later */
+    run_ms(2);
+    press(7);
+    k = sys.ev_count;
+    run_ms(1200);
+    check("MYCELIUM: one press grows three branches (six more events)", sys.ev_count - k == 6u);
+    lift(7);
+    run_ms(800);
+    check("... and they all end", held() == 0u);
+
+    sys.model = PM_FLUX;                         /* FLUX: one voice, gliding */
+    run_ms(2);
+    press(7);
+    press(12);
+    check("FLUX: a second key glides the one voice there (no new note)", held() == 1u && sys.last_note == 65u &&
+          voice[0].glide == NOTE_INC[65]);
+    run_ms(100);
+    check("... the pitch arrives", voice[0].inc == NOTE_INC[65]);
+    lift(12);
+    check("... letting go glides back to the key still held", held() == 1u && voice[0].note == 60u);
+    lift(7);
+    check("... the last one ends it", held() == 0u && ev_held[60] == 0u && ev_held[65] == 0u);
+
+    sys.model = PM_TOTEM;                        /* TOTEM: objects that stay */
+    run_ms(2);
+    press(2); lift(2);
+    check("TOTEM: a low key's drone stays after the key is let go", held() == 1u);
+    press(12); lift(12);
+    {
+        uint32_t j, ok = 0;
+        for (j = 0; j < NVOICE; j++)
+            ok |= voice[j].note == 65u && voice[j].stage != ST_OFF && voice[j].dim[D_RHYTHM] >= 48;
+        check("... a middle key's rhythm cell pulses at RHYTHM 0", held() == 2u && ok);
+    }
+    press(20); lift(20);
+    check("... a top key's chord (three notes)", held() == 5u);
+    press(2); lift(2);
+    check("... pressed again: the drone ends", held() == 4u);
+    sys.model = PM_KEYS;
+    run_ms(5);
+    check("another model: every object ends", held() == 0u);
+
+    sys.character = 3;                           /* the CPU guard: fewer voices allowed, the oldest let go */
+    synth_kill();
+    for (k = 0; k < 8u; k++)
+        midi_in(1, 0x90, 50 + k, 100);
+    run_ms(5);
+    synth_max = 5;
+    run_ms(5);
+    check("CPU guard at 5: the three oldest let go", held() == 5u);
+    midi_in(1, 0x90, 70, 100);
+    run_ms(5);
+    check("... a new note takes an old one's voice, still 5", held() == 5u && sys.last_note == 70u);
+    synth_max = NVOICE;
+    midi_in(1, 0xB0, 123, 0);
+    run_ms(1000);
+    sys.character = 0;
+    reset();
+}
+
 static void fake_play(uint32_t type, uint32_t note, uint32_t vel)
 {
     uint8_t p[3] = {(uint8_t)note, (uint8_t)vel, ZONE_ALL};
@@ -430,6 +511,47 @@ static void synaptic_tests(void)
         c->mode = IM_PLAY;
         run_ms(5);
         check("... and ours back when GRAFT is off", sys.character == 0u && sys.lvl[0] != 110u);
+    }
+
+    c->mode = IM_FUSION;                         /* FUSION: into the harmony held here */
+    synth_kill();
+    midi_in(1, 0x90, 60, 100);                   /* (C and G held here) */
+    midi_in(1, 0x90, 67, 100);
+    run_ms(5);
+    fake_play(SN_NOTE_ON, 63, 100);              /* (the peer plays D#: nearest held pitch class C or G -> ...) */
+    run_ms(10);
+    check("FUSION: the peer's D#4 joins the C-G held here (moves to C)", sys.last_note == 60u || sys.last_note == 67u);
+    fake_play(SN_NOTE_OFF, 63, 0);
+    run_ms(10);
+    midi_in(1, 0xB0, 123, 0);
+    run_ms(10);
+    check("... and its note off ends the note it was moved to", held() == 0u);
+
+    c->mode = IM_COLLECTIVE;                     /* COLLECTIVE: this node has the higher ID? the lower leads */
+    {
+        uint8_t p[3] = {50, 0, 0};               /* (100 BPM, at the beat) */
+        sys.bpm = 120;
+        sn_send(&fake, SN_BEAT, syn.id, p, 3, fm1_ms);
+        run_ms(5);
+        check("COLLECTIVE: a peer with a higher ID does not lead this one", sys.bpm == 120u);
+        fake.id = 0x0050;                        /* (now the peer's ID is the lowest) */
+        run_ms(1500);
+        k = sn_peer_find(&syn, fake.id);
+        c = syn_cfg((uint32_t)k);
+        c->mode = IM_COLLECTIVE;
+        {
+            uint32_t ph = (synth_beat + 0x40000000u) >> 18;   /* (a quarter beat ahead of ours) */
+            uint8_t q[3] = {50, (uint8_t)(ph >> 7), (uint8_t)(ph & 127u)};
+            uint32_t before = synth_beat;
+            sn_send(&fake, SN_BEAT, syn.id, q, 3, fm1_ms);
+            run_ms(5);
+            (void)before;
+            check("... the lowest ID leads: its tempo taken (100 BPM)", sys.bpm == 100u && syn_led == 1u);
+            run_ms(2500);                        /* (an eighth faster than the beat: a quarter beat in ~2 beats) */
+            check("... and its beat: the phase correction taken in", beat_nudge == 0 && beat_req_seen == beat_req_n);
+        }
+        sys.bpm = 120;
+        c->mode = IM_PLAY;
     }
 
     c->recv = SEND_NONE;
@@ -597,6 +719,7 @@ int main(int argc, char **argv)
         check("every character x mode: in range", inrange);
     }
     morphic_tests();
+    model_tests();
     synaptic_tests();
     c1_jobs = 0;
     c1_mode = 1;

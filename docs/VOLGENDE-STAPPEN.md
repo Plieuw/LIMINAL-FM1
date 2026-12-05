@@ -77,3 +77,10 @@ Parallel aan BLE, zonder radio en zonder risico:
 - `docs/ble/ble-stack-README.md` — herkomst en licentie van de BLE-stack
 - github.com/Plieuw/hawk-chua/tree/feature/ble-midi-felucca — de code (`firmware/src/ble/`, `firmware/src/ble_app.c`,
   `firmware/hal/fm1_ble*.h`, `fm1_rf_cal.h`, `ble_rf_tables.h`)
+
+## Stand 5 december, beta v0.2.0
+
+Gebouwd en op de host getest: Morphic-engine (5 dimensies, koppelingen, 3 modi, 7 karakters), speelmodellen (KEYS,
+ORBIT, MYCELIUM, FLUX, TOTEM), visuele werelden (CONSTELLATION, ORGANISM, TERRAIN), CPU-bewaking, BLE MIDI (HAWK
+CHUA's code), SYNAPTIC (router, DUET, PLAY/ECHO/CALL/MUTATION/GRAFT/FUSION/COLLECTIVE/CASCADE). Op de FM-1 te testen:
+alles behalve de basis v0.1.0. Open: Collective Memory, externe MIDI-klok, meerdere BLE-verbindingen.

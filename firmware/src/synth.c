@@ -124,7 +124,7 @@ typedef struct {
     int16_t dim[ND];                             /* its value per dimension now (0..127; PITCH: the note) */
     int16_t tgt[ND];                             /* where they go (MORPH, ECOSYSTEM: glide there) */
     int16_t nudge[ND];                           /* ECOSYSTEM: what the other notes did to it */
-    uint32_t lfo_ph, gate_ph, rnd;
+    uint32_t lfo_ph, rnd, glide;                 /* glide: the increment FLUX glides to */
     int32_t walk;                                /* CHAOS: its random walk, Q15 */
     int32_t gate_g;                              /* RHYTHM: the gate's gain, Q15 */
 } voice_t;
@@ -137,9 +137,15 @@ static struct {
     const character_t *ch;
     uint8_t mode, coupling;
     int16_t lvl[ND];                             /* the levels (+ ECOSYSTEM's drift), index by dimension */
-    uint32_t gate_inc[6];                        /* per RHYTHM division */
+    uint32_t beat0, beat_inc;                    /* the shared beat (RHYTHM's grid) at the block's start, per sample */
     int32_t atk_step, rel_shift;
 } blk;
+static uint32_t synth_beat;                      /* the beat's phase (2^32 a beat); every node's RHYTHM on one grid */
+static int32_t beat_nudge;                       /* COLLECTIVE: the phase correction being taken in (audio side) */
+static volatile int32_t beat_req;                /* (main loop -> audio: a new correction, beat_req_n counts them) */
+static volatile uint32_t beat_req_n;
+static uint32_t beat_req_seen;
+static uint8_t synth_max = NVOICE;               /* the CPU guard (audio.c): voices allowed now, 4..NVOICE */
 static int32_t eco_drift[ND];                    /* ECOSYSTEM: the levels' own slow wander, -24..24 */
 static uint32_t eco_rnd = 0x1234567u, eco_t;
 
@@ -172,12 +178,14 @@ static void voice_targets(voice_t *v)
         x += v->nudge[j];
         if (!(v->zones >> j & 1u))               /* a dimension the key does not drive: neutral */
             x = j == D_SPACE ? 64 : 0;
+        if (j == D_RHYTHM && (v->zones & 0x80u) && x < 48)   /* (TOTEM's rhythm cell: it pulses anyway) */
+            x = 48;
         v->tgt[j] = (int16_t)clamp(x, 0, 127);
     }
 }
 
 /* once a block, the voice's own state from its dimensions (on the core that renders it) */
-static void voice_block(voice_t *v, uint32_t *cinc, uint32_t *minc, int32_t *idx, int32_t *pan, uint32_t *ginc)
+static void voice_block(voice_t *v, uint32_t *cinc, uint32_t *minc, int32_t *idx, int32_t *pan, uint32_t *steps)
 {
     int32_t j, m, dev;
     if (blk.mode != MODE_MATRIX) {
@@ -199,15 +207,19 @@ static void voice_block(voice_t *v, uint32_t *cinc, uint32_t *minc, int32_t *idx
     *minc = (uint32_t)(((uint64_t)*cinc * blk.ch->ratio_q4) >> 4);
     *idx = v->dim[D_TIMBRE] * 258;               /* 0..32766: up to pi radians */
     *pan = v->dim[D_SPACE] * 258;
-    *ginc = v->dim[D_RHYTHM] ? blk.gate_inc[(v->dim[D_RHYTHM] - 1) * 6 / 127] : 0;
+    *steps = v->dim[D_RHYTHM] ? RHYTHM_STEPS[(v->dim[D_RHYTHM] - 1) * 6 / 127] : 0u;
+    if (v->glide != v->inc) {                    /* FLUX: the pitch glides (~25 ms) to the new note */
+        int32_t d = (int32_t)(v->glide - v->inc);
+        v->inc += d / 6 ? (uint32_t)(d / 6) : (uint32_t)d;
+    }
 }
 
 /* one voice, n frames, added into the buses l, r (Q15 x velocity / 128) */
 static void voice_render(voice_t *v, uint32_t n, int32_t *l, int32_t *r)
 {
-    uint32_t i, cinc, minc, ginc;
+    uint32_t i, cinc, minc, steps, bph = blk.beat0;
     int32_t idx, pan, g = v->vel + 1;
-    voice_block(v, &cinc, &minc, &idx, &pan, &ginc);
+    voice_block(v, &cinc, &minc, &idx, &pan, &steps);
     for (i = 0; i < n; i++) {
         int32_t mo, c, a, gt;
         if (v->stage == ST_ATK) {
@@ -229,10 +241,9 @@ static void voice_render(voice_t *v, uint32_t n, int32_t *l, int32_t *r)
         v->mph += minc;
         v->cph += cinc;
         gt = 32767;
-        if (ginc) {                              /* RHYTHM: on for the first half of each step, soft edges */
-            v->gate_ph += ginc;
-            gt = v->gate_ph < 0x80000000u ? 32767 : 0;
-        }
+        bph += blk.beat_inc;
+        if (steps)                               /* RHYTHM: on for the first half of each step of the shared beat */
+            gt = bph * steps < 0x80000000u ? 32767 : 0;
         v->gate_g += (gt - v->gate_g) >> 5;
         a = ((((c * (v->env >> 9)) >> 15) * g) >> 7) * v->gate_g >> 15;
         l[i] += (a * (32767 - pan)) >> 15;
@@ -262,8 +273,8 @@ static void synth_settle(void)
     blk.lvl[D_PITCH] = 64;
     for (j = 1; j < ND; j++)
         blk.lvl[j] = (int16_t)clamp((int32_t)(sys.lvl[j - 1] & 127u) + (blk.mode == MODE_ECO ? eco_drift[j] : 0), 0, 127);
-    for (j = 0; j < 6u; j++)
-        blk.gate_inc[j] = (uint32_t)clamp(sys.bpm, 40, 240) * RHYTHM_STEPS[j] * GATE_PER_BPM;
+    blk.beat_inc = (uint32_t)clamp(sys.bpm, 40, 240) * GATE_PER_BPM;
+    blk.beat0 = synth_beat;
     blk.atk_step = ENV_ONE / (220 + blk.ch->atk * blk.ch->atk * 4);   /* ~5 ms .. ~1.5 s */
     rel = blk.ch->rel;
     blk.rel_shift = 10 + (int32_t)(rel * 6u / 127u);   /* time constant ~23 ms .. ~1.5 s */
@@ -279,15 +290,20 @@ static void synth_note_on(uint32_t note, uint32_t vel, uint32_t zones)
             pick = k;
             break;
         }
-    if (pick == NVOICE)
+    if (pick == NVOICE) {
+        uint32_t busy = 0;
         for (k = 0; k < NVOICE; k++)
-            if (voice[k].stage == ST_OFF) {
-                pick = k;
-                break;
-            }
+            busy += voice[k].stage != ST_OFF;
+        if (busy < synth_max)                    /* (the CPU guard: no more voices than it allows) */
+            for (k = 0; k < NVOICE; k++)
+                if (voice[k].stage == ST_OFF) {
+                    pick = k;
+                    break;
+                }
+    }
     if (pick == NVOICE)                          /* all busy: the oldest */
         for (k = 0; k < NVOICE; k++)
-            if (voice[k].age < oldest) {
+            if (voice[k].stage != ST_OFF && voice[k].age < oldest) {
                 oldest = voice[k].age;
                 pick = k;
             }
@@ -302,8 +318,7 @@ static void synth_note_on(uint32_t note, uint32_t vel, uint32_t zones)
         v->note = (uint8_t)note;
         v->vel = (uint8_t)(vel & 127u);
         v->zones = (uint8_t)(zones | ZONE_PITCH);
-        v->inc = NOTE_INC[note];
-        v->gate_ph = 0;                          /* (RHYTHM: the first pulse at once) */
+        v->inc = v->glide = NOTE_INC[note];
         v->lfo_ph = 0;
         v->rnd = 0x9E3779B9u ^ note * 2654435761u;
         for (j = 0; j < ND; j++)
@@ -327,6 +342,21 @@ static void synth_note_on(uint32_t note, uint32_t vel, uint32_t zones)
     }
     sys.last_note = (uint8_t)note;
     sys.last_vel = (uint8_t)vel;
+}
+
+/* FLUX: the voice playing `from` glides to `to` (no new attack); 0 = none was playing it */
+static int synth_glide(uint32_t from, uint32_t to)
+{
+    uint32_t k;
+    for (k = 0; k < NVOICE; k++)
+        if (voice[k].note == (from & 127u) && (voice[k].stage == ST_ATK || voice[k].stage == ST_SUS)) {
+            voice[k].note = (uint8_t)(to & 127u);
+            voice[k].glide = NOTE_INC[to & 127u];
+            voice_targets(&voice[k]);            /* (its dimensions follow the new pitch) */
+            sys.last_note = (uint8_t)(to & 127u);
+            return 1;
+        }
+    return 0;
 }
 
 static void synth_note_off(uint32_t note)
@@ -371,6 +401,21 @@ static void synth_render(int32_t *out, uint32_t n)
     }
     for (i = 0; i < n; i++)
         l[i] = r[i] = 0;
+    {   /* the CPU guard lowered the voices: the oldest over the limit let go, quickly */
+        uint32_t busy = 0;
+        for (k = 0; k < NVOICE; k++)
+            busy += voice[k].stage == ST_ATK || voice[k].stage == ST_SUS;
+        while (busy > synth_max) {
+            uint32_t o = NVOICE, a = 0xFFFFFFFFu;
+            for (k = 0; k < NVOICE; k++)
+                if ((voice[k].stage == ST_ATK || voice[k].stage == ST_SUS) && voice[k].age < a) {
+                    a = voice[k].age;
+                    o = k;
+                }
+            voice[o].stage = ST_REL;
+            busy--;
+        }
+    }
     for (k = 0; k < NVOICE; k++)
         if (voice[k].stage != ST_OFF) {
             nv++;
@@ -403,4 +448,14 @@ static void synth_render(int32_t *out, uint32_t n)
         }
     }
     sys.voices = (uint8_t)nv;
+    synth_beat += n * blk.beat_inc;              /* (the beat moves on; COLLECTIVE pulls it in step, an eighth a block) */
+    if (beat_req_n != beat_req_seen) {
+        beat_req_seen = beat_req_n;
+        beat_nudge = beat_req;
+    }
+    if (beat_nudge) {
+        int32_t lim = (int32_t)(n * blk.beat_inc / 8u), d = clamp(beat_nudge, -lim, lim);
+        synth_beat += (uint32_t)d;
+        beat_nudge -= d;
+    }
 }

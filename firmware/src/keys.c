@@ -15,45 +15,29 @@
 static volatile uint8_t kb_boot_hold;            /* set from power-on to the end of the splash (main.c): keys silent */
 static volatile uint8_t keys_panic_req;
 static uint32_t kb_prev;                         /* fm1_in.notes at the last block */
-static uint8_t kb_note[NKEYS];                   /* the note key k started (KB_SILENT: none) */
-static uint8_t kb_ch[NKEYS];                     /* the MIDI channel its note on went out on (its off: the same) */
+#include "models.c"                              /* (the play models: what a key means) */
 
 static void keys_all_off(void)
 {
-    uint32_t k;
-    for (k = 0; k < NKEYS; k++)
-        if (kb_note[k] != KB_SILENT) {
-            midi_out_event(0x08u | (0x80u | kb_ch[k]) << 8 | (uint32_t)kb_note[k] << 16);
-            kb_note[k] = KB_SILENT;
-        }
+    model_reset();                               /* (models.c: the keys' notes, objects, branches) */
     ev_note(EV_ALL_OFF, SRC_KEY, 0, 0, 0xFFu);
 }
 
-static void keyboard_block(void)
+static void keyboard_block(void)                 /* the keys, through the play model (models.c) */
 {
     uint32_t cur = fm1_in.notes, ch = cur ^ kb_prev, k;
     kb_prev = cur;
+    model_follow();
     if (!ch)
         return;
     for (k = 0; k < NKEYS; k++) {
         if (!((ch >> k) & 1u))
             continue;
         if ((cur >> k) & 1u) {                   /* down */
-            int32_t n = KEY_BASE_NOTE + (int32_t)k + 12 * sys.octave;
-            if (kb_boot_hold || n < 0 || n > 127) {
-                kb_note[k] = KB_SILENT;
-                continue;
-            }
-            kb_note[k] = (uint8_t)n;
-            kb_ch[k] = (uint8_t)(sys.midi_tx & 15u);
-            ev_note(EV_NOTE_ON, SRC_KEY, (uint32_t)n, KEY_VEL, k);
-            if (sys.midi_usb & 2u)
-                midi_out_event(0x09u | (0x90u | kb_ch[k]) << 8 | (uint32_t)n << 16 | KEY_VEL << 24);
-        } else if (kb_note[k] != KB_SILENT) {    /* up: the note it started */
-            ev_note(EV_NOTE_OFF, SRC_KEY, kb_note[k], 0, k);
-            midi_out_event(0x08u | (0x80u | kb_ch[k]) << 8 | (uint32_t)kb_note[k] << 16);
-            kb_note[k] = KB_SILENT;
-        }
+            if (!kb_boot_hold)
+                model_down(k);
+        } else
+            model_up(k);
     }
 }
 
@@ -88,8 +72,13 @@ static void midi_in_block(void)
 static void keys_init(void)
 {
     uint32_t k;
-    for (k = 0; k < NKEYS; k++)
+    for (k = 0; k < NKEYS; k++) {
         kb_note[k] = KB_SILENT;
+        totem_on[k] = 0;
+    }
+    flux_n = 0;
+    flux_sounding = KB_SILENT;
+    pm_was = sys.model;
     kb_prev = 0;
     ev_init();
 }

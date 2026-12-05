@@ -10,6 +10,8 @@
  *   SELECT    the mode: MATRIX, MORPH, ECOSYSTEM
  *   KNOB 1..4 the levels of TIMBRE, MOTION, RHYTHM, SPACE
  *   ALGORITHM the tempo (RHYTHM); with HOME held: how strongly the couplings act
+ *   HOME held + PRESETS  the play model (KEYS, ORBIT, MYCELIUM, FLUX, TOTEM: models.c)
+ *   HOME held + SELECT   the visual world (CONSTELLATION, ORGANISM, TERRAIN)
  *   OCT- / OCT+ the octave (both held 5 s: update mode, main.c); SAVE keeps all of it
  *   GLO       the NETWORK view (BLE MIDI, the start of SYNAPTIC), connected as on HAWK CHUA's BLE MIDI page:
  *             KNOB 1 BLE MODE (OFF, DEVICE, HOST: turning it starts the radio), KNOB 2 SCAN, KNOB 3 the DEVICE,
@@ -57,7 +59,7 @@ typedef struct {
     uint8_t lvl[4];
     uint8_t coupling, pad[3];
     uint16_t node_id;                            /* SYNAPTIC: this node (0: none yet; LIM2 saved before it: 0) */
-    uint8_t pad2[2];
+    uint8_t model, world;                        /* (LIM2 saved before them: 0, KEYS and CONSTELLATION) */
 } settings_t;
 
 static void character_load(uint32_t ch)          /* its levels and mode (the knobs then change them) */
@@ -92,6 +94,8 @@ static void settings_boot(void)          /* power-on, before the audio */
         for (j = 0; j < 4u; j++)
             sys.lvl[j] = s.lvl[j] & 127u;
         syn_id = s.node_id & 0x3FFFu;
+        sys.model = (uint8_t)(s.model % NPM);
+        sys.world = (uint8_t)(s.world % 3u);
     }
     }
     if (!syn_id) {                               /* a new node: an identity from the clock (kept by the next SAVE) */
@@ -113,6 +117,8 @@ static int settings_save(void)           /* 0 = saved */
     s.bpm = sys.bpm;
     s.coupling = sys.coupling;
     s.node_id = syn_id;
+    s.model = sys.model;
+    s.world = sys.world;
     {
         uint32_t j;
         for (j = 0; j < 4u; j++)
@@ -270,7 +276,7 @@ static void draw_synaptic(void)                  /* the top, in the SYNAPTIC vie
 
 static uint32_t top_key(void)                    /* what the top shows: redrawn when it changes */
 {
-    return sys.character | (uint32_t)sys.mode << 4 | (uint32_t)sys.lvl[0] << 6 | (uint32_t)sys.lvl[1] << 13 |
+    return (sys.character ^ (uint32_t)sys.model << 3) | (uint32_t)sys.mode << 4 | (uint32_t)sys.lvl[0] << 6 | (uint32_t)sys.lvl[1] << 13 |
            (uint32_t)sys.lvl[2] << 20 | (uint32_t)(sys.lvl[3] ^ sys.coupling) << 25;
 }
 
@@ -280,7 +286,11 @@ static void draw_top(void)                       /* rows 0 .. 115 */
     uint32_t z, i;
     char b[24], v[8];
     cv_begin(240, 116, T_BG);
-    cv_text(8, 4, &AF_S, "LIMINAL", T_MID);
+    {
+        char hd[24] = "LIMINAL  ";
+        ui_cat(hd, sizeof hd, PM_NAME[sys.model % NPM]);
+        cv_text(8, 4, &AF_S, hd, T_MID);
+    }
     cv_text_r(232, 4, &AF_S, MODE_NAME[sys.mode % NMODES], T_THEME, T_BG);
     cv_text(ink_in(&AF_L, c->name, 240), 20, &AF_L, c->name, T_TEXT);
     for (i = 0; i < ND; i++)                     /* the couplings: an arc from cell i to cell j, its height the strength */
@@ -310,13 +320,14 @@ static void draw_top(void)                       /* rows 0 .. 115 */
     cv_blit(0, 0);
 }
 
-static void draw_bottom(void)                    /* rows 116 .. 239 */
+/* the visual worlds (the first design document): the sounding voices, drawn three ways, in the 240 x 78 above the
+ * text. A snapshot of the audio side's voices: it moves on, the picture follows a frame later */
+static const char *const WORLD_NAME[3] = {"CONSTELLATION", "ORGANISM", "TERRAIN"};
+
+static void world_constellation(void)            /* every voice where it is: across SPACE, up PITCH, a ring TIMBRE */
 {
-    char b[40], v[12];
     uint32_t k;
-    cv_begin(240, 124, T_BG);
-    cv_rect(0, 0, 240, 1, T_LINE);
-    for (k = 0; k < NVOICE; k++) {               /* the constellation (a snapshot: the audio side moves on) */
+    for (k = 0; k < NVOICE; k++) {
         const voice_t *vo = &voice[k];
         int32_t x, y, r, e;
         if (vo->stage == ST_OFF)
@@ -332,6 +343,92 @@ static void draw_bottom(void)                    /* rows 116 .. 239 */
             cv_frame(x - q, y - q, 2 * q + 1, 2 * q + 1, T_THEME);
         }
     }
+}
+
+static void world_organism(void)                 /* one living body: each voice a lobe (its note the count, TIMBRE the
+                                                  * depth), breathing with MOTION, leaning with SPACE */
+{
+    int32_t px = 0, py = 0, x0 = 0, y0 = 0, a, cx = 120, lean = 0, n = 0;
+    uint32_t k, t = fm1_ms;
+    for (k = 0; k < NVOICE; k++)
+        if (voice[k].stage != ST_OFF) {
+            lean += voice[k].dim[D_SPACE] - 64;
+            n++;
+        }
+    if (n)
+        cx += lean / n / 2;
+    for (a = 0; a <= 64; a++) {
+        uint32_t th = (uint32_t)a << 26;         /* (a 64th of the round) */
+        int32_t r = 14 * 256 + (int32_t)(sine_at(th * 3u + t * 150000u) >> 8) * 5;   /* (it breathes by itself) */
+        int32_t x, y;
+        for (k = 0; k < NVOICE; k++) {
+            const voice_t *vo = &voice[k];
+            if (vo->stage == ST_OFF)
+                continue;
+            r += (int32_t)((int64_t)sine_at(th * (2u + vo->note % 5u) + t * (40000u + vo->dim[D_MOTION] * 4000u)) *
+                           (vo->env >> 16) * (8 + vo->dim[D_TIMBRE] / 8) >> 15) / 2;
+            r += (int32_t)(vo->env >> 19);       /* (each voice makes it bigger too) */
+        }
+        r = clamp(r, 4 * 256, 36 * 256);
+        x = cx + (int32_t)((int64_t)sine_at(th + 0x40000000u) * r >> 23);
+        y = 40 + (int32_t)((int64_t)sine_at(th) * r >> 23) * 9 / 10;
+        if (a) {
+            cv_line(px, py, x, y, n ? T_THEME : T_MID);
+            if (n && (a & 3) == 0)
+                cv_line(cx, 40, x, y, T_TINT);   /* (its inside: faint spokes) */
+        } else {
+            x0 = x;
+            y0 = y;
+        }
+        px = x;
+        py = y;
+    }
+    cv_line(px, py, x0, y0, n ? T_THEME : T_MID);
+    cv_rect(cx - 2, 38, 5, 5, n ? T_ACCENT : T_DIM);
+}
+
+static void world_terrain(void)                  /* the notes as places: the keyboard's range across, each voice a hill
+                                                  * (its height the level, its width TIMBRE); the keys held marked */
+{
+    int32_t x, lo = KEY_BASE_NOTE + 12 * sys.octave, hi = lo + (int32_t)NKEYS - 1;
+    uint32_t k;
+    for (x = 0; x < 240; x += 2) {
+        int32_t h = 0, nx = lo * 16 + x * (hi - lo) * 16 / 239;   /* (the note at x, x 16) */
+        for (k = 0; k < NVOICE; k++) {
+            const voice_t *vo = &voice[k];
+            int32_t d, w;
+            if (vo->stage == ST_OFF)
+                continue;
+            d = nx - vo->note * 16;
+            d = d < 0 ? -d : d;
+            w = 24 + vo->dim[D_TIMBRE];          /* (a brighter note a wider hill) */
+            if (d < w)
+                h += (int32_t)(vo->env >> 18) * (w - d) / w;   /* (env 0..64) */
+        }
+        h = clamp(h, 0, 70);
+        if (h)
+            cv_rect(x, 76 - h, 2, h, T_SEL);
+        cv_pset(x, 76 - h, T_THEME);
+        cv_pset(x + 1, 76 - h, T_THEME);
+    }
+    for (k = 0; k < NKEYS; k++)                  /* the keys held, below */
+        if (fm1_in.notes >> k & 1u) {
+            int32_t kx = (int32_t)k * 239 / (int32_t)(NKEYS - 1u);
+            cv_rect(kx - 1, 77, 3, 3, T_ACCENT);
+        }
+}
+
+static void draw_bottom(void)                    /* rows 116 .. 239 */
+{
+    char b[40], v[12];
+    cv_begin(240, 124, T_BG);
+    cv_rect(0, 0, 240, 1, T_LINE);
+    if (sys.world == 1u)
+        world_organism();
+    else if (sys.world == 2u)
+        world_terrain();
+    else
+        world_constellation();
     if (sys.last_note < 128u)
         note_name(b, sys.last_note);
     else
@@ -423,7 +520,7 @@ static void ui_leds(void)
         return;
     memset(nl, 0, sizeof nl);
     for (i = 0; i < NKEYS; i++)
-        if ((notes >> i) & 1u)
+        if ((notes >> i) & 1u || totem_on[i])  /* (TOTEM: its objects stay lit) */
             led_on(nl, 14u + i);
     for (i = 0; i < 14u; i++)
         if ((btns >> i) & 1u)
@@ -435,6 +532,8 @@ static void ui_leds(void)
     led_on(nl, panel.btn[sys.page != PAGE_MORPHIC ? B_GLO : B_HOME]);
     if (ble_app_status() == BLE_APP_ST_READY)            /* PLAY (red): a BLE MIDI peer is connected */
         led_on(nl, panel.btn[B_PLAY]);
+    if (synth_beat < 0x40000000u)                        /* ARP: the beat (RHYTHM's grid); SEQ with it: COLLECTIVE */
+        led_on(nl, panel.btn[syn_led ? B_SEQ : B_ARP]);
 #if FELUCCA_CPU2
     if (fm1_c1_on)                                       /* PLAY's green: the second core is working */
         nl[LED_PLAY_GREEN_COL] |= (uint8_t)(1u << LED_PLAY_GREEN_ROW);
@@ -533,6 +632,14 @@ static void ui_input(void)
             if ((d = panel_enc(EN_K4)) != 0)
                 c->influence = (uint8_t)clamp(c->influence + d * 2, 0, 127);
         }
+    }
+    if (sys.page == PAGE_MORPHIC && home && (d = panel_enc(EN_PRESET)) != 0) {   /* HOME + PRESETS: the play model */
+        sys.model = (uint8_t)((sys.model + NPM * 8 + d) % NPM);
+        ui_say(PM_NAME[sys.model]);
+    }
+    if (sys.page == PAGE_MORPHIC && home && (d = panel_enc(EN_SELECT)) != 0) {   /* HOME + SELECT: the visual world */
+        sys.world = (uint8_t)((sys.world + 3 * 8 + d) % 3);
+        ui_say(WORLD_NAME[sys.world]);
     }
     if (sys.page == PAGE_MORPHIC && (d = panel_enc(EN_PRESET)) != 0) {
         character_load((uint32_t)((int32_t)sys.character + NCHAR * 8 + d) % NCHAR);

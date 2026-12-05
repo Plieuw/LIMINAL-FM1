@@ -114,6 +114,8 @@ jobs:
           if [ -n "${{ steps.ver.outputs.release }}" ]; then
             ./build.sh --release "${{ steps.ver.outputs.release }}" 2>&1 | tee build-log.txt || report
             cp "build/liminal-${{ steps.ver.outputs.release }}.fwsc" build/liminal.fwsc
+            cp build/liminal-ble.fwsc "build/release-${{ steps.ver.outputs.release }}/liminal-ble.fwsc"   # (the BLE build too)
+            (cd "build/release-${{ steps.ver.outputs.release }}" && sha256sum liminal-ble.fwsc >> SHA256SUMS)
           else
             FELUCCA_VERSION="${{ steps.ver.outputs.label }}" ./build.sh 2>&1 | tee build-log.txt || report
           fi

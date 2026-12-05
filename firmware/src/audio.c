@@ -64,8 +64,27 @@ void fm1_alnk0_irq(void)                       /* via isr_alnk0 (hal/fm1_isr.S) 
             sys.cpu_q8 = load / CPU_AVG;
             audio_cpu_rem = load % CPU_AVG;
         }
-        if (fm1_audio_free_half() != half)
-            felucca_dbg.late++;                         /* (the DMA moved on while we rendered) */
+        {   /* the CPU guard: halves late (the DMA moved on while we rendered) or the load over 90 %: a voice fewer
+             * (synth.c, down to 4); 10 s under 50 %: one back */
+            static uint16_t hot, cool;
+            int late = fm1_audio_free_half() != half;
+            if (late)
+                felucca_dbg.late++;
+            if (late || sys.cpu_q8 > 230u) {
+                cool = 0;
+                if (++hot >= 3u) {
+                    hot = 0;
+                    if (synth_max > 4u)
+                        synth_max--;
+                }
+            } else {
+                hot = 0;
+                if (synth_max < NVOICE && sys.cpu_q8 < 128u && ++cool >= 3450u) {
+                    cool = 0;
+                    synth_max++;
+                }
+            }
+        }
         felucca_dbg.halves++;
         felucca_dbg.last_us = us;
         if (us > felucca_dbg.max_us)
