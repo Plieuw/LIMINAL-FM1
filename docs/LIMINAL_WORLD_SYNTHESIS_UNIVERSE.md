@@ -405,3 +405,21 @@ The architecture is ready to progress beyond prototypes when:
 **LIMINAL is not a collection of presets or isolated synthesis engines. It is a musical universe in which mathematical, electrical, biological and physical principles can become sound, interact and evolve.**
 
 The musician remains the creative authority. LIMINAL may suggest, connect and develop possibilities, but every structure must remain playable, understandable, interruptible and grounded in the actual capabilities of the FM1.
+
+---
+
+## 15. Extension family: VOYNICH — The Unreadable Garden
+
+The six-world Voynich-inspired family is specified in **[LIMINAL — VOYNICH: THE UNREADABLE GARDEN](LIMINAL_VOYNICH_WORLD_FAMILY.md)**.
+
+The family contains:
+- **HERBARIUM:** bounded botanical morphogenesis and branching sound structures.
+- **ASTROLABE:** cycles, orbits and phase relationships.
+- **BALNEA:** fluid circulation through coupled resonant pools.
+- **COSMOGRAPH:** nested musical timescales and hierarchical structures.
+- **APOTHECA:** spectral ingredients, roots, vessels and timbral recipes.
+- **GLYPH:** bounded symbolic grammars and reproducible musical sequences.
+
+These worlds are artistic and structural inspirations from the manuscript's conventional visual sections. The manuscript's script remains unidentified and undeciphered; LIMINAL does not claim to translate it or reproduce a hidden historical technology. The six worlds reuse the shared synthesis primitives and can crossbreed with the original world catalogue.
+
+Agents should follow the dedicated document for synthesis candidates, crossbreeding recipes, UI representation, resource constraints, research grounding and implementation sequence.
