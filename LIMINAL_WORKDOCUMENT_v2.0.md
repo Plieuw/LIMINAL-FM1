@@ -705,3 +705,26 @@ Het gedeelde visuele moodboard staat in **[LIMINAL — THE PLAYABLE CANVAS MOODB
 Het moodboard verankert de gekozen art direction: kunstzinnig, excentriek, organisch, geometrisch, tactiel en generatief. Het is geen vaste skin of pixel-specificatie. Iedere wereld heeft een kleine herkenbare grammatica; de generator maakt daaruit nieuwe composities op basis van echte muzikale toestand. Nieuwe beeldwerelden mogen worden uitgevonden wanneer ze betekenisvol en technisch haalbaar zijn.
 
 **Voor alle agents:** gebruik moodboard + archief als gedeelde basis, behoud de identiteit van de actieve wereld, laat gecontroleerde crossbreeding toe en respecteer leesbaarheid, FM1-resourcegrenzen en audio-prioriteit.
+
+
+---
+
+# 24. FM1 Feasibility & Implementation Blueprint
+
+De multidimensionale LIMINAL-visie wordt concreet gemaakt in **[LIMINAL — FM1 Feasibility & Implementation Blueprint](docs/engineering/LIMINAL_FM1_FEASIBILITY_IMPLEMENTATION_BLUEPRINT.md)**.
+
+Dit document is de gedeelde technische opdracht voor firmware-, DSP-, World/Behaviour-, UI-, Memory-, BLE/SYNAPTIC- en QA-agents. Het vertaalt het concept naar een gefaseerde implementatie op de echte FM1-hardware en maakt expliciet onderscheid tussen repository-beschreven functionaliteit, voorstellen, host-tests en hardwarevalidatie.
+
+Belangrijke besluiten:
+- Eén gedeelde DSP-engine met herbruikbare primitives; werelden zijn generatieve grammatica's, geen afzonderlijke zware synthesizers.
+- De acht conceptuele dimensies worden intern vertaald naar de bestaande vijf Morphic-dimensies en de vaste fysieke bediening. Er komen geen acht extra knoppen.
+- De huidige vier encoder-mappings en de bestaande fysieke workflow blijven behouden.
+- De Musical Behaviour Engine stelt begrensde muzikale events voor en draait buiten de audiocallback.
+- Musical Memory bewaart compacte, versieerbare Species- en motiefgegevens; geen standaard audio-opnames.
+- Playable Canvas en LED-feedback zijn ondergeschikt aan audio, bediening en meetbare hardwarecapaciteit.
+- SYNAPTIC wordt stapsgewijs gevalideerd: eerst één BLE-link en een betrouwbare DUET; logisch mesh/relay volgt alleen na bewijs op hardware.
+- SEED / GROWTH / ECOSYSTEM zijn interne complexiteitsniveaus met gecontroleerde degradatie.
+
+**Eerste sprint:** hardwareprofiel meten, regressie- en note-off-tests vastleggen, het World/Species-schema definiëren en HERBARIUM, TESLA en MYCELIUM eerst als lichte configuraties op de bestaande synth uitproberen. Geen zware DSP-, mesh- of grafische uitbreiding voordat de baseline bekend is.
+
+De blueprint is leidend voor implementatieplanning, resourcebudgetten, agentverdeling en acceptatiecriteria. Een functie geldt pas als HARDWARE-TESTED wanneer de FM1-variant, firmwarecommit en testcondities zijn vastgelegd.
