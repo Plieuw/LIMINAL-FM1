@@ -596,3 +596,12 @@ De gedeelde ontwerpvisie voor modulatie en envelopes staat in **[LIMINAL — MOD
 De Movement Engine behandelt envelopes en modulatie als één expressief systeem. De speler kiest gedrag en intentie — bijvoorbeeld PLUCK, BREATH, BREATHE, WANDER of ELASTIC — waarna de engine de onderliggende envelope-, LFO-, transient-, follower- en modulatieprocessen samenstelt. De klassieke ADSR, LFO's en volledige routing blijven beschikbaar op een verdiept niveau.
 
 **Hoofdeis:** gebruiksgemak en inspiratie staan voorop. De basis moet speelbaar zijn zonder kennis van modulatietermen; de technische diepte blijft volledig bereikbaar voor gevorderde gebruikers. Dit principe geldt voor synth, FX, graphics en SYNAPTIC.
+
+
+---
+
+# 17. Uitbreiding: creatieve invulling van alle fysieke FM1-bediening
+
+De volledige ontwerpvisie voor de fysieke bediening staat in **[LIMINAL — THE PHYSICAL INSTRUMENT](docs/LIMINAL_PHYSICAL_INTERFACE_CRAYON.md)**. Dit document werkt alle encoders, knoppen, toetsfuncties, contextwissels en visuele feedback uit. Het bewaakt expliciet de bestaande FM1/HAWK CHUA-workflow: PRESETS blijft direct characters laden, SELECT blijft de Morphic-modus kiezen, KNOB 1–4 behouden hun vaste performance-rollen, HOME-combinaties blijven bestaan, GLO blijft de netwerk-/SYNAPTIC-poort en OCT− + OCT+ blijft de updatecombinatie.
+
+**Ontwerpregel:** de fysieke FM1 is het instrument; het scherm is de verbeelding ervan. Iedere knop moet een intuïtieve muzikale uitnodiging zijn, geen menu-opdracht. Nieuwe gedragingen blijven voorstellen totdat ze op echte FM1-hardware zijn gevalideerd.
