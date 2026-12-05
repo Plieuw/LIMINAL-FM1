@@ -121,3 +121,7 @@ LIMINAL's next design direction — equal creative initiative, musical (not pers
 The next synthesis direction is documented in [LIMINAL — THE EVOLVING SYNTHESIS UNIVERSE](docs/LIMINAL_WORLD_SYNTHESIS_UNIVERSE.md). It defines twelve initial synthesis worlds, shared DSP primitives, hybrid crossbreeding, adaptive complexity, Synthesis Seeds and the rules all firmware, DSP and UI agents should follow.
 
 **Design direction:** all worlds are equal creative entry points; synthesis methods may cooperate; complexity adapts to musical need and measured FM1 resources. This is a conceptual baseline, not a claim that the proposed worlds are already implemented or hardware-verified.
+
+## Voynich world family
+
+The [Voynich — The Unreadable Garden](docs/LIMINAL_VOYNICH_WORLD_FAMILY.md) document adds six manuscript-inspired worlds: HERBARIUM, ASTROLABE, BALNEA, COSMOGRAPH, APOTHECA and GLYPH. They extend the shared World × Synthesis architecture and reuse its primitives and bounded crossbreeding approach. The manuscript's script is undeciphered; this is an artistic design inspiration, not a claimed translation or historical reconstruction.
