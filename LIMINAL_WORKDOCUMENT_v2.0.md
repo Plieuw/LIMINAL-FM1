@@ -621,3 +621,20 @@ De gekozen uitgangspunten zijn:
 Het document specificeert Musical Conversation, Creative Tension, de gedragskarakters INITIATIVE / DIALOGUE / RECEPTIVE, Musical Memory Garden, Memory Recombination en Collective Play. Het bevat ook realtime-guardrails, acceptatiecriteria en een gefaseerde implementatieroute voor alle agents.
 
 **Ontwerpregel:** LIMINAL heeft een muzikale stem, geen agenda. Het mag luisteren, antwoorden, initiatief nemen en onthouden, maar nooit de muzikant vervangen of de controle ontnemen.
+
+---
+
+# 19. Uitbreiding: WORLD × SYNTHESIS — The Evolving Synthesis Universe
+
+De gedeelde architectuurrichting staat in **[LIMINAL — THE EVOLVING SYNTHESIS UNIVERSE](docs/LIMINAL_WORLD_SYNTHESIS_UNIVERSE.md)**.
+
+De gekozen uitgangspunten:
+- **Werelden:** gelijkwaardige creatieve ingangen; geen permanente hoofdwereld.
+- **Synthesis:** hybride; verschillende synthesis-principes mogen samenwerken.
+- **Complexiteit:** adaptief; de diepte schaalt met muzikale behoefte en aantoonbaar beschikbare FM1-resources.
+
+De eerste twaalf werelden zijn FRACTAL, TESLA, MYCELIUM, PHYLLOTAXIS, CYMATICS, FLUID, LISSAJOUS, CRYSTAL, ARBOR, GERMINATION, FIELD en AEON. Ze zijn gebaseerd op wiskundige, elektrische, biologische, fysieke en ruimtelijke principes. De werelden zijn geen verzameling afgesloten engines: ze gebruiken gedeelde DSP-primitives en kunnen via begrensde koppelingen nieuwe hybride structuren vormen.
+
+Het document specificeert WORLD × SYNTHESIS-architectuur, synthesis-primitives, crossbreeding, gedragsinterpretaties voor sequencing en adaptive playing, resource management, Synthesis Seeds, de organische/adaptieve UI-richting, ontwikkelfasen en verplichte agent-richtlijnen.
+
+**Ontwerpregel:** werelden beschrijven generatieve principes; primitives maken de klank; koppelingen laten principes samenwerken. De muzikant blijft de creatieve autoriteit. Alle voorstellen blijven conceptueel totdat implementatie, host-tests en FM1-hardwarevalidatie afzonderlijk zijn aangetoond.
