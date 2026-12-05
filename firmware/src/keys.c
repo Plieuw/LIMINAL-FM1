@@ -69,7 +69,7 @@ static void midi_in_block(void)
     while (mi_r != mi_w) {
         uint32_t pkt = midi_in_q[mi_r % MQ], st = (pkt >> 8) & 0xF0u, src = midi_in_source[mi_r % MQ];
         uint32_t d1 = (pkt >> 16) & 0x7Fu, d2 = (pkt >> 24) & 0x7Fu, rx = sys.midi_rx;
-        uint32_t s = src == 2u ? SRC_TRS : SRC_USB;
+        uint32_t s = src == 2u ? SRC_TRS : src == 3u ? SRC_BLE : SRC_USB;
         mi_r++;
         if ((src == 2u && !sys.midi_trs) || (src == 1u && !(sys.midi_usb & 1u)))
             continue;                            /* (that input off) */

@@ -14,7 +14,8 @@ Stand 5 december 2026. Dit document legt de LIMINAL-basis (deze repo) naast het 
 | Eventlaag | `firmware/src/events.c`: elke noot (toetsen, USB, TRS) als event met toets-DNA (vijf zones); alleen PITCH leeft |
 | Klank | 8 sinusstemmen (plaatshouder voor de MUSICAL ENGINE) |
 | Installatie | https://plieuw.github.io/LIMINAL-FM1/ — alleen volledige releases; zonder release alleen een eigen bestand (beta) |
-| BLE | **nog niets** in LIMINAL |
+| Morphic | vijf dimensies per noot, koppelingen, MATRIX / MORPH / ECOSYSTEM, zeven karakters (`synth.c`) |
+| BLE | stack en WL82-driver overgenomen; aparte build `liminal-ble.fwsc`, radio uit bij opstarten, NETWORK-view (GLO); **radio nog nooit op een FM-1 gestart** |
 
 ## 2. Fase 0 — hardware-audit: wat al bekend is
 
@@ -44,7 +45,7 @@ geen relay zijn (een relay heeft minstens twee links nodig). Met de huidige stac
 
 Elke stap eindigt met een build die eerst op één FM-1 met Transporter wordt geprobeerd (CLAUDE.md).
 
-1. **BLE-code overnemen, standaard UIT.** Stack, WL82-driver, HAL en `ble_app.c` uit `feature/ble-midi-felucca` naar
+1. **(gedaan, 5 dec.) BLE-code overnemen, standaard UIT.** Stack, WL82-driver, HAL en `ble_app.c` uit `feature/ble-midi-felucca` naar
    LIMINAL, achter `FELUCCA_BLE` (0 = niet ingebouwd). BLE-noten als bron `SRC_BLE` door `events.c`; noten van een
    weggevallen peer worden losgelaten. Zonder BLE moet de build bit voor bit hetzelfde gedrag houden.
 2. **Radio-test op hardware (Device).** Aparte, duidelijk gemarkeerde testbuild. Eerst: start de FM-1 nog normaal met

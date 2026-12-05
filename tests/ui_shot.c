@@ -73,6 +73,16 @@ static uint32_t fl_jedec(void) { return 0xB36014u; }
 static int fl_id_ok(uint32_t id) { return id == 0x856014u || id == 0xB36014u; }
 static int fl_emulated(void) { return 0; }
 #define FL_FAR(f) fl_jedec
+void ble_app_init(void) {}                       /* (main.c's stubs: a build without BLE) */
+int ble_app_set_mode(uint8_t mode) { (void)mode; return -1; }
+uint8_t ble_app_mode(void) { return BLE_APP_OFF; }
+uint8_t ble_app_status(void) { return BLE_APP_ST_OFF; }
+int ble_app_scan_start(void) { return -1; }
+uint8_t ble_app_scan_count(void) { return 0u; }
+int ble_app_scan_device(uint8_t index, char name[24], int *rssi) { (void)index; name[0] = 0; *rssi = 0; return -1; }
+int ble_app_connect(uint8_t index) { (void)index; return -1; }
+void ble_app_disconnect(void) {}
+void ble_app_task(void) {}
 #include "../firmware/src/panel.c"
 #include "../firmware/src/synth.c"
 #include "../firmware/src/ui.c"
@@ -138,6 +148,11 @@ int main(int argc, char **argv)
     enc_steps[EN_K1] = 5;                        /* a knob turned: its status line */
     ui_input();
     shot(dir, "20_knob", 1);
+    edges = btn_bit(B_GLO);                      /* the NETWORK view */
+    ui_input();
+    shot(dir, "21_network", 1);
+    edges = btn_bit(B_GLO);
+    ui_input();
     sys.octave = 2; sys.bpm = 97; sys.coupling = 33; sys.mode = MODE_MORPH;
     edges = btn_bit(B_SAVE);
     ui_input();

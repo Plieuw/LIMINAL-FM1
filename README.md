@@ -35,10 +35,26 @@ and the **couplings** between dimensions (how pitch colours timbre, timbre moves
 | SAVE | keeps octave, character, mode, levels, tempo, coupling |
 | OCT- + OCT+ 5 s | update mode (UBOOT) |
 | Screen | the character, the mode, the five zones and their couplings (arcs); the constellation: every sounding voice where it is (across SPACE, up PITCH, a ring for TIMBRE) |
-| PLAY green | lit while the second core works |
+| GLO | the NETWORK view: BLE MIDI (below) |
+| PLAY green | lit while the second core works; PLAY red: a BLE MIDI peer connected |
 
 Both cores render: every other sounding voice is on core 1, bit for bit what one core makes. One `.fwsc` for both
 flash chips the FM-1 ships with.
+
+## BLE MIDI (experimental, separate file)
+
+`liminal-ble.fwsc` (every run's `liminal-ble-...` artifact) adds BLE MIDI, the first step towards SYNAPTIC
+(`LIMINAL_WORKDOCUMENT_v2.0.md`): the stack and WL82 radio driver from HAWK CHUA's `feature/ble-midi-felucca`
+([docs/ble/](docs/ble/)). The radio is **off at every power-on**. GLO opens the NETWORK view: SELECT picks the role,
+PLAY starts it, REC disconnects.
+
+- **DEVICE**: the FM-1 advertises BLE MIDI; a phone, a computer or another FM-1 in HOST connects.
+- **HOST**: the FM-1 scans; PRESETS picks a device from the list, PLAY connects (no pairing).
+- Notes in from BLE play through the event layer like USB and TRS; the keys' notes go out over BLE too; a lost link
+  releases the peer's notes. Two FM-1s, one DEVICE and one HOST: a DUET.
+
+**The radio's start-up has never run on an FM-1** (its calibration is incomplete: docs/ble/). Try this file on one FM-1
+with a Transporter at hand; with the radio left off it should behave as `liminal.fwsc`.
 
 ## Install
 

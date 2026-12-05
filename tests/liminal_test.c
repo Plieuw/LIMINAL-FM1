@@ -332,6 +332,12 @@ int main(int argc, char **argv)
     midi_in(2, 0x90, 64, 0);
     run_ms(2);
     check("TRS note on with velocity 0 is a note off", held() == 0u);
+    midi_in(3, 0x90, 67, 90);
+    run_ms(2);
+    check("BLE MIDI (source 3) note on plays", held() == 1u && sys.last_note == 67u);
+    midi_in(3, 0x80, 67, 0);
+    run_ms(2);
+    check("its note off ends it", held() == 0u);
 
     reset();
     fm1_in.notes = 1u << key_of_c4();            /* the key and MIDI on the same note: one voice, held till the last */

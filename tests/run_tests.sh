@@ -84,6 +84,11 @@ rm -rf "$OUT/ui" && mkdir -p "$OUT/ui"
 $CC -Ibuild/gen -o "$OUT/ui_shot" tests/ui_shot.c -lm
 run "screen: every character drawn, nothing off the screen, settings round trip (PPMs in $OUT/ui)" "$OUT/ui_shot" "$OUT/ui"
 
+$CC -Ifirmware/src -o "$OUT/ble_midi_test" tests/ble_midi_test.c
+run "BLE-MIDI codec: timestamp wrap, running status, realtime, malformed input" "$OUT/ble_midi_test"
+$CC -Ifirmware/src -o "$OUT/ble_scan_test" tests/ble_scan_test.c
+run "BLE scanner: UUID parsing, scan response, device aging and bounded list" "$OUT/ble_scan_test"
+
 $CC -o "$OUT/storage_test" tests/storage_test.c
 run "flash storage (A/B, torn writes)" "$OUT/storage_test"
 

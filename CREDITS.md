@@ -11,6 +11,9 @@ and the drawing code all come from Felucca. Each part keeps its own licence (see
   before a DMA and its SPI reset after a timeout (`firmware/hal/fm1_lcd_hw.h`), the knobs' acceleration
   the canvas sent only where it changed (`firmware/src/gfx.c` cv_blit), the audio
   copied into the DMA's half only while it is free (`firmware/src/audio.c`), after its board files and screen.c
+- BLE MIDI: the [Optimist](https://github.com/w0ts/optimist) BLE stack and WL82 radio driver as carried by
+  [FOMA](https://github.com/konsumer/foma), integrated for Felucca in HAWK CHUA's `feature/ble-midi-felucca`
+  (design and status: [docs/ble/](docs/ble/)); the Host role after the behaviour Baud Girl's FM-1+VA describes
 - Font: [Inter Tight](https://github.com/rsms/inter-tight) by The Inter Project Authors, [SIL OFL 1.1](LICENSES/OFL-InterTight.txt)
 - Second core: its start, mailbox and guards from [X0X](https://github.com/charlesvestal/fm1-x0x) by
   [charlesvestal](https://github.com/charlesvestal) with the dual-core findings of [Melodee](https://github.com/keremimo/melodee)

@@ -10,7 +10,10 @@
  *   SELECT    the mode: MATRIX, MORPH, ECOSYSTEM
  *   KNOB 1..4 the levels of TIMBRE, MOTION, RHYTHM, SPACE
  *   ALGORITHM the tempo (RHYTHM); with HOME held: how strongly the couplings act
- *   OCT- / OCT+ the octave (both held 5 s: update mode, main.c); SAVE keeps all of it */
+ *   OCT- / OCT+ the octave (both held 5 s: update mode, main.c); SAVE keeps all of it
+ *   GLO       the NETWORK view (BLE MIDI, the start of SYNAPTIC): SELECT the role (OFF, DEVICE, HOST), PLAY starts it or,
+ *             as HOST, connects to the device PRESETS points at; REC disconnects. GLO again: back. The radio is off at
+ *             every power-on and only a press of PLAY starts it (builds without BLE say so) */
 #define UI_VERSION FELUCCA_VERSION
 #define UI_PALETTE 4u                    /* VIOLET (build/gen/ui_palettes.h) */
 #define SET_MAGIC 0x4C494D32u            /* "LIM2" */
@@ -116,6 +119,66 @@ static void note_name(char *b, uint32_t n)
     str_cpy(b, NN[n % 12u], 8);
     fmt_int(v, (int32_t)(n / 12u) - 1);
     ui_cat(b, 8, v);
+}
+
+/* ----------------------------------------------------------- network --- */
+enum { PAGE_MORPHIC, PAGE_NETWORK };
+static uint8_t net_role = BLE_APP_DEVICE;        /* the role SELECT points at (PLAY starts it) */
+static uint8_t net_cursor;                       /* the scanned device PRESETS points at */
+static const char *const ROLE_NAME[3] = {"OFF", "DEVICE", "HOST"};
+static const char *const BLE_ST_NAME[7] = {"OFF", "ADVERTISING", "SCANNING", "CONNECTING", "CONNECTED", "PLAYING",
+                                           "ERROR"};
+
+static void draw_network(void)                   /* the top, in the NETWORK view: rows 0 .. 115 */
+{
+    uint32_t st = ble_app_status(), n = ble_app_scan_count(), i;
+    char b[40];
+    cv_begin(240, 116, T_BG);
+    cv_text(8, 4, &AF_S, "NETWORK", T_MID);
+    cv_text_r(232, 4, &AF_S, "BLE MIDI", T_THEME, T_BG);
+#if !FELUCCA_BLE_RUNTIME
+    cv_text(ink_in(&AF_M, "NO BLE IN THIS BUILD", 240), 40, &AF_M, "NO BLE IN THIS BUILD", T_TEXT);
+    cv_text(ink_in(&AF_S, "INSTALL LIMINAL-BLE.FWSC", 240), 64, &AF_S, "INSTALL LIMINAL-BLE.FWSC", T_MID);
+    (void)st; (void)n; (void)i; (void)b;
+#else
+    {   /* the two nodes: this FM-1 and the peer, a line between them while connected (SYNAPTIC's map, at its start) */
+        int on = st == BLE_APP_ST_READY || st == BLE_APP_ST_CONNECTED;
+        cv_rect(30, 30, 14, 14, T_ACCENT);
+        cv_text(22, 48, &AF_S, "FM-1", T_TEXT);
+        if (on)
+            cv_line(44, 37, 196, 37, st == BLE_APP_ST_READY ? T_THEME : T_MID);
+        if (on || st == BLE_APP_ST_CONNECTING)
+            cv_rect(196, 30, 14, 14, st == BLE_APP_ST_READY ? T_THEME : T_MID);
+        else
+            cv_frame(196, 30, 14, 14, T_DIM);
+        cv_text(ink_in(&AF_M, BLE_ST_NAME[st < 7u ? st : 6u], 240), 26, &AF_M, BLE_ST_NAME[st < 7u ? st : 6u],
+                on ? T_THEME : T_TEXT);
+    }
+    str_cpy(b, "ROLE ", sizeof b);
+    ui_cat(b, sizeof b, ROLE_NAME[ble_app_mode() % 3u]);
+    if (net_role != ble_app_mode()) {
+        ui_cat(b, sizeof b, "   PLAY: ");
+        ui_cat(b, sizeof b, ROLE_NAME[net_role % 3u]);
+    }
+    cv_text(8, 62, &AF_S, b, T_TEXT);
+    if (ble_app_mode() == BLE_APP_HOST)          /* the devices found: up to three rows, the cursor's lit */
+        for (i = 0; i < 3u; i++) {
+            uint32_t k = net_cursor >= 3u ? net_cursor - 2u + i : i;
+            char nm[24];
+            int rssi;
+            if (k >= n || ble_app_scan_device((uint8_t)k, nm, &rssi) < 0)
+                break;
+            if (!nm[0])
+                str_cpy(nm, "(NO NAME)", sizeof nm);
+            if (k == net_cursor)
+                cv_rect(4, 78 + (int32_t)i * 12, 232, 12, T_SEL);
+            cv_text(8, 78 + (int32_t)i * 12, &AF_S, nm, k == net_cursor ? T_TEXT : T_MID);
+        }
+    else
+        cv_text(8, 82, &AF_S, ble_app_mode() == BLE_APP_DEVICE ? "A PHONE OR A HOST FM-1 CONNECTS" :
+                "SELECT: ROLE   PLAY: START", T_DIM);
+#endif
+    cv_blit(0, 0);
 }
 
 static uint32_t top_key(void)                    /* what the top shows: redrawn when it changes */
@@ -228,7 +291,14 @@ static void ui_draw(void)
     if (fm1_ms - last < 33u)                     /* (~30 frames/s) */
         return;
     last = fm1_ms;
-    if (top_key() != shown_top) {
+    if (sys.page == PAGE_NETWORK) {
+        static uint32_t net_ms;
+        if (shown_top != 0xFFFFFFFEu || fm1_ms - net_ms > 250u) {   /* (its state changes by itself: 4 x a second) */
+            net_ms = fm1_ms;
+            shown_top = 0xFFFFFFFEu;
+            draw_network();
+        }
+    } else if (top_key() != shown_top) {
         shown_top = top_key();
         draw_top();
     }
@@ -272,7 +342,9 @@ static void ui_leds(void)
         led_on(nl, panel.btn[B_OCTDN]);
     if (sys.octave > 0)
         led_on(nl, panel.btn[B_OCTUP]);
-    led_on(nl, panel.btn[B_HOME]);
+    led_on(nl, panel.btn[sys.page == PAGE_NETWORK ? B_GLO : B_HOME]);
+    if (ble_app_status() == BLE_APP_ST_READY)            /* PLAY (red): a BLE MIDI peer is connected */
+        led_on(nl, panel.btn[B_PLAY]);
 #if FELUCCA_CPU2
     if (fm1_c1_on)                                       /* PLAY's green: the second core is working */
         nl[LED_PLAY_GREEN_COL] |= (uint8_t)(1u << LED_PLAY_GREEN_ROW);
@@ -311,11 +383,33 @@ static void ui_input(void)
     int32_t d;
     int home = (fm1_in.buttons & btn_bit(B_HOME)) != 0u;
     rm_btn = 0;
-    if ((d = panel_enc(EN_PRESET)) != 0) {
+    if (pressed & btn_bit(B_GLO)) {
+        sys.page = sys.page == PAGE_NETWORK ? PAGE_MORPHIC : PAGE_NETWORK;
+        ui_force = 1;
+    }
+    if (sys.page == PAGE_NETWORK) {              /* the NETWORK view: SELECT, PRESETS, PLAY, REC are its own */
+        if ((d = panel_enc(EN_SELECT)) != 0)
+            net_role = (uint8_t)((net_role + 3 * 8 + d) % 3);
+        if ((d = panel_enc(EN_PRESET)) != 0) {
+            int32_t n = ble_app_scan_count();
+            net_cursor = (uint8_t)(n ? clamp((int32_t)net_cursor + d, 0, n - 1) : 0);
+        }
+        if (pressed & btn_bit(B_PLAY)) {
+            if (net_role != ble_app_mode())
+                ui_say(ble_app_set_mode(net_role) == 0 ? ROLE_NAME[net_role] : "BLE NOT AVAILABLE");
+            else if (net_role == BLE_APP_HOST)
+                ui_say(ble_app_connect(net_cursor) == 0 ? "CONNECTING" : "NOT NOW");
+        }
+        if (pressed & btn_bit(B_REC)) {
+            ble_app_disconnect();
+            ui_say("DISCONNECTED");
+        }
+    }
+    if (sys.page != PAGE_NETWORK && (d = panel_enc(EN_PRESET)) != 0) {
         character_load((uint32_t)((int32_t)sys.character + NCHAR * 8 + d) % NCHAR);
         ui_say(CHARACTERS[sys.character].name);
     }
-    if ((d = panel_enc(EN_SELECT)) != 0) {
+    if (sys.page != PAGE_NETWORK && (d = panel_enc(EN_SELECT)) != 0) {
         sys.mode = (uint8_t)((sys.mode + NMODES * 8 + d) % NMODES);
         ui_say(MODE_NAME[sys.mode]);
     }

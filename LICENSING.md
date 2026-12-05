@@ -23,6 +23,8 @@ also give your recipients its complete corresponding source under the same licen
 | --- | --- | --- |
 | Inter Tight font by The Inter Project Authors: the UI text, rasterised into the firmware at build time (`tools/gen_aa_font.py`) | SIL OFL 1.1 | `assets/fonts/InterTight[wght].ttf`, `LICENSES/OFL-InterTight.txt` |
 | The second core's support (start, mailbox, guards): from X0X by charlesvestal (<https://github.com/charlesvestal/fm1-x0x>), with findings of Melodee (keremimo) and Jangada (zednaked) | GPL-3.0 | `firmware/hal/fm1_cpu1.{h,S}` |
+| BLE stack (`firmware/src/ble/`) from [Optimist](https://github.com/w0ts/optimist) as carried by [FOMA](https://github.com/konsumer/foma); used here under GPL-3.0-only (the files are GPL-3.0-only OR MPL-2.0 and keep their headers) | GPL-3.0-only | `firmware/src/ble/`, `firmware/hal/fm1_ble.h`, `fm1_ble_rf.h`, `fm1_rf_cal.h` |
+| The WL82 radio's start-up tables (recorded writes of JieLi's Apache-2.0 radio libraries, see the file's header) | Apache-2.0 | `firmware/hal/ble_rf_tables.h`, `LICENSES/Apache-2.0.txt` |
 | JieLi AC79 SDK by JieLi Technology: three of its files go into every `.fwsc` package (below); none are in this tree | Apache-2.0 | `LICENSES/Apache-2.0.txt` |
 
 ## JieLi SDK files in the packages (Apache-2.0)

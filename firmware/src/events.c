@@ -11,7 +11,7 @@
  * Audio ISR only (keys.c's keys_block calls it once a block): no locking needed. */
 
 enum { EV_NOTE_ON, EV_NOTE_OFF, EV_ALL_OFF };
-enum { SRC_KEY, SRC_USB, SRC_TRS };
+enum { SRC_KEY, SRC_USB, SRC_TRS, SRC_BLE };
 
 typedef struct {
     uint8_t type, src;
