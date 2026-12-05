@@ -605,3 +605,19 @@ De Movement Engine behandelt envelopes en modulatie als één expressief systeem
 De volledige ontwerpvisie voor de fysieke bediening staat in **[LIMINAL — THE PHYSICAL INSTRUMENT](docs/LIMINAL_PHYSICAL_INTERFACE_CRAYON.md)**. Dit document werkt alle encoders, knoppen, toetsfuncties, contextwissels en visuele feedback uit. Het bewaakt expliciet de bestaande FM1/HAWK CHUA-workflow: PRESETS blijft direct characters laden, SELECT blijft de Morphic-modus kiezen, KNOB 1–4 behouden hun vaste performance-rollen, HOME-combinaties blijven bestaan, GLO blijft de netwerk-/SYNAPTIC-poort en OCT− + OCT+ blijft de updatecombinatie.
 
 **Ontwerpregel:** de fysieke FM1 is het instrument; het scherm is de verbeelding ervan. Iedere knop moet een intuïtieve muzikale uitnodiging zijn, geen menu-opdracht. Nieuwe gedragingen blijven voorstellen totdat ze op echte FM1-hardware zijn gevalideerd.
+
+
+---
+
+# 18. Uitbreiding: wederkerig instrument, muzikaal geheugen en gelijkwaardig initiatief
+
+De gedeelde ontwerpfilosofie staat in **[LIMINAL — THE INSTRUMENT THAT PLAYS BACK](docs/LIMINAL_RECIPROCAL_INSTRUMENT_PHILOSOPHY.md)**.
+
+De gekozen uitgangspunten zijn:
+- **Initiatief: gelijkwaardig.** Muzikant en LIMINAL kunnen allebei muzikale ontwikkelingen starten; de muzikant kan altijd ingrijpen.
+- **Geheugen: muzikaal.** LIMINAL bewaart geselecteerde motieven, ritmische cellen, harmonische relaties, gebaren en transformaties — geen persoonlijk profiel.
+- **Identiteit: instrument.** De fysieke FM1 blijft het primaire, direct bespeelbare instrument.
+
+Het document specificeert Musical Conversation, Creative Tension, de gedragskarakters INITIATIVE / DIALOGUE / RECEPTIVE, Musical Memory Garden, Memory Recombination en Collective Play. Het bevat ook realtime-guardrails, acceptatiecriteria en een gefaseerde implementatieroute voor alle agents.
+
+**Ontwerpregel:** LIMINAL heeft een muzikale stem, geen agenda. Het mag luisteren, antwoorden, initiatief nemen en onthouden, maar nooit de muzikant vervangen of de controle ontnemen.
