@@ -220,3 +220,7 @@ Meet cycles, RAM, latency en audiodeadline per algoritme. Gebruik vaste buffers 
 - Eventide H90 — MicroPitch als referentie voor micro-intervalverdubbeling en pitch/delay-relaties: https://cdn.eventideaudio.com/manuals/h90/1.12.5/content/algorithms/pitch.html
 
 Deze referenties zijn inspiratie en technische leesstof; LIMINAL implementeert een eigen ontwerp.
+
+## Samenhang met modulatie en envelopes
+
+FX-scenes en de AUDIOVISUAL CANVAS gebruiken dezelfde expressieve Movement Engine als de synthstemmen. Zie **[LIMINAL — MODULATION & ENVELOPE PLAYGROUND](LIMINAL_MODULATION_ENVELOPE_PLAYGROUND.md)**. Envelopes, gebaren en modulatie kunnen FX-parameters, sends, feedback, grain density en ruimtelijke beweging aansturen. Houd de relatie muzikaal en begrensd; de speler hoeft geen technische modulatiematrix te programmeren.
