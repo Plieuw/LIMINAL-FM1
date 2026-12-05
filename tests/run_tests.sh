@@ -83,6 +83,9 @@ fi
 rm -rf "$OUT/ui" && mkdir -p "$OUT/ui"
 $CC -Ibuild/gen -o "$OUT/ui_shot" tests/ui_shot.c -lm
 run "screen: every character drawn, nothing off the screen, settings round trip (PPMs in $OUT/ui)" "$OUT/ui_shot" "$OUT/ui"
+mkdir -p "$OUT/ui_ble"
+$CC -DSHOT_BLE -Ibuild/gen -o "$OUT/ui_shot_ble" tests/ui_shot.c -lm
+run "screen, the BLE build: the NETWORK view (PPMs in $OUT/ui_ble)" "$OUT/ui_shot_ble" "$OUT/ui_ble"
 
 $CC -Ifirmware/src -o "$OUT/ble_midi_test" tests/ble_midi_test.c
 run "BLE-MIDI codec: timestamp wrap, running status, realtime, malformed input" "$OUT/ble_midi_test"

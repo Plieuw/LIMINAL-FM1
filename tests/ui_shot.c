@@ -73,6 +73,21 @@ static uint32_t fl_jedec(void) { return 0xB36014u; }
 static int fl_id_ok(uint32_t id) { return id == 0x856014u || id == 0xB36014u; }
 static int fl_emulated(void) { return 0; }
 #define FL_FAR(f) fl_jedec
+#ifdef SHOT_BLE                                  /* (the BLE build's NETWORK view: a fake HOST with two devices) */
+#define FELUCCA_BLE_RUNTIME 1
+static uint8_t fake_mode = BLE_APP_HOST, fake_st = BLE_APP_ST_READY;
+void ble_app_init(void) {}
+int ble_app_set_mode(uint8_t mode) { fake_mode = mode; return 0; }
+uint8_t ble_app_mode(void) { return fake_mode; }
+uint8_t ble_app_status(void) { return fake_st; }
+int ble_app_scan_start(void) { return 0; }
+uint8_t ble_app_scan_count(void) { return 2u; }
+int ble_app_scan_device(uint8_t index, char name[24], int *rssi)
+{ str_cpy(name, index ? "WIDI MASTER" : "LIMINAL FM-1", 24); *rssi = -60; return 0; }
+int ble_app_connect(uint8_t index) { (void)index; return 0; }
+void ble_app_disconnect(void) {}
+void ble_app_task(void) {}
+#else
 void ble_app_init(void) {}                       /* (main.c's stubs: a build without BLE) */
 int ble_app_set_mode(uint8_t mode) { (void)mode; return -1; }
 uint8_t ble_app_mode(void) { return BLE_APP_OFF; }
@@ -83,6 +98,7 @@ int ble_app_scan_device(uint8_t index, char name[24], int *rssi) { (void)index; 
 int ble_app_connect(uint8_t index) { (void)index; return -1; }
 void ble_app_disconnect(void) {}
 void ble_app_task(void) {}
+#endif
 #include "../firmware/src/panel.c"
 #include "../firmware/src/synth.c"
 #include "../firmware/src/ui.c"

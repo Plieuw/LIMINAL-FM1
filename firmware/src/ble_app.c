@@ -4,8 +4,9 @@
  * The stack callbacks run from the BLE radio interrupt context. They only
  * copy fixed-size events into bounded single-producer/single-consumer rings.
  * TIMER5 routes them into Felucca's MIDI queue as source 3 (keys.c: events.c's SRC_BLE).
- * LIMINAL changes: no clock scheduler (LIMINAL follows no external clock yet): realtime messages go into the
- * ordinary queue, where keys.c ignores them.
+ * The stack, the WL82 driver and its HAL are HAWK CHUA's, byte for byte (BLE MIDI confirmed on an FM-1 there).
+ * The one LIMINAL change: no clock scheduler (LIMINAL follows no external clock yet), so BLE realtime messages
+ * (clock, start, stop) are dropped here; everything else is as in HAWK CHUA.
  */
 #include "ble/ble.h"
 #include "ble/ble_util.h"

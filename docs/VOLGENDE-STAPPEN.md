@@ -15,7 +15,7 @@ Stand 5 december 2026. Dit document legt de LIMINAL-basis (deze repo) naast het 
 | Klank | 8 sinusstemmen (plaatshouder voor de MUSICAL ENGINE) |
 | Installatie | https://plieuw.github.io/LIMINAL-FM1/ — alleen volledige releases; zonder release alleen een eigen bestand (beta) |
 | Morphic | vijf dimensies per noot, koppelingen, MATRIX / MORPH / ECOSYSTEM, zeven karakters (`synth.c`) |
-| BLE | stack en WL82-driver overgenomen; aparte build `liminal-ble.fwsc`, radio uit bij opstarten, NETWORK-view (GLO); **radio nog nooit op een FM-1 gestart** |
+| BLE | stack, WL82-driver en HAL van HAWK CHUA byte voor byte (daar werkt BLE MIDI op de FM-1, volgens de gebruiker, 5 dec.); aparte build `liminal-ble.fwsc`, radio uit bij opstarten; aansluiten zoals op HAWK CHUA's BLE MIDI-pagina (NETWORK-view, GLO: KNOB 1 modus, 2 scan, 3 apparaat, 4 link) |
 
 ## 2. Fase 0 — hardware-audit: wat al bekend is
 
@@ -29,7 +29,7 @@ Antwoorden op de open vragen uit werkdocument §5.2 en §11, uit de HAWK CHUA-BL
 | Aantal verbindingen | **één link tegelijk** (`ble_hw.h`: "one link only") | code |
 | Pairing | Host is gebouwd met `BLE_CENTRAL=3`: geen pairing, geen versleuteling | code |
 | Interrupts | BLE-event IRQ 45 en RX IRQ 29, prioriteit 2, onder audio en TIMER5 | code |
-| RF-opstart | **niet gevalideerd**: de window-D-kalibratie ontbreekt, trims zijn fallbackwaarden; audio wordt gepauzeerd tijdens de opstart | expliciet open in de bron |
+| RF-opstart | werkt op HAWK CHUA (gebruiker, 5 dec.); de window-D-kalibratie ontbreekt nog steeds en de trims zijn fallbackwaarden, dus bereik en betrouwbaarheid zijn niet gemeten | hardware: ja (HAWK CHUA) |
 | Latency, jitter, throughput | niet gemeten | open |
 | Klok | USB/TRS/BLE-klok via één tijdgestempelde queue met eigenaarschap (eerste F8 wint, 0,5 s time-out, geen interne terugval) | host-getest |
 
@@ -48,7 +48,7 @@ Elke stap eindigt met een build die eerst op één FM-1 met Transporter wordt ge
 1. **(gedaan, 5 dec.) BLE-code overnemen, standaard UIT.** Stack, WL82-driver, HAL en `ble_app.c` uit `feature/ble-midi-felucca` naar
    LIMINAL, achter `FELUCCA_BLE` (0 = niet ingebouwd). BLE-noten als bron `SRC_BLE` door `events.c`; noten van een
    weggevallen peer worden losgelaten. Zonder BLE moet de build bit voor bit hetzelfde gedrag houden.
-2. **Radio-test op hardware (Device).** Aparte, duidelijk gemarkeerde testbuild. Eerst: start de FM-1 nog normaal met
+2. **(BLE werkt op HAWK CHUA) Radio-test in LIMINAL (Device).** Aparte, duidelijk gemarkeerde testbuild. Eerst: start de FM-1 nog normaal met
    BLE Uit? Dan Device aanzetten, verbinden met een telefoon (bijv. een BLE-MIDI-app), noten heen en terug,
    loskoppelen, opnieuw verbinden, audio zonder haperingen. Pas daarna verder.
 3. **Host-test.** FM-1 als Host naar een BLE-MIDI-keyboard of de telefoon.

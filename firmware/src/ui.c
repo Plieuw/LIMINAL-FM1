@@ -11,9 +11,10 @@
  *   KNOB 1..4 the levels of TIMBRE, MOTION, RHYTHM, SPACE
  *   ALGORITHM the tempo (RHYTHM); with HOME held: how strongly the couplings act
  *   OCT- / OCT+ the octave (both held 5 s: update mode, main.c); SAVE keeps all of it
- *   GLO       the NETWORK view (BLE MIDI, the start of SYNAPTIC): SELECT the role (OFF, DEVICE, HOST), PLAY starts it or,
- *             as HOST, connects to the device PRESETS points at; REC disconnects. GLO again: back. The radio is off at
- *             every power-on and only a press of PLAY starts it (builds without BLE say so) */
+ *   GLO       the NETWORK view (BLE MIDI, the start of SYNAPTIC), connected as on HAWK CHUA's BLE MIDI page:
+ *             KNOB 1 BLE MODE (OFF, DEVICE, HOST: turning it starts the radio), KNOB 2 SCAN, KNOB 3 the DEVICE,
+ *             KNOB 4 LINK (connect / disconnect). GLO again: back. The radio is off at every power-on (builds without
+ *             BLE say so) */
 #define UI_VERSION FELUCCA_VERSION
 #define UI_PALETTE 4u                    /* VIOLET (build/gen/ui_palettes.h) */
 #define SET_MAGIC 0x4C494D32u            /* "LIM2" */
@@ -123,10 +124,9 @@ static void note_name(char *b, uint32_t n)
 
 /* ----------------------------------------------------------- network --- */
 enum { PAGE_MORPHIC, PAGE_NETWORK };
-static uint8_t net_role = BLE_APP_DEVICE;        /* the role SELECT points at (PLAY starts it) */
-static uint8_t net_cursor;                       /* the scanned device PRESETS points at */
+static uint8_t net_cursor;                       /* the scanned device KNOB 3 points at (HAWK CHUA's ble_sel) */
 static const char *const ROLE_NAME[3] = {"OFF", "DEVICE", "HOST"};
-static const char *const BLE_ST_NAME[7] = {"OFF", "ADVERTISING", "SCANNING", "CONNECTING", "CONNECTED", "PLAYING",
+static const char *const BLE_ST_NAME[7] = {"OFF", "ADVERTISING", "SCANNING", "CONNECTING", "CONNECTED", "MIDI READY",
                                            "ERROR"};
 
 static void draw_network(void)                   /* the top, in the NETWORK view: rows 0 .. 115 */
@@ -143,40 +143,37 @@ static void draw_network(void)                   /* the top, in the NETWORK view
 #else
     {   /* the two nodes: this FM-1 and the peer, a line between them while connected (SYNAPTIC's map, at its start) */
         int on = st == BLE_APP_ST_READY || st == BLE_APP_ST_CONNECTED;
-        cv_rect(30, 30, 14, 14, T_ACCENT);
-        cv_text(22, 48, &AF_S, "FM-1", T_TEXT);
+        const char *sn = BLE_ST_NAME[st < 7u ? st : 6u];
+        cv_rect(20, 22, 10, 10, T_ACCENT);
         if (on)
-            cv_line(44, 37, 196, 37, st == BLE_APP_ST_READY ? T_THEME : T_MID);
+            cv_line(30, 27, 210, 27, st == BLE_APP_ST_READY ? T_THEME : T_MID);
         if (on || st == BLE_APP_ST_CONNECTING)
-            cv_rect(196, 30, 14, 14, st == BLE_APP_ST_READY ? T_THEME : T_MID);
+            cv_rect(210, 22, 10, 10, st == BLE_APP_ST_READY ? T_THEME : T_MID);
         else
-            cv_frame(196, 30, 14, 14, T_DIM);
-        cv_text(ink_in(&AF_M, BLE_ST_NAME[st < 7u ? st : 6u], 240), 26, &AF_M, BLE_ST_NAME[st < 7u ? st : 6u],
-                on ? T_THEME : T_TEXT);
+            cv_frame(210, 22, 10, 10, T_DIM);
+        cv_text(ink_in(&AF_S, sn, 240), 36, &AF_S, sn, on ? T_THEME : T_TEXT);
     }
-    str_cpy(b, "ROLE ", sizeof b);
-    ui_cat(b, sizeof b, ROLE_NAME[ble_app_mode() % 3u]);
-    if (net_role != ble_app_mode()) {
-        ui_cat(b, sizeof b, "   PLAY: ");
-        ui_cat(b, sizeof b, ROLE_NAME[net_role % 3u]);
-    }
-    cv_text(8, 62, &AF_S, b, T_TEXT);
-    if (ble_app_mode() == BLE_APP_HOST)          /* the devices found: up to three rows, the cursor's lit */
-        for (i = 0; i < 3u; i++) {
-            uint32_t k = net_cursor >= 3u ? net_cursor - 2u + i : i;
-            char nm[24];
-            int rssi;
-            if (k >= n || ble_app_scan_device((uint8_t)k, nm, &rssi) < 0)
-                break;
-            if (!nm[0])
-                str_cpy(nm, "(NO NAME)", sizeof nm);
-            if (k == net_cursor)
-                cv_rect(4, 78 + (int32_t)i * 12, 232, 12, T_SEL);
-            cv_text(8, 78 + (int32_t)i * 12, &AF_S, nm, k == net_cursor ? T_TEXT : T_MID);
+    {   /* HAWK CHUA's four cells: 1 BLE MODE, 2 SCAN, 3 DEVICE, 4 LINK (the knobs below them) */
+        static const char *const LBL[4] = {"1 BLE MODE", "2 SCAN", "3 DEVICE", "4 LINK"};
+        char val[4][24];
+        int rssi = 0;
+        str_cpy(val[0], ROLE_NAME[ble_app_mode() % 3u], 24);
+        str_cpy(val[1], st == BLE_APP_ST_SCANNING ? "SCANNING" : "START", 24);
+        if (n) {
+            if (net_cursor >= n)
+                net_cursor = 0;
+            if (ble_app_scan_device(net_cursor, val[2], &rssi) != 0 || !val[2][0])
+                str_cpy(val[2], "UNKNOWN", 24);
+        } else
+            str_cpy(val[2], "NO DEVICE", 24);
+        str_cpy(val[3], BLE_ST_NAME[st < 7u ? st : 6u], 24);
+        for (i = 0; i < 4u; i++) {
+            int32_t x = (int32_t)(i & 1u) * 120, y = 56 + (int32_t)(i >> 1) * 28;
+            cv_text(x + 6, y, &AF_S, LBL[i], T_MID);
+            cv_text(x + 6, y + 12, &AF_S, val[i], i == 3u && st == BLE_APP_ST_READY ? T_THEME : T_TEXT);
         }
-    else
-        cv_text(8, 82, &AF_S, ble_app_mode() == BLE_APP_DEVICE ? "A PHONE OR A HOST FM-1 CONNECTS" :
-                "SELECT: ROLE   PLAY: START", T_DIM);
+        (void)b;
+    }
 #endif
     cv_blit(0, 0);
 }
@@ -388,21 +385,36 @@ static void ui_input(void)
         ui_force = 1;
     }
     if (sys.page == PAGE_NETWORK) {              /* the NETWORK view: SELECT, PRESETS, PLAY, REC are its own */
-        if ((d = panel_enc(EN_SELECT)) != 0)
-            net_role = (uint8_t)((net_role + 3 * 8 + d) % 3);
-        if ((d = panel_enc(EN_PRESET)) != 0) {
-            int32_t n = ble_app_scan_count();
-            net_cursor = (uint8_t)(n ? clamp((int32_t)net_cursor + d, 0, n - 1) : 0);
+        /* (as HAWK CHUA's BLE MIDI page, ui.c page 21: the same calls, the same answers) */
+        if ((d = panel_enc(EN_K1)) != 0) {
+            int32_t mode = clamp((int32_t)ble_app_mode() + d, BLE_APP_OFF, BLE_APP_HOST);
+            int r = ble_app_set_mode((uint8_t)mode);
+            ui_say(r ? "BLE MODE UNAVAILABLE" : mode == BLE_APP_OFF ? "BLE OFF" :
+                   mode == BLE_APP_DEVICE ? "BLE DEVICE" : "BLE HOST");
         }
-        if (pressed & btn_bit(B_PLAY)) {
-            if (net_role != ble_app_mode())
-                ui_say(ble_app_set_mode(net_role) == 0 ? ROLE_NAME[net_role] : "BLE NOT AVAILABLE");
-            else if (net_role == BLE_APP_HOST)
-                ui_say(ble_app_connect(net_cursor) == 0 ? "CONNECTING" : "NOT NOW");
+        if ((d = panel_enc(EN_K2)) != 0) {
+            int r = ble_app_scan_start();
+            ui_say(r == 0 ? "BLE SCANNING" : r == -2 ? "BLE: WAIT" :
+                   r == -3 ? "BLE: DISCONNECT FIRST" : "BLE: SELECT HOST");
         }
-        if (pressed & btn_bit(B_REC)) {
-            ble_app_disconnect();
-            ui_say("DISCONNECTED");
+        if ((d = panel_enc(EN_K3)) != 0) {
+            uint8_t count = ble_app_scan_count();
+            if (count) {
+                net_cursor = (uint8_t)(((int32_t)net_cursor + d + 6 * count) % count);
+                ui_say("BLE DEVICE SELECTED");
+            } else
+                ui_say("BLE: SCAN FIRST");
+        }
+        if ((d = panel_enc(EN_K4)) != 0) {
+            uint8_t st = ble_app_status();
+            if (st == BLE_APP_ST_CONNECTED || st == BLE_APP_ST_READY || st == BLE_APP_ST_CONNECTING) {
+                ble_app_disconnect();
+                ui_say("BLE DISCONNECT");
+            } else {
+                int r = ble_app_connect(net_cursor);
+                ui_say(r == 0 ? "BLE CONNECTING" : r == -2 ? "BLE: WAIT" :
+                       r == -3 ? "BLE: ALREADY CONNECTED" : "BLE: NO DEVICE");
+            }
         }
     }
     if (sys.page != PAGE_NETWORK && (d = panel_enc(EN_PRESET)) != 0) {
@@ -413,7 +425,7 @@ static void ui_input(void)
         sys.mode = (uint8_t)((sys.mode + NMODES * 8 + d) % NMODES);
         ui_say(MODE_NAME[sys.mode]);
     }
-    for (j = 0; j < 4u; j++)
+    for (j = 0; j < 4u && sys.page != PAGE_NETWORK; j++)
         if ((d = panel_enc(EN_K1 + j)) != 0) {
             sys.lvl[j] = (uint8_t)clamp(sys.lvl[j] + d * 2, 0, 127);
             ui_value(ZONE_NAME[j + 1u], sys.lvl[j]);
