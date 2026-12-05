@@ -130,3 +130,6 @@ The [Voynich — The Unreadable Garden](docs/LIMINAL_VOYNICH_WORLD_FAMILY.md) do
 ## Visual language — The Playable Canvas
 
 LIMINAL's visual identity is an artistic, eccentric and playful canvas, not a conventional synth dashboard. The shared [Visual Language Archive](docs/LIMINAL_VISUAL_LANGUAGE_ARCHIVE.md) gathers the existing visual worlds and invites every agent to invent new ones when inspiration is missing. Graphics should emerge from real musical events and remain expressive without compromising readability, physical playability or realtime audio.
+
+
+**Generative UI principle:** each visual world uses a small, recognizable grammar of shapes, materials and motion to generate many musical compositions. Variation is expansive; world identity, display readability and FM-1 resource limits remain bounded. See section 12 of the [Visual Language Archive](docs/LIMINAL_VISUAL_LANGUAGE_ARCHIVE.md).
