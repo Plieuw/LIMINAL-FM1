@@ -638,3 +638,21 @@ De eerste twaalf werelden zijn FRACTAL, TESLA, MYCELIUM, PHYLLOTAXIS, CYMATICS, 
 Het document specificeert WORLD × SYNTHESIS-architectuur, synthesis-primitives, crossbreeding, gedragsinterpretaties voor sequencing en adaptive playing, resource management, Synthesis Seeds, de organische/adaptieve UI-richting, ontwikkelfasen en verplichte agent-richtlijnen.
 
 **Ontwerpregel:** werelden beschrijven generatieve principes; primitives maken de klank; koppelingen laten principes samenwerken. De muzikant blijft de creatieve autoriteit. Alle voorstellen blijven conceptueel totdat implementatie, host-tests en FM1-hardwarevalidatie afzonderlijk zijn aangetoond.
+
+---
+
+# 20. Voynich World Family — The Unreadable Garden
+
+Een aanvullende synthesis-familie is vastgelegd in **[LIMINAL — VOYNICH: THE UNREADABLE GARDEN](docs/LIMINAL_VOYNICH_WORLD_FAMILY.md)**.
+
+De zes werelden:
+- **HERBARIUM:** botanische morphogenese en begrensde vertakking.
+- **ASTROLABE:** cycli, banen en faseverhoudingen.
+- **BALNEA:** circulatie door gekoppelde resonantie-reservoirs.
+- **COSMOGRAPH:** geneste muzikale tijdschalen en hiërarchische structuren.
+- **APOTHECA:** spectrale ingrediënten en timbrale recepten.
+- **GLYPH:** begrensde symbolische grammatica's en reproduceerbare muzikale sequenties.
+
+Dit is een artistieke en structurele interpretatie van de conventionele beeldcategorieën van het Voynich-manuscript. Het schrift is niet ontcijferd; we doen geen claim over de betekenis ervan of over verborgen historische synthesetechnologie. De zes werelden zijn aanvullend op de bestaande twaalf en gebruiken waar mogelijk dezelfde DSP-primitives en crossbreeding-architectuur.
+
+Het aparte document bevat de synthesis-structuren, combinaties, UI-identiteit, resource-guardrails, bronnen en implementatiefasen voor alle agents.
