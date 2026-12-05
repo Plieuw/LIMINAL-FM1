@@ -395,3 +395,180 @@ Twee apparaten moeten al een betekenisvolle eerste ervaring bieden. Verdere opsc
 **Dit document is de gedeelde conceptuele basis voor alle firmware-, DSP-, BLE-, UI- en architectuuragents.**
 
 Technische aannames moeten expliciet worden gemarkeerd en op de hardware worden geverifieerd.
+
+
+---
+
+# 13. Creatieve review van de huidige implementatie
+
+**Doel van deze sectie:** de huidige repository beoordelen vanuit de oorspronkelijke artistieke visie. Deze review is bedoeld als gedeelde richting voor alle agents. Het is geen vervanging van de technische specificaties hierboven.
+
+## 13.1 Huidige stand — wat er al vorm krijgt
+
+De repository heeft inmiddels een herkenbare eigen identiteit en is verder dan alleen een concept. De eerste Morphic-architectuur, speelmodellen, visuele werelden en SYNAPTIC-netwerklogica vormen een bruikbare basis.
+
+De huidige implementatie/documentatie bevat onder meer:
+
+- Vijf muzikale dimensies: PITCH, TIMBRE, MOTION, RHYTHM en SPACE.
+- De modi MATRIX, MORPH en ECOSYSTEM.
+- Vijf speelmodellen: KEYS, ORBIT, MYCELIUM, FLUX en TOTEM.
+- Drie visuele werelden: CONSTELLATION, ORGANISM en TERRAIN.
+- SYNAPTIC-routering, node-identiteiten, events, deduplicatie, TTL en peer-instellingen.
+- Acht beschreven interactievormen.
+
+Dit is een sterke stap: het concept begint zich te vertalen naar concrete muzikale en softwarematige structuren.
+
+## 13.2 Creatieve beoordeling van de speelmodellen
+
+### TOTEM — hoogste creatieve potentie
+
+TOTEM verdient bijzondere aandacht. Een toetsdruk die een blijvend muzikaal object creëert, maakt van het keyboard geen gewone noot-invoer maar een omgeving die de speler opbouwt en bewoont.
+
+Ontwikkel dit verder als een levend patchsysteem:
+- Een lage toets kan een drone of harmonische grondtoon achterlaten.
+- Een middentoets kan een ritmische cel of bewegend patroon worden.
+- Een hoge toets kan een melodische of harmonische structuur toevoegen.
+- Objecten kunnen elkaar beïnvloeden zonder dat de speler iedere relatie expliciet programmeert.
+- Objecten kunnen langzaam veranderen, uitdoven, muteren of tijdelijk eigenschappen van elkaar overnemen.
+
+Belangrijk: maak de relaties muzikaal betekenisvol en hoorbaar. Een drone die alleen blijft klinken is minder interessant dan een drone die de ritmische cel beïnvloedt, waarna die cel de harmonische of timbrale toestand van een andere stem verandert.
+
+### MYCELIUM — vertakkende muzikale intelligentie
+
+Laat vertakkingen niet beperkt blijven tot vaste intervallen zoals tertsen of kwinten. Een vertakking kan ook een ritmische, timbrale, ruimtelijke of dynamische transformatie zijn.
+
+Onderzoek:
+- Vertakkingen die op basis van de actuele harmonie ontstaan.
+- Ritmische vertakkingen die een patroon aanvullen of tegenspreken.
+- Tijdelijke uitwisseling van eigenschappen tussen takken.
+- Vertakkingen met een eigen levensduur, geheugen en mate van zelfstandigheid.
+- Terugkoppeling waarbij een vertakking de bron subtiel verandert.
+
+Het doel is geen willekeurige notengenerator, maar een systeem dat muzikale relaties ontwikkelt.
+
+### ORBIT — alternatieve muzikale geometrieën
+
+De cirkel van kwinten is een sterke eerste geometrie omdat hij harmonische nabijheid zichtbaar en bespeelbaar maakt.
+
+Maak de onderliggende geometrie later verwisselbaar:
+- Pentatonische structuren.
+- Modale netwerken.
+- Alternatieve intervalstructuren.
+- Microtonale indelingen.
+- Door de gebruiker of door het muzikale ecosysteem gevormde geometrieën.
+
+De geometrie moet niet alleen tonen waar noten liggen, maar ook welke muzikale relaties dichtbij, ver weg of verwant zijn.
+
+### FLUX — gebaren met geheugen
+
+FLUX kan meer worden dan een glide tussen toetsen. Behandel de beweging van de hand als een muzikaal gebaar met eigenschappen:
+- Richting.
+- Snelheid.
+- Versnelling en vertraging.
+- Afstand.
+- Herhaling of aarzeling.
+
+Gebruik deze eigenschappen om TIMBRE en MOTION mee te sturen. Dezelfde twee noten kunnen daardoor anders klinken afhankelijk van de manier waarop de speler ertussen beweegt.
+
+### KEYS — betrouwbare basis, niet het eindpunt
+
+Behoud een directe en begrijpelijke speelwijze. KEYS is belangrijk als vertrouwde toegang tot het instrument, ook wanneer de andere modellen veel abstracter worden.
+
+## 13.3 De vijf dimensies moeten elkaar beïnvloeden
+
+Een belangrijk creatief risico is dat PITCH, TIMBRE, MOTION, RHYTHM en SPACE uiteindelijk vijf gewone modulatiebronnen worden. Dat zou de oorspronkelijke visie verkleinen.
+
+Behandel ze liever als vijf onderling afhankelijke eigenschappen van één muzikale toestand:
+
+- **PITCH — harmonische zwaartekracht:** bepaalt niet alleen de noot, maar ook de aantrekkingskracht tussen tonen en stemmen.
+- **TIMBRE — materiaal en resonantie:** bepaalt hoe een klank zich gedraagt, reageert en door de tijd verandert.
+- **MOTION — gebaar en inertie:** bepaalt hoe beweging begint, doorloopt, versnelt en tot rust komt.
+- **RHYTHM — puls en ademhaling:** omvat timing, frasering, probabiliteit, polymetriek en ritmische spanning.
+- **SPACE — ruimtelijke relaties:** beschrijft niet alleen pan, maar ook nabijheid, afstand en de onderlinge positie van stemmen.
+
+Onderzoek vooral emergente koppelingen. Een verandering in PITCH kan bijvoorbeeld het TIMBRE van een andere stem beïnvloeden, terwijl MOTION de timing van die verandering bepaalt en SPACE de relatie hoorbaar maakt.
+
+## 13.4 Klankmotor: van eerste stem naar muzikaal organisme
+
+De huidige twee-operator phase-modulation-stem is een bruikbare eerste klankkern. De creatieve ambitie vraagt uiteindelijk om meer variatie en een sterkere relatie tussen klankgedrag en de Morphic-dimensies.
+
+Richting voor de verdere ontwikkeling:
+- Maak klankmateriaal en resonantiegedrag betekenisvol bestuurbaar via TIMBRE.
+- Laat MOTION echte veranderingen in klankgedrag veroorzaken, niet alleen een standaard-LFO-effect.
+- Laat RHYTHM ook excitatie, articulatie en frasering beïnvloeden.
+- Laat SPACE relaties tussen stemmen en resonanties vormgeven.
+- Onderzoek fysieke en organische klankmodellen waar de hardwarecapaciteit dit toelaat.
+
+Bewaar daarbij een eenvoudige, direct bespeelbare basisstem. Experimentele complexiteit moet muzikaal toegankelijk blijven.
+
+## 13.5 SYNAPTIC: van MIDI-uitwisseling naar collectief instrument
+
+De router- en eventlogica zijn een belangrijke basis. De volgende creatieve stap is dat apparaten niet alleen noten uitwisselen, maar elkaars muzikale processen kunnen beïnvloeden.
+
+Voorbeelden:
+- Een TOTEM-object op apparaat A kan een ritmische cel op apparaat B beïnvloeden.
+- Een MYCELIUM-vertakking op B kan een harmonische eigenschap terugsturen naar A.
+- Een FLUX-gebaar op C kan de ruimtelijke beweging van meerdere stemmen veranderen.
+- Een groep kan samen een evoluerende structuur vormen, terwijl iedere speler lokaal de controle behoudt.
+
+De oorspronkelijke eis van logische Full Mesh blijft gelden. Maak echter expliciet onderscheid tussen **softwarematige routertests** en **fysiek bewezen BLE-relay**. Host-side tests van ketens, ringen of grotere aantallen nodes bewijzen op zichzelf niet dat de FM1 BLE-stack gelijktijdige verbindingen en fysieke relay aankan.
+
+De huidige beschreven BLE-beperking — één verbinding tegelijk en Central/Peripheral niet gelijktijdig — moet op de daadwerkelijke hardware en firmwareversie opnieuw worden geverifieerd. Als dit klopt, is fysieke multi-hop-relay op één FM1 niet zomaar beschikbaar. Behandel dit als een open hardware-architectuurvraag, niet als een opgelost onderdeel.
+
+Ook het gebruik van SysEx binnen BLE MIDI is niet hetzelfde als een afzonderlijke GATT control-plane. Houd die twee ontwerpen duidelijk uit elkaar in documentatie en code.
+
+## 13.6 Collectieve Memory ontbreekt nog als creatieve laag
+
+Collective Memory is een belangrijk onderdeel van de oorspronkelijke visie en moet niet verdwijnen achter de routerimplementatie.
+
+Ontwerp een geheugenlaag waarin nodes geselecteerde muzikale gebeurtenissen en structuren kunnen bewaren:
+- Motieven en frases.
+- Morph-toestanden.
+- Ritmische cellen.
+- Relaties tussen muzikale objecten.
+- Herkomst: welke node of combinatie heeft iets bijgedragen?
+- Evolutie: hoe is een patroon door interactie veranderd?
+
+Geheugen moet selectief zijn. Niet elk MIDI-event hoeft permanent te worden opgeslagen. Maak onderscheid tussen vluchtige events, tijdelijke patronen en bewust bewaarde muzikale structuren.
+
+## 13.7 Visuele feedback: laat relaties zien
+
+De visuele werelden CONSTELLATION, ORGANISM en TERRAIN bieden een goede basis. Gebruik het scherm niet als een conventioneel parameterpaneel, maar om de muzikale toestand en de relaties zichtbaar te maken.
+
+Toon bijvoorbeeld:
+- Welke muzikale objecten actief zijn.
+- Welke dimensies elkaar beïnvloeden.
+- Waar een patroon vandaan komt.
+- Hoe een object vertakt of muteert.
+- Welke peers invloed uitoefenen.
+- Welke relaties lokaal zijn en welke via SYNAPTIC lopen.
+
+De visualisatie moet de speler helpen begrijpen wat er muzikaal gebeurt, zonder de spontane ontdekking weg te verklaren.
+
+## 13.8 Prioriteiten voor de volgende ontwikkelronde
+
+1. **Maak de klankmotor expressiever.** Zorg dat de vijf dimensies hoorbaar en onderling betekenisvol werken.
+2. **Maak de speelmodellen onderscheidend.** Vooral TOTEM en MYCELIUM moeten eigen muzikaal gedrag ontwikkelen.
+3. **Laat speelmodellen met elkaar samenwerken.** Een object, vertakking of gebaar moet gevolgen kunnen hebben buiten zijn eigen model.
+4. **Bewijs DUET op echte FM1-hardware.** Twee apparaten moeten zonder extra apparatuur een overtuigende muzikale interactie kunnen uitvoeren.
+5. **Verifieer de fysieke BLE-beperkingen.** Leg vast wat de chipset en stack werkelijk ondersteunen voordat fysieke Full Mesh-relay als gerealiseerd wordt beschouwd.
+6. **Ontwikkel Collective Memory.** Geef het collectief een muzikaal geheugen.
+7. **Laat de UI relaties visualiseren.** Het scherm toont een levend muzikaal systeem, geen verzameling instellingen.
+
+## 13.9 Teststatus en bewijsniveau
+
+Houd in alle documentatie drie niveaus strikt gescheiden:
+
+- **Code aanwezig:** de functionaliteit bestaat in de repository.
+- **Host-tested / build-tested:** softwaretests of builds zijn op een ontwikkelomgeving geslaagd.
+- **FM1 hardware-verified:** de functionaliteit is daadwerkelijk op fysieke FM1-hardware getest.
+
+Een geslaagde host-side routertest bewijst geen fysieke BLE-mesh. Een geslaagde host-build bewijst niet automatisch dat een flashbare firmware op beide FM1-chipsetvarianten werkt.
+
+Voor beta 0.2.0 is op basis van de bekeken documentatie/code geen volledige fysieke FM1-validatie vastgesteld. Markeer hardwarestatus daarom als **nog te verifiëren** totdat er expliciete testresultaten zijn.
+
+## 13.10 Creatieve kernzin
+
+**LIMINAL moet niet aanvoelen als een synthesizer met vijf modulatiebronnen, maar als een muzikaal organisme met vijf zintuigen.**
+
+Elke toets, beweging, stem en peer kan een relatie veranderen. Het instrument wordt interessant wanneer die relaties samen gedrag opleveren dat de speler kan sturen, maar niet volledig hoeft te voorspellen.
