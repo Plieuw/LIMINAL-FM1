@@ -1,21 +1,72 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* LIMINAL basis: the sound. Deliberately bare: NVOICE sine voices with a short attack and an exponential release,
- * velocity on the level, the MASTER pot on the sum. It is a placeholder for the MUSICAL ENGINE of the LIMINAL
- * design document; what matters here is the frame around it:
+/* LIMINAL: the Morphic engine and the sound (the design documents' MORPHIC ENGINE and MUSICAL ENGINE).
  *
- *   synth_note_on / synth_note_off / synth_all_off   (audio ISR: events.c calls them)
- *   synth_render(out, n)                             (audio ISR: n <= CTL frames of Q15 stereo, L R L R ..)
+ * Five dimensions per note: PITCH (the note), TIMBRE (a two-operator phase-modulation voice: its index), MOTION
+ * (vibrato, or a bounded random walk in CHAOS), RHYTHM (the note pulses at a division of the tempo) and SPACE (its
+ * place in the stereo field). A note's value in each dimension is
  *
- * The second core (hal/fm1_cpu1.h, Felucca's job hand-over): every other sounding voice is rendered on core 1 into
- * its own bus while core 0 renders the rest; core 0 then adds that bus in. A voice's render touches only that voice
- * and the shared read-only tables, so the sum is bit for bit what one core makes (tests/liminal_test.c checks it).
- * If core 1 never answered, or stopped (it is then held for good), C1_RUN takes nothing and core 0 renders all. */
+ *     value[j] = level[j] + coupling x SUM over i of CPL[i][j] x (value[i] - centre)
+ *
+ * with the levels from KNOB 1..4, PITCH's value the note itself, and CPL the character's coupling matrix (Morphic
+ * Coupling: how pitch colours timbre, how timbre moves space, ...). The key's DNA (events.c) says which dimensions
+ * the key drives; one it does not drive stays neutral.
+ *
+ * Modes (SELECT):
+ *   MATRIX     a note's dimensions are fixed when it starts: predictable, the plain basis
+ *   MORPH      sounding notes follow the knobs and glide to their new values
+ *   ECOSYSTEM  MORPH, and the notes act on each other: a new note pulls the sounding ones' timbre towards its own and
+ *              pushes them apart in space; the levels drift slowly by themselves (bounded, seeded: repeatable)
+ * Characters (PRESETS): a set of levels, couplings, operator ratio, envelope, mode and key layout (CHARACTERS[]).
+ *
+ *   synth_note_on(note, vel, zones) / synth_note_off(note) / synth_all_off()   (audio ISR: events.c calls them)
+ *   synth_render(out, n)                                                       (audio ISR: n <= CTL frames, Q15 L R)
+ *
+ * The second core (hal/fm1_cpu1.h): every other sounding voice is rendered on core 1 into its own buses while core 0
+ * renders the rest; the block's shared values are settled before the split (blk), a voice's render touches only that
+ * voice, so the sum is bit for bit one core's (tests/liminal_test.c). If core 1 never answered, or stopped (it is
+ * then held for good), C1_RUN takes nothing and core 0 renders all. */
 
 #ifndef C1_RUN                                   /* (host tests without a second core) */
 #define C1_ON() 0
 #define C1_RUN(fn, arg) 0
 #define C1_WAIT() 0
 #endif
+
+/* the dimensions (the zones of the Morphic Keyboard); a key's DNA is a mask of them (events.c) */
+enum { D_PITCH, D_TIMBRE, D_MOTION, D_RHYTHM, D_SPACE, ND };
+enum { ZONE_PITCH = 1u << D_PITCH, ZONE_TIMBRE = 1u << D_TIMBRE, ZONE_MOTION = 1u << D_MOTION,
+       ZONE_RHYTHM = 1u << D_RHYTHM, ZONE_SPACE = 1u << D_SPACE, ZONE_ALL = 31u };
+enum { MODE_MATRIX, MODE_MORPH, MODE_ECO, NMODES };
+static const char *const MODE_NAME[NMODES] = {"MATRIX", "MORPH", "ECOSYSTEM"};
+enum { LAYOUT_ALL, LAYOUT_SPLIT };               /* which keys drive which dimensions (events.c key_dna) */
+
+typedef struct {
+    const char *name;
+    uint8_t mode, layout, motion_chaos;
+    uint8_t ratio_q4;                            /* the modulator's frequency, x 1/16 of the carrier's */
+    uint8_t atk, rel;                            /* attack 0..127 (5 ms .. ~1.5 s), release 0..127 (~0.05 .. ~3 s) */
+    uint8_t lvl[4];                              /* TIMBRE MOTION RHYTHM SPACE at load */
+    int8_t cpl[ND][ND];                          /* from dimension i (row) to j (column), -64..64 */
+} character_t;
+
+/*                  P   T   M   R   S */
+static const character_t CHARACTERS[] = {
+    {"BASIS", MODE_MATRIX, LAYOUT_ALL, 0, 16, 0, 20, {0, 0, 0, 64},
+     {{0}}},
+    {"MATRIX", MODE_MATRIX, LAYOUT_SPLIT, 0, 32, 0, 30, {60, 50, 60, 64},
+     {{0, 0, 0, 0, 40}, {0}, {0}, {0}, {0}}},
+    {"ORGANISM", MODE_MORPH, LAYOUT_ALL, 0, 32, 20, 60, {50, 40, 0, 64},
+     {{0, 24, 0, 0, 16}, {0, 0, 20, 0, 0}, {0, 12, 0, 0, 0}, {0}, {0}}},
+    {"PULSE", MODE_MATRIX, LAYOUT_ALL, 0, 16, 0, 25, {30, 10, 70, 64},
+     {{0, 0, 0, 30, 20}, {0}, {0}, {0, 20, 0, 0, 0}, {0}}},
+    {"DREAM", MODE_MORPH, LAYOUT_ALL, 0, 24, 70, 110, {25, 20, 0, 64},
+     {{0, 0, 0, 0, 48}, {0}, {0}, {0}, {0, -16, 10, 0, 0}}},
+    {"CHAOS", MODE_ECO, LAYOUT_ALL, 1, 56, 5, 70, {70, 60, 40, 64},
+     {{0, 20, -16, 24, 30}, {0, 0, 24, -20, 0}, {0, 16, 0, 0, -24}, {0, -12, 0, 0, 16}, {0, 0, 12, 0, 0}}},
+    {"RESONANCE", MODE_ECO, LAYOUT_ALL, 0, 16, 10, 90, {40, 15, 0, 64},
+     {{0, -20, 0, 0, 24}, {0, 0, 10, 0, 0}, {0}, {0}, {0}}},
+};
+#define NCHAR (sizeof CHARACTERS / sizeof CHARACTERS[0])
 
 /* phase increments per MIDI note at the I2S clock (~44,117.6 Hz): 2^32 x f / fs */
 static const uint32_t NOTE_INC[128] = {
@@ -57,21 +108,42 @@ static const int16_t SINE[257] = {
     0,
 };
 
+
 enum { ST_OFF, ST_ATK, ST_SUS, ST_REL };
 #define ENV_ONE (1 << 24)
-#define ATK_STEP (ENV_ONE / 220)                 /* ~5 ms to full */
-#define REL_SHIFT 12                             /* release: ~93 ms time constant */
 #define ENV_FLOOR (1 << 10)                      /* below this the voice is off (~-84 dB) */
+#define LFO_INC 15580000u                        /* the vibrato: ~5 Hz, per block of CTL frames */
+#define GATE_PER_BPM 1623u                       /* 2^32 / (60 x 44,117.6): a step a beat at 1 BPM, per sample */
+static const uint8_t RHYTHM_STEPS[6] = {1, 2, 3, 4, 6, 8};   /* 1/4, 1/8, 1/8T, 1/16, 1/16T, 1/32 */
 
 typedef struct {
-    uint8_t stage, note, vel;
-    uint32_t phase, inc;
+    uint8_t stage, note, vel, zones;
+    uint32_t cph, mph, inc;                      /* the carrier's and modulator's phases; the note's increment */
     int32_t env;                                 /* 0 .. ENV_ONE */
     uint32_t age;                                /* when it started (the oldest is stolen) */
+    int16_t dim[ND];                             /* its value per dimension now (0..127; PITCH: the note) */
+    int16_t tgt[ND];                             /* where they go (MORPH, ECOSYSTEM: glide there) */
+    int16_t nudge[ND];                           /* ECOSYSTEM: what the other notes did to it */
+    uint32_t lfo_ph, gate_ph, rnd;
+    int32_t walk;                                /* CHAOS: its random walk, Q15 */
+    int32_t gate_g;                              /* RHYTHM: the gate's gain, Q15 */
 } voice_t;
 static voice_t voice[NVOICE];
 static uint32_t voice_clock;
 static uint32_t c1_blocks;                       /* blocks in which core 1 rendered voices (the screen shows it) */
+
+/* the block's shared values, settled on core 0 before the split; both cores only read them */
+static struct {
+    const character_t *ch;
+    uint8_t mode, coupling;
+    int16_t lvl[ND];                             /* the levels (+ ECOSYSTEM's drift), index by dimension */
+    uint32_t gate_inc[6];                        /* per RHYTHM division */
+    int32_t atk_step, rel_shift;
+} blk;
+static int32_t eco_drift[ND];                    /* ECOSYSTEM: the levels' own slow wander, -24..24 */
+static uint32_t eco_rnd = 0x1234567u, eco_t;
+
+static inline uint32_t lcg(uint32_t *s) { *s = *s * 1664525u + 1013904223u; return *s; }
 
 static inline int32_t sine_at(uint32_t ph)
 {
@@ -80,47 +152,128 @@ static inline int32_t sine_at(uint32_t ph)
     return a + (((b - a) * (int32_t)f) >> 15);
 }
 
-/* one voice, n frames, added into bus (mono, Q15 x velocity / 128) */
-static void voice_render(voice_t *v, uint32_t n, int32_t *bus)
+/* the note's values in every dimension from the levels and the couplings (one pass, from the levels: no feedback) */
+static void voice_targets(voice_t *v)
 {
-    uint32_t i;
-    int32_t g = v->vel + 1;
+    int32_t base[ND], dev[ND], j, i;
+    base[D_PITCH] = v->note;
+    dev[D_PITCH] = clamp(((int32_t)v->note - 60) * 2, -64, 64);
+    for (j = 1; j < ND; j++) {
+        base[j] = blk.lvl[j];
+        dev[j] = base[j] - 64;
+    }
+    v->tgt[D_PITCH] = v->note;
+    for (j = 1; j < ND; j++) {
+        int32_t x = base[j], c = 0;
+        for (i = 0; i < ND; i++)
+            if (i != j)
+                c += blk.ch->cpl[i][j] * dev[i];
+        x += c * blk.coupling / (64 * 127);
+        x += v->nudge[j];
+        if (!(v->zones >> j & 1u))               /* a dimension the key does not drive: neutral */
+            x = j == D_SPACE ? 64 : 0;
+        v->tgt[j] = (int16_t)clamp(x, 0, 127);
+    }
+}
+
+/* once a block, the voice's own state from its dimensions (on the core that renders it) */
+static void voice_block(voice_t *v, uint32_t *cinc, uint32_t *minc, int32_t *idx, int32_t *pan, uint32_t *ginc)
+{
+    int32_t j, m, dev;
+    if (blk.mode != MODE_MATRIX) {
+        voice_targets(v);
+        for (j = 1; j < ND; j++) {               /* glide: a quarter of the way a block (~3 ms), at least a step */
+            int32_t d = v->tgt[j] - v->dim[j];
+            v->dim[j] += (int16_t)((d + (d > 0 ? 3 : d < 0 ? -3 : 0)) / 4);
+        }
+    }
+    v->lfo_ph += LFO_INC;
+    if (blk.ch->motion_chaos) {                  /* CHAOS: a leaky random walk instead of the sine */
+        v->walk += (int32_t)(lcg(&v->rnd) >> 20) - 2048;
+        v->walk -= v->walk >> 5;
+        m = clamp(v->walk * 8, -32767, 32767);
+    } else
+        m = sine_at(v->lfo_ph);
+    dev = ((m * v->dim[D_MOTION]) / 127 * 947) >> 15;   /* MOTION 127: +- 0.5 semitone (0.0289 x 32768 = 947) */
+    *cinc = v->inc + (uint32_t)(((int64_t)v->inc * dev) >> 15);
+    *minc = (uint32_t)(((uint64_t)*cinc * blk.ch->ratio_q4) >> 4);
+    *idx = v->dim[D_TIMBRE] * 258;               /* 0..32766: up to pi radians */
+    *pan = v->dim[D_SPACE] * 258;
+    *ginc = v->dim[D_RHYTHM] ? blk.gate_inc[(v->dim[D_RHYTHM] - 1) * 6 / 127] : 0;
+}
+
+/* one voice, n frames, added into the buses l, r (Q15 x velocity / 128) */
+static void voice_render(voice_t *v, uint32_t n, int32_t *l, int32_t *r)
+{
+    uint32_t i, cinc, minc, ginc;
+    int32_t idx, pan, g = v->vel + 1;
+    voice_block(v, &cinc, &minc, &idx, &pan, &ginc);
     for (i = 0; i < n; i++) {
+        int32_t mo, c, a, gt;
         if (v->stage == ST_ATK) {
-            v->env += ATK_STEP;
+            v->env += blk.atk_step;
             if (v->env >= ENV_ONE) {
                 v->env = ENV_ONE;
                 v->stage = ST_SUS;
             }
         } else if (v->stage == ST_REL) {
-            v->env -= (v->env >> REL_SHIFT) + 1;
+            v->env -= (v->env >> blk.rel_shift) + 1;
             if (v->env < ENV_FLOOR) {
                 v->env = 0;
                 v->stage = ST_OFF;
                 break;
             }
         }
-        bus[i] += (((sine_at(v->phase) * (v->env >> 9)) >> 15) * g) >> 7;
-        v->phase += v->inc;
+        mo = sine_at(v->mph);
+        c = sine_at(v->cph + ((uint32_t)(mo * idx) << 1));
+        v->mph += minc;
+        v->cph += cinc;
+        gt = 32767;
+        if (ginc) {                              /* RHYTHM: on for the first half of each step, soft edges */
+            v->gate_ph += ginc;
+            gt = v->gate_ph < 0x80000000u ? 32767 : 0;
+        }
+        v->gate_g += (gt - v->gate_g) >> 5;
+        a = ((((c * (v->env >> 9)) >> 15) * g) >> 7) * v->gate_g >> 15;
+        l[i] += (a * (32767 - pan)) >> 15;
+        r[i] += (a * pan) >> 15;
     }
 }
 
-/* core 1's job: the voices in arg's low 8 bits (NVOICE <= 8), n = arg >> 8 frames, into c1_bus */
-static int32_t c1_bus[CTL];
+/* core 1's job: the voices in arg's low 8 bits (NVOICE <= 8), n = arg >> 8 frames, into its buses */
+static int32_t c1_l[CTL], c1_r[CTL];
 static void c1_voices(uint32_t arg)
 {
     uint32_t k, n = arg >> 8, i;
     for (i = 0; i < n; i++)
-        c1_bus[i] = 0;
+        c1_l[i] = c1_r[i] = 0;
     for (k = 0; k < NVOICE; k++)
         if (arg >> k & 1u)
-            voice_render(&voice[k], n, c1_bus);
+            voice_render(&voice[k], n, c1_l, c1_r);
 }
 
-static void synth_note_on(uint32_t note, uint32_t vel)
+/* the block's shared values from the knobs (core 0, before the split); also at a note on */
+static void synth_settle(void)
+{
+    uint32_t j, ch = sys.character < NCHAR ? sys.character : 0u, rel;
+    blk.ch = &CHARACTERS[ch];
+    blk.mode = sys.mode < NMODES ? sys.mode : MODE_MATRIX;
+    blk.coupling = sys.coupling & 127u;
+    blk.lvl[D_PITCH] = 64;
+    for (j = 1; j < ND; j++)
+        blk.lvl[j] = (int16_t)clamp((int32_t)(sys.lvl[j - 1] & 127u) + (blk.mode == MODE_ECO ? eco_drift[j] : 0), 0, 127);
+    for (j = 0; j < 6u; j++)
+        blk.gate_inc[j] = (uint32_t)clamp(sys.bpm, 40, 240) * RHYTHM_STEPS[j] * GATE_PER_BPM;
+    blk.atk_step = ENV_ONE / (220 + blk.ch->atk * blk.ch->atk * 4);   /* ~5 ms .. ~1.5 s */
+    rel = blk.ch->rel;
+    blk.rel_shift = 10 + (int32_t)(rel * 6u / 127u);   /* time constant ~23 ms .. ~1.5 s */
+}
+
+static void synth_note_on(uint32_t note, uint32_t vel, uint32_t zones)
 {
     uint32_t k, pick = NVOICE, oldest = 0xFFFFFFFFu;
     note &= 127u;
+    synth_settle();
     for (k = 0; k < NVOICE; k++)                 /* the same note again: its voice (never two of one note) */
         if (voice[k].stage != ST_OFF && voice[k].note == note) {
             pick = k;
@@ -140,13 +293,37 @@ static void synth_note_on(uint32_t note, uint32_t vel)
             }
     {
         voice_t *v = &voice[pick];
-        if (v->stage == ST_OFF)
-            v->phase = 0;                        /* (a voice taken over keeps its phase: no click) */
+        uint32_t j;
+        if (v->stage == ST_OFF) {                /* (a voice taken over keeps its phases: no click) */
+            v->cph = v->mph = 0;
+            v->gate_g = 0;
+            v->walk = 0;
+        }
         v->note = (uint8_t)note;
         v->vel = (uint8_t)(vel & 127u);
+        v->zones = (uint8_t)(zones | ZONE_PITCH);
         v->inc = NOTE_INC[note];
+        v->gate_ph = 0;                          /* (RHYTHM: the first pulse at once) */
+        v->lfo_ph = 0;
+        v->rnd = 0x9E3779B9u ^ note * 2654435761u;
+        for (j = 0; j < ND; j++)
+            v->nudge[j] = 0;
+        voice_targets(v);
+        for (j = 0; j < ND; j++)
+            v->dim[j] = v->tgt[j];
         v->stage = ST_ATK;
         v->age = ++voice_clock;
+        if (blk.mode == MODE_ECO)                /* the others hear it: timbre a third of the way to its own, and
+                                                  * pushed away from it in space */
+            for (k = 0; k < NVOICE; k++) {
+                voice_t *o = &voice[k];
+                int32_t d;
+                if (o == v || o->stage == ST_OFF)
+                    continue;
+                o->nudge[D_TIMBRE] = (int16_t)clamp(o->nudge[D_TIMBRE] + (v->dim[D_TIMBRE] - o->dim[D_TIMBRE]) / 3, -48, 48);
+                d = o->dim[D_SPACE] - v->dim[D_SPACE];
+                o->nudge[D_SPACE] = (int16_t)clamp(o->nudge[D_SPACE] + (d >= 0 ? 12 : -12), -48, 48);
+            }
     }
     sys.last_note = (uint8_t)note;
     sys.last_vel = (uint8_t)vel;
@@ -179,10 +356,21 @@ static void synth_kill(void)                     /* (tests) silence at once */
 
 static void synth_render(int32_t *out, uint32_t n)
 {
-    int32_t sum[CTL];
+    int32_t l[CTL], r[CTL];
     uint32_t k, i, busy = 0, own = 0, mask = 0, nv = 0;
+    synth_settle();
+    if (blk.mode == MODE_ECO) {                  /* the levels wander by themselves, slowly, within +-24 */
+        if (++eco_t >= 64u) {                    /* (~46 ms) */
+            eco_t = 0;
+            for (k = 1; k < ND; k++) {
+                eco_drift[k] += (int32_t)(lcg(&eco_rnd) >> 30) - 1;   /* -1, 0, +1, +2 .. then pulled back */
+                eco_drift[k] -= eco_drift[k] / 16 + (eco_drift[k] > 0);
+                eco_drift[k] = clamp(eco_drift[k], -24, 24);
+            }
+        }
+    }
     for (i = 0; i < n; i++)
-        sum[i] = 0;
+        l[i] = r[i] = 0;
     for (k = 0; k < NVOICE; k++)
         if (voice[k].stage != ST_OFF) {
             nv++;
@@ -198,20 +386,20 @@ static void synth_render(int32_t *out, uint32_t n)
     c1_blocks += mask != 0;
     for (k = 0; k < NVOICE; k++)
         if (own >> k & 1u)
-            voice_render(&voice[k], n, sum);
+            voice_render(&voice[k], n, l, r);
     if (mask) {
         if (C1_WAIT())                           /* it stopped answering (held from now on): its voices here */
             c1_voices(mask | n << 8);
-        for (i = 0; i < n; i++)
-            sum[i] += c1_bus[i];
+        for (i = 0; i < n; i++) {
+            l[i] += c1_l[i];
+            r[i] += c1_r[i];
+        }
     }
     {
         int32_t m = sys.master_q12;
-        for (i = 0; i < n; i++) {
-            int32_t s = ((sum[i] >> 2) * m) >> 12;   /* (8 voices at full: +6 dB over a single one, then MASTER) */
-            s = clamp(s, -32767, 32767);
-            out[2u * i] = s;
-            out[2u * i + 1u] = s;
+        for (i = 0; i < n; i++) {                /* (8 voices: +6 dB over one, centred; then MASTER) */
+            out[2u * i] = clamp(((l[i] >> 1) * m) >> 12, -32767, 32767);
+            out[2u * i + 1u] = clamp(((r[i] >> 1) * m) >> 12, -32767, 32767);
         }
     }
     sys.voices = (uint8_t)nv;

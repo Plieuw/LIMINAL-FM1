@@ -4,9 +4,9 @@
 *Morphic Keyboard*: one key press can drive pitch, timbre, motion, rhythm and space at once
 (the concept: [docs/LIMINAL_Morphic_Keyboard_Werkdocument.pdf](docs/LIMINAL_Morphic_Keyboard_Werkdocument.pdf)).
 
-**This is the bare basis.** It is [Felucca](https://github.com/hugelton/Felucca)'s platform (by Leo Kuroshita /
-Hügelton Instruments, via HAWK CHUA, where it runs on hardware) with everything of an instrument taken out, and three
-things put in:
+It is [Felucca](https://github.com/hugelton/Felucca)'s platform (by Leo Kuroshita /
+Hügelton Instruments, via HAWK CHUA, where it runs on hardware) with everything of HAWK CHUA's instrument taken out, and
+this put in:
 
 - **Both cores on.** The AC79's second core is started at power-on and renders every other sounding voice; the output
   is bit for bit what one core makes (`tests/liminal_test.c`). If core 1 ever misreads or stops answering (some FM-1s,
@@ -14,27 +14,37 @@ things put in:
 - **One file for both flash chips.** The FM-1 ships with one of two SPI flash chips (JEDEC 85 60 14 or B3 60 14);
   the same `.fwsc` finds whichever is fitted (`firmware/hal/fm1_flash.h`) for its settings and updates.
 - **A shared event layer** (`firmware/src/events.c`): every note from the keys, USB MIDI and TRS MIDI goes through one
-  event structure with the key's DNA (the zones it drives). Today only PITCH is live and plays a plain 8-voice sine
-  synth (`firmware/src/synth.c`), the fallback mapping of the design document; the other four zones get their
-  handlers there.
+  event structure with the key's DNA (the dimensions it drives).
+- **The Morphic engine** (`firmware/src/synth.c`): five dimensions per note, couplings, three modes, seven characters.
 
 ## What it does now
 
-| | |
+Every note has a value in five dimensions: **PITCH** (the note), **TIMBRE** (a two-operator phase-modulation voice),
+**MOTION** (vibrato, or a random walk), **RHYTHM** (the note pulses at a division of the tempo) and **SPACE** (stereo
+place). A **character** sets the levels, the operator ratio, the envelope, the mode, which keys drive which dimensions,
+and the **couplings** between dimensions (how pitch colours timbre, timbre moves space, ...): Morphic Coupling.
+
+| Control | |
 | --- | --- |
-| Keys | 27 keys play, at the octave OCT- / OCT+ set; out on USB MIDI channel 1 |
-| MIDI in | USB and TRS: note on / off (any channel), CC 120 / 123 all off |
-| Sound | 8 sine voices, ~5 ms attack, ~0.1 s release, velocity; MASTER pot |
-| Screen | LIMINAL, the five zones (the live ones lit), last note, octave, voices, CORE 2, CPU |
-| SAVE | keeps the octave (flash) |
-| OCT- + OCT+ 5 s | update mode (UBOOT); the installers also reach it over USB |
+| PRESETS | the character: BASIS, MATRIX (split keyboard: low keys tone, middle motion and place, top rhythm), ORGANISM, PULSE, DREAM, CHAOS, RESONANCE |
+| SELECT | the mode: **MATRIX** (a note's values fixed at its start), **MORPH** (sounding notes follow the knobs, gliding), **ECOSYSTEM** (notes act on each other; the levels drift by themselves) |
+| KNOB 1..4 | the levels of TIMBRE, MOTION, RHYTHM, SPACE |
+| ALGORITHM | the tempo (RHYTHM); with HOME held: the couplings' strength |
+| Keys, OCT- / OCT+ | 27 keys at the octave set; out on USB MIDI channel 1 |
+| MIDI in | USB and TRS: note on / off (any channel), CC 120 / 123 all off; MIDI notes drive all dimensions |
+| SAVE | keeps octave, character, mode, levels, tempo, coupling |
+| OCT- + OCT+ 5 s | update mode (UBOOT) |
+| Screen | the character, the mode, the five zones and their couplings (arcs); the constellation: every sounding voice where it is (across SPACE, up PITCH, a ring for TIMBRE) |
 | PLAY green | lit while the second core works |
+
+Both cores render: every other sounding voice is on core 1, bit for bit what one core makes. One `.fwsc` for both
+flash chips the FM-1 ships with.
 
 ## Install
 
-**https://plieuw.github.io/LIMINAL-FM1/** in Chrome or Edge, FM-1 on USB. The page installs only the latest full
-release. Until there is one (nothing has run on an FM-1 yet) it offers "a LIMINAL file of your own": unzip a run's
-artifact from GitHub Actions and pick its `liminal.fwsc`.
+**https://plieuw.github.io/LIMINAL-FM1/** in Chrome or Edge, FM-1 on USB. The page installs the latest full release
+(v0.1.0, the basis, confirmed on an FM-1). A newer build that has not yet run on an FM-1 is a beta: open the page with
+`?beta`, unzip a run's artifact from GitHub Actions and pick its `liminal.fwsc`.
 
 ## Build, test
 
@@ -42,7 +52,7 @@ See [BUILDING.md](BUILDING.md): `./build.sh` makes `build/liminal.fwsc`, `tests/
 `python3 tools/fm1_install.py build/liminal.fwsc` installs. GitHub Actions builds every push; the `.fwsc` is the run's
 artifact.
 
-**Before installing, read [CLAUDE.md](CLAUDE.md).** Nothing here has run on an FM-1 yet. Try it on one unit, with an
+**Before installing a beta, read [CLAUDE.md](CLAUDE.md).** Try it on one unit, with an
 [FM-1 Transporter](https://github.com/kurogedelic/FM-1-transporter) at hand in case it does not start.
 
 ## Layout

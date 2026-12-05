@@ -1,14 +1,19 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* LIMINAL basis: the screen, the LEDs, the buttons and the saved settings. Main loop only.
  *
- * Bare on purpose. The screen is one canvas (the design document: no virtual buttons or menus), split in two:
- *   top     LIMINAL and the five zones of the Morphic Keyboard; the ones that are live (today: PITCH) lit
- *   bottom  the last note, the octave, the voices, the second core, the audio load, a status line
- * Buttons: OCT- / OCT+ the octave (both held 5 s: update mode, main.c), SAVE keeps the octave.
- * The knobs are free: the zones get them when they exist. */
+ * The screen is one canvas (the design documents: no virtual buttons or menus), in two parts:
+ *   top     the character, the mode, the five zones with their levels and the couplings between them (arcs)
+ *   bottom  the constellation: every sounding voice where it is (across: SPACE, up: PITCH, size: its level, a ring:
+ *           TIMBRE); then the note, octave, voices, tempo, the second core, the audio load, a status line
+ * Controls:
+ *   PRESETS   the character (Basis, Matrix, Organism, Pulse, Dream, Chaos, Resonance): levels, couplings, mode
+ *   SELECT    the mode: MATRIX, MORPH, ECOSYSTEM
+ *   KNOB 1..4 the levels of TIMBRE, MOTION, RHYTHM, SPACE
+ *   ALGORITHM the tempo (RHYTHM); with HOME held: how strongly the couplings act
+ *   OCT- / OCT+ the octave (both held 5 s: update mode, main.c); SAVE keeps all of it */
 #define UI_VERSION FELUCCA_VERSION
 #define UI_PALETTE 4u                    /* VIOLET (build/gen/ui_palettes.h) */
-#define SET_MAGIC 0x4C494D31u            /* "LIM1" */
+#define SET_MAGIC 0x4C494D32u            /* "LIM2" */
 
 static uint8_t fm1_emu;                  /* an emulated FM-1 (a browser's): the main loop paces slower */
 static uint8_t ui_force = 1;             /* redraw everything (after the splash, the update screen) */
@@ -41,8 +46,20 @@ static void style_apply(void)
 typedef struct {
     uint32_t magic;
     int8_t octave;
-    uint8_t pad[3];
+    uint8_t character, mode, bpm;
+    uint8_t lvl[4];
+    uint8_t coupling, pad[3];
 } settings_t;
+
+static void character_load(uint32_t ch)          /* its levels and mode (the knobs then change them) */
+{
+    uint32_t j;
+    ch %= NCHAR;
+    sys.character = (uint8_t)ch;
+    sys.mode = CHARACTERS[ch].mode;
+    for (j = 0; j < 4u; j++)
+        sys.lvl[j] = CHARACTERS[ch].lvl[j];
+}
 
 static void settings_boot(void)          /* power-on, before the audio */
 {
@@ -52,11 +69,20 @@ static void settings_boot(void)          /* power-on, before the audio */
     if (fl_emulated())
         fm1_emu = 1;
     irq_restore(f);
+    character_load(0);
     if (!flash_ok)
         return;
     memset(&s, 0, sizeof s);
-    if (st_load(OBJ_SETTINGS, &s, sizeof s) >= (int)sizeof s && s.magic == SET_MAGIC)
+    if (st_load(OBJ_SETTINGS, &s, sizeof s) >= (int)sizeof s && s.magic == SET_MAGIC) {
+        uint32_t j;
         sys.octave = (int8_t)clamp(s.octave, OCT_MIN, OCT_MAX);
+        character_load(s.character);
+        sys.mode = (uint8_t)(s.mode % NMODES);
+        sys.bpm = (uint8_t)clamp(s.bpm, 40, 240);
+        sys.coupling = s.coupling & 127u;
+        for (j = 0; j < 4u; j++)
+            sys.lvl[j] = s.lvl[j] & 127u;
+    }
 }
 
 static int settings_save(void)           /* 0 = saved */
@@ -67,12 +93,21 @@ static int settings_save(void)           /* 0 = saved */
     memset(&s, 0, sizeof s);
     s.magic = SET_MAGIC;
     s.octave = sys.octave;
+    s.character = sys.character;
+    s.mode = sys.mode;
+    s.bpm = sys.bpm;
+    s.coupling = sys.coupling;
+    {
+        uint32_t j;
+        for (j = 0; j < 4u; j++)
+            s.lvl[j] = sys.lvl[j];
+    }
     return st_save(OBJ_SETTINGS, &s, sizeof s);
 }
 
 /* ------------------------------------------------------------ screen --- */
-static const char *const ZONE_NAME[5] = {"PITCH", "TIMBRE", "MOTION", "RHYTHM", "SPACE"};
-#define ZONES_LIVE ZONE_PITCH            /* (events.c: the zones that do something today) */
+static const char *const ZONE_NAME[ND] = {"PITCH", "TIMBRE", "MOTION", "RHYTHM", "SPACE"};
+static const char *const ZONE_CELL[ND] = {"PITCH", "TIMBRE", "MOTION", "RHYTM", "SPACE"};   /* (what fits a cell) */
 
 static void note_name(char *b, uint32_t n)
 {
@@ -83,75 +118,120 @@ static void note_name(char *b, uint32_t n)
     ui_cat(b, 8, v);
 }
 
-static void draw_top(void)               /* rows 0 .. 115: on a change of everything only */
+static uint32_t top_key(void)                    /* what the top shows: redrawn when it changes */
 {
-    uint32_t z;
+    return sys.character | (uint32_t)sys.mode << 4 | (uint32_t)sys.lvl[0] << 6 | (uint32_t)sys.lvl[1] << 13 |
+           (uint32_t)sys.lvl[2] << 20 | (uint32_t)(sys.lvl[3] ^ sys.coupling) << 25;
+}
+
+static void draw_top(void)                       /* rows 0 .. 115 */
+{
+    const character_t *c = &CHARACTERS[sys.character % NCHAR];
+    uint32_t z, i;
+    char b[24], v[8];
     cv_begin(240, 116, T_BG);
-    cv_text(ink_in(&AF_L, "LIMINAL", 240), 14, &AF_L, "LIMINAL", T_THEME);
-    cv_text(ink_in(&AF_S, "MORPHIC KEYBOARD  BASIS", 240), 52, &AF_S, "MORPHIC KEYBOARD  BASIS", T_MID);
-    for (z = 0; z < 5u; z++) {           /* the five zones: a cell each, the live ones filled */
-        int32_t x = 4 + (int32_t)z * 47, live = (ZONES_LIVE >> z) & 1u;
-        if (live)
-            cv_rect(x, 80, 44, 26, T_SEL);
-        else
-            cv_frame(x, 80, 44, 26, T_LINE);
-        cv_text(x + ink_in(&AF_S, ZONE_NAME[z], 44), 80 + CAP_IN(S, 26), &AF_S, ZONE_NAME[z],
-                live ? T_TEXT : T_DIM);
+    cv_text(8, 4, &AF_S, "LIMINAL", T_MID);
+    cv_text_r(232, 4, &AF_S, MODE_NAME[sys.mode % NMODES], T_THEME, T_BG);
+    cv_text(ink_in(&AF_L, c->name, 240), 20, &AF_L, c->name, T_TEXT);
+    for (i = 0; i < ND; i++)                     /* the couplings: an arc from cell i to cell j, its height the strength */
+        for (z = 0; z < ND; z++) {
+            int32_t w = c->cpl[i][z] * sys.coupling / 127, x0, x1, xm, h;
+            if (i == z || !w)
+                continue;
+            x0 = (int32_t)i * 48 + 23;
+            x1 = (int32_t)z * 48 + 23;
+            xm = (x0 + x1) / 2;
+            h = 6 + (w < 0 ? -w : w) / 4;
+            cv_line(x0, 72, xm, 72 - h, w > 0 ? T_THEME : T_ACCENT);
+            cv_line(xm, 72 - h, x1, 72, w > 0 ? T_THEME : T_ACCENT);
+        }
+    for (z = 0; z < ND; z++) {                   /* the five zones: a cell each, its level as a fill */
+        int32_t x = (int32_t)z * 48, lv = z == D_PITCH ? 127 : sys.lvl[z - 1];
+        cv_frame(x, 74, 47, 38, T_LINE);
+        if (lv)
+            cv_rect(x + 1, 74 + 37 - lv * 36 / 127, 45, lv * 36 / 127, T_SEL);
+        cv_text(x + ink_in(&AF_S, ZONE_CELL[z], 47), 78, &AF_S, ZONE_CELL[z], lv ? T_TEXT : T_DIM);
+        if (z != D_PITCH) {
+            fmt_int(v, lv);
+            cv_text(x + ink_in(&AF_S, v, 47), 94, &AF_S, v, T_TEXT);
+        }
     }
+    (void)b;
     cv_blit(0, 0);
 }
 
-static void draw_bottom(void)            /* rows 116 .. 239: every frame (only the bands that changed go out) */
+static void draw_bottom(void)                    /* rows 116 .. 239 */
 {
-    char b[32], v[12];
-    int32_t y = 0;
+    char b[40], v[12];
+    uint32_t k;
     cv_begin(240, 124, T_BG);
     cv_rect(0, 0, 240, 1, T_LINE);
+    for (k = 0; k < NVOICE; k++) {               /* the constellation (a snapshot: the audio side moves on) */
+        const voice_t *vo = &voice[k];
+        int32_t x, y, r, e;
+        if (vo->stage == ST_OFF)
+            continue;
+        e = vo->env >> 16;                       /* 0..256 */
+        x = 6 + vo->dim[D_SPACE] * 228 / 127;
+        y = 74 - ((int32_t)vo->note - 24) * 68 / 84;
+        y = clamp(y, 4, 76);
+        r = 1 + e * 5 / 256;
+        cv_rect(x - r, y - r, 2 * r + 1, 2 * r + 1, vo->stage == ST_REL ? T_MID : T_ACCENT);
+        if (vo->dim[D_TIMBRE] > 8) {
+            int32_t q = r + 2 + vo->dim[D_TIMBRE] / 32;
+            cv_frame(x - q, y - q, 2 * q + 1, 2 * q + 1, T_THEME);
+        }
+    }
     if (sys.last_note < 128u)
         note_name(b, sys.last_note);
     else
         str_cpy(b, "-", sizeof b);
-    cv_text(ink_in(&AF_L, b, 240), y + 10, &AF_L, b, sys.voices ? T_ACCENT : T_TEXT);
-    str_cpy(b, "OCT ", sizeof b);
+    ui_cat(b, sizeof b, "   OCT ");
     if (sys.octave > 0)
         ui_cat(b, sizeof b, "+");
     fmt_int(v, sys.octave); ui_cat(b, sizeof b, v);
-    ui_cat(b, sizeof b, "   VOICES ");
+    ui_cat(b, sizeof b, "   ");
     fmt_int(v, sys.voices); ui_cat(b, sizeof b, v);
     ui_cat(b, sizeof b, "/");
     fmt_int(v, NVOICE); ui_cat(b, sizeof b, v);
-    cv_text(ink_in(&AF_M, b, 240), y + 48, &AF_M, b, T_TEXT);
-#if FELUCCA_CPU2
-    str_cpy(b, fm1_c1_on ? "CORE 2 ON" : sys.cpu2 ? "CORE 2 WAIT" : "CORE 2 OFF", sizeof b);
-#else
-    str_cpy(b, "CORE 2 NOT BUILT", sizeof b);
-#endif
-    ui_cat(b, sizeof b, "   CPU ");
-    fmt_int(v, (int32_t)(sys.cpu_q8 * 100u / 256u)); ui_cat(b, sizeof b, v);
-    ui_cat(b, sizeof b, "%");
-    cv_text(ink_in(&AF_S, b, 240), y + 74, &AF_S, b, T_MID);
+    ui_cat(b, sizeof b, "   ");
+    fmt_int(v, sys.bpm); ui_cat(b, sizeof b, v);
+    ui_cat(b, sizeof b, " BPM");
+    cv_text(ink_in(&AF_S, b, 240), 84, &AF_S, b, T_TEXT);
     if (ui_event_ms && fm1_ms - ui_event_ms < 2000u)
         str_cpy(b, ui_event, sizeof b);
     else {
         ui_event_ms = 0;
-        str_cpy(b, UI_VERSION, sizeof b);
+#if FELUCCA_CPU2
+        str_cpy(b, fm1_c1_on ? "CORE 2 ON" : sys.cpu2 ? "CORE 2 WAIT" : "CORE 2 OFF", sizeof b);
+#else
+        str_cpy(b, "ONE CORE", sizeof b);
+#endif
+        ui_cat(b, sizeof b, "   CPU ");
+        fmt_int(v, (int32_t)(sys.cpu_q8 * 100u / 256u)); ui_cat(b, sizeof b, v);
+        ui_cat(b, sizeof b, "%   ");
+        ui_cat(b, sizeof b, UI_VERSION);
     }
-    cv_text(ink_in(&AF_S, b, 240), y + 98, &AF_S, b, ui_event_ms ? T_THEME : T_DIM);
+    cv_text(ink_in(&AF_S, b, 240), 104, &AF_S, b, ui_event_ms ? T_THEME : T_DIM);
     cv_blit(0, 116);
 }
 
 static void ui_draw(void)
 {
-    static uint32_t last;
+    static uint32_t last, shown_top = 0xFFFFFFFFu;
     if (ui_force) {
         ui_force = 0;
         lcd_fill(0, 0, 240, 240, T_BG);
-        draw_top();
+        shown_top = ~top_key();
         last = fm1_ms - 1000u;
     }
-    if (fm1_ms - last < 33u)             /* (~30 frames/s is plenty for this) */
+    if (fm1_ms - last < 33u)                     /* (~30 frames/s) */
         return;
     last = fm1_ms;
+    if (top_key() != shown_top) {
+        shown_top = top_key();
+        draw_top();
+    }
     draw_bottom();
 }
 
@@ -159,7 +239,7 @@ static void draw_splash(void)
 {
     lcd_fill(0, 0, 240, 240, T_BG);
     draw_text_box(0, 84, 240, &AF_L, "LIMINAL", T_THEME, 1);
-    draw_text_box(0, 128, 240, &AF_S, "FM-1  /  FELUCCA BASIS", T_MID, 1);
+    draw_text_box(0, 128, 240, &AF_S, "MORPHIC KEYBOARD", T_MID, 1);
     draw_text_box(0, 216, 240, &AF_S, UI_VERSION, T_DIM, 1);
 }
 
@@ -215,13 +295,44 @@ static void ui_leds_init(void)                           /* the idle glow under 
 }
 
 /* ------------------------------------------------------------- input --- */
+static void ui_value(const char *name, int32_t v)
+{
+    char b[24], n[12];
+    str_cpy(b, name, sizeof b);
+    ui_cat(b, sizeof b, " ");
+    fmt_int(n, v);
+    ui_cat(b, sizeof b, n);
+    ui_say(b);
+}
+
 static void ui_input(void)
 {
-    uint32_t pressed = fm1_input_edges(0) | rm_btn;
-    uint32_t e;
+    uint32_t pressed = fm1_input_edges(0) | rm_btn, j;
+    int32_t d;
+    int home = (fm1_in.buttons & btn_bit(B_HOME)) != 0u;
     rm_btn = 0;
-    for (e = 0; e < NE; e++)                             /* (the knobs: not used yet; their turns dropped) */
-        (void)panel_enc(e);
+    if ((d = panel_enc(EN_PRESET)) != 0) {
+        character_load((uint32_t)((int32_t)sys.character + NCHAR * 8 + d) % NCHAR);
+        ui_say(CHARACTERS[sys.character].name);
+    }
+    if ((d = panel_enc(EN_SELECT)) != 0) {
+        sys.mode = (uint8_t)((sys.mode + NMODES * 8 + d) % NMODES);
+        ui_say(MODE_NAME[sys.mode]);
+    }
+    for (j = 0; j < 4u; j++)
+        if ((d = panel_enc(EN_K1 + j)) != 0) {
+            sys.lvl[j] = (uint8_t)clamp(sys.lvl[j] + d * 2, 0, 127);
+            ui_value(ZONE_NAME[j + 1u], sys.lvl[j]);
+        }
+    if ((d = panel_enc(EN_ALGO)) != 0) {
+        if (home) {
+            sys.coupling = (uint8_t)clamp(sys.coupling + d * 2, 0, 127);
+            ui_value("COUPLING", sys.coupling);
+        } else {
+            sys.bpm = (uint8_t)clamp(sys.bpm + d, 40, 240);
+            ui_value("TEMPO", sys.bpm);
+        }
+    }
     if (pressed & btn_bit(B_OCTDN) && sys.octave > OCT_MIN)
         sys.octave--;
     if (pressed & btn_bit(B_OCTUP) && sys.octave < OCT_MAX)

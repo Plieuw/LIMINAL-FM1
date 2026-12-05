@@ -117,7 +117,7 @@ static uint32_t measure_hz(uint32_t note)
     uint32_t frames = 0, cross = 0, i;
     int32_t prev = 0;
     reset();
-    synth_note_on(note, 127);
+    synth_note_on(note, 127, ZONE_ALL);
     while (frames < (uint32_t)FS) {
         synth_render(buf, CTL);
         for (i = 0; i < CTL; i++, frames++) {
@@ -131,13 +131,22 @@ static uint32_t measure_hz(uint32_t note)
 }
 
 /* a fixed passage, its output hashed: the same on one core, two, a thread, and a core that stops */
-static uint64_t passage(int mode)
+static uint64_t passage(int mode, uint32_t ch, uint32_t md)
 {
     uint64_t h = 1469598103934665603ull;
     uint32_t b, i;
     c1_mode = mode;
     reset();
+    sys.character = (uint8_t)ch;
+    sys.mode = (uint8_t)md;
+    for (b = 0; b < 4u; b++)
+        sys.lvl[b] = CHARACTERS[ch].lvl[b];
+    memset(eco_drift, 0, sizeof eco_drift);
+    eco_rnd = 0x1234567u;
+    eco_t = 0;
     for (b = 0; b < 3000u; b++) {
+        if (b == 1200u)
+            sys.lvl[0] = 110;                    /* (a knob turned while notes sound) */
         if (b % 40u == 0u)
             fm1_in.notes ^= 1u << ((b / 40u * 7u) % NKEYS);
         if (b == 900u)
@@ -151,7 +160,136 @@ static uint64_t passage(int mode)
     }
     fm1_in.notes = 0;
     c1_mode = 0;
+    sys.character = 0;
+    sys.mode = 0;
+    sys.lvl[0] = sys.lvl[1] = sys.lvl[2] = 0;
+    sys.lvl[3] = 64;
     return h;
+}
+
+/* RHYTHM: pulses a second (rising edges of the level over a window) */
+static uint32_t pulses_per_s(void)
+{
+    uint32_t b, i, edges = 0, on = 0;
+    for (b = 0; b < (uint32_t)FS / CTL; b++) {
+        int32_t pk = 0;
+        synth_render(buf, CTL);
+        for (i = 0; i < 2u * CTL; i++)
+            pk = buf[i] > pk ? buf[i] : -buf[i] > pk ? -buf[i] : pk;
+        if (!on && pk > 2000) { on = 1; edges++; }
+        else if (on && pk < 300) on = 0;
+    }
+    return edges;
+}
+
+static void morphic_tests(void)
+{
+    uint32_t k;
+    int32_t lpk, rpk;
+    voice_t *v;
+    reset();
+    sys.character = 3;                           /* PULSE: RHYTHM 70 -> 1/16 at 120 BPM = 8 a second */
+    sys.mode = MODE_MATRIX;
+    sys.lvl[0] = 30; sys.lvl[1] = 0; sys.lvl[2] = 70; sys.lvl[3] = 64;
+    sys.coupling = 0;
+    synth_note_on(60, 100, ZONE_ALL);
+    k = pulses_per_s();
+    check("RHYTHM 70 at 120 BPM: 8 pulses a second (+-1)", k >= 7u && k <= 9u);
+    sys.bpm = 60;
+    synth_kill();
+    synth_note_on(60, 100, ZONE_ALL);
+    k = pulses_per_s();
+    check("the same at 60 BPM: 4 a second (+-1)", k >= 3u && k <= 5u);
+    sys.bpm = 120;
+    synth_kill();
+
+    sys.character = 0;                           /* SPACE: 0 all left, 127 all right */
+    for (k = 0; k < 2u; k++) {
+        uint32_t b, i;
+        sys.lvl[3] = k ? 127 : 0;
+        synth_kill();
+        synth_note_on(60, 127, ZONE_ALL);
+        lpk = rpk = 0;
+        for (b = 0; b < 200u; b++) {
+            synth_render(buf, CTL);
+            for (i = 0; i < CTL; i++) {
+                if (abs(buf[2 * i]) > lpk) lpk = abs(buf[2 * i]);
+                if (abs(buf[2 * i + 1]) > rpk) rpk = abs(buf[2 * i + 1]);
+            }
+        }
+        check(k ? "SPACE 127: on the right only" : "SPACE 0: on the left only",
+              k ? rpk > 1000 && lpk < 200 : lpk > 1000 && rpk < 200);
+    }
+    sys.lvl[3] = 64;
+    synth_kill();
+
+    sys.mode = MODE_MATRIX;                      /* MATRIX keeps a note's values; MORPH follows the knob */
+    sys.lvl[0] = 20;
+    synth_note_on(60, 100, ZONE_ALL);
+    sys.lvl[0] = 100;
+    run_ms(100);
+    v = &voice[0];
+    check("MATRIX: a sounding note keeps its TIMBRE when the knob turns", v->dim[D_TIMBRE] == 20);
+    sys.mode = MODE_MORPH;
+    run_ms(100);
+    check("MORPH: it glides to the knob's TIMBRE", v->dim[D_TIMBRE] == 100);
+    sys.mode = MODE_MATRIX;
+    sys.lvl[0] = 0;
+    synth_kill();
+
+    sys.character = 2;                           /* ORGANISM: PITCH -> TIMBRE: a higher note brighter */
+    sys.coupling = 127;
+    sys.lvl[0] = 50;
+    synth_note_on(40, 100, ZONE_ALL);
+    synth_note_on(84, 100, ZONE_ALL);
+    check("coupling PITCH -> TIMBRE: C6 brighter than E2", voice[1].dim[D_TIMBRE] > voice[0].dim[D_TIMBRE] + 20);
+    sys.coupling = 0;
+    synth_kill();
+    synth_note_on(40, 100, ZONE_ALL);
+    synth_note_on(84, 100, ZONE_ALL);
+    check("coupling 0: the same TIMBRE for both", voice[1].dim[D_TIMBRE] == voice[0].dim[D_TIMBRE]);
+    synth_kill();
+    sys.coupling = 100;
+
+    sys.character = 1;                           /* MATRIX's split layout: the keys' DNA */
+    keys_init();
+    check("split layout: F3 drives TIMBRE, not RHYTHM",
+          (key_dna[0] & ZONE_TIMBRE) && !(key_dna[0] & ZONE_RHYTHM));
+    check("split layout: G5 drives RHYTHM, not TIMBRE",
+          (key_dna[26] & ZONE_RHYTHM) && !(key_dna[26] & ZONE_TIMBRE));
+    fm1_in.notes = 1u << 26;
+    run_ms(5);
+    check("a G5 key: its note pulses (RHYTHM set), its TIMBRE neutral", voice[0].dim[D_RHYTHM] > 0 && voice[0].dim[D_TIMBRE] == 0);
+    fm1_in.notes = 0;
+    run_ms(5);
+    synth_kill();
+
+    sys.character = 6;                           /* RESONANCE, ECOSYSTEM: a new note pulls the others' timbre */
+    sys.mode = MODE_ECO;
+    for (k = 0; k < 4u; k++)
+        sys.lvl[k] = CHARACTERS[6].lvl[k];
+    synth_note_on(48, 100, ZONE_ALL);
+    run_ms(20);
+    sys.lvl[0] = 120;
+    synth_note_on(72, 100, ZONE_ALL);
+    check("ECOSYSTEM: the new note pulls the sounding one's TIMBRE", voice[0].nudge[D_TIMBRE] > 0);
+    {
+        int32_t lo = 0, hi = 0;
+        for (k = 0; k < 2000u; k++) {
+            synth_render(buf, CTL);
+            for (uint32_t j = 1; j < ND; j++) {
+                if (eco_drift[j] < lo) lo = eco_drift[j];
+                if (eco_drift[j] > hi) hi = eco_drift[j];
+            }
+        }
+        check("ECOSYSTEM: the levels drift, within +-24", (lo < 0 || hi > 0) && lo >= -24 && hi <= 24);
+    }
+    synth_kill();
+    sys.character = 0;
+    sys.mode = MODE_MATRIX;
+    sys.lvl[0] = sys.lvl[1] = sys.lvl[2] = 0;
+    sys.lvl[3] = 64;
+    keys_init();
 }
 
 int main(int argc, char **argv)
@@ -258,11 +396,28 @@ int main(int argc, char **argv)
     run_ms(1000);
 
     {
-        uint64_t one = passage(0), two = passage(1), thr = passage(2), gone = passage(3);
-        check("two cores: the output bit for bit one core's", one == two);
-        check("core 1 as a real thread: the same", one == thr);
-        check("core 1 stops answering: core 0 renders its voices, the same", one == gone);
+        uint32_t ch, md, same = 1, same_thr = 1, same_gone = 1, inrange = 1;
+        for (ch = 0; ch < NCHAR; ch++)
+            for (md = 0; md < NMODES; md++) {
+                uint64_t one, two, thr, gone;
+                peak = 0;
+                one = passage(0, ch, md);
+                inrange &= peak <= 32767;
+                two = passage(1, ch, md);
+                thr = passage(2, ch, md);
+                gone = passage(3, ch, md);
+                if (one != two || one != thr || one != gone)
+                    printf("  (%s %s differs)\n", CHARACTERS[ch].name, MODE_NAME[md]);
+                same &= one == two;
+                same_thr &= one == thr;
+                same_gone &= one == gone;
+            }
+        check("every character x mode: two cores bit for bit one core's", same);
+        check("every character x mode: core 1 as a real thread, the same", same_thr);
+        check("every character x mode: core 1 stops answering, the same", same_gone);
+        check("every character x mode: in range", inrange);
     }
+    morphic_tests();
     c1_jobs = 0;
     c1_mode = 1;
     reset();

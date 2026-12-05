@@ -80,6 +80,10 @@ else
     echo "== skip ThreadSanitizer (not available here)"
 fi
 
+rm -rf "$OUT/ui" && mkdir -p "$OUT/ui"
+$CC -Ibuild/gen -o "$OUT/ui_shot" tests/ui_shot.c -lm
+run "screen: every character drawn, nothing off the screen, settings round trip (PPMs in $OUT/ui)" "$OUT/ui_shot" "$OUT/ui"
+
 $CC -o "$OUT/storage_test" tests/storage_test.c
 run "flash storage (A/B, torn writes)" "$OUT/storage_test"
 

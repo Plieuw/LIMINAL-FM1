@@ -1,0 +1,156 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* The screen without the hardware: firmware/src/ui.c and gfx.c (the real drawing code) into a 240 x 240 framebuffer,
+ * with the synth sounding. Writes one PPM per view into the folder given (tests/run_tests.sh makes PNGs of them) and
+ * checks that nothing is drawn off the screen and that the settings survive a save and a load.
+ * (The LCD, input and flash shims after HAWK CHUA's tests/ui_shot.c.) */
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define memset felucca_memset
+#define memcpy felucca_memcpy
+#define memcmp felucca_memcmp
+#include "../firmware/src/libc.c"
+#undef memset
+#undef memcpy
+#undef memcmp
+
+static uint16_t fb[240 * 240];
+static int off_screen;
+static void lcd_sync(void) {}
+static void lcd_wake_now(void) {}
+static uint8_t lcd_fresh = 1;
+static void lcd_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t c)
+{
+    uint32_t i, j;
+    lcd_fresh = 1;
+    for (j = y; j < y + h && j < 240u; j++)
+        for (i = x; i < x + w && i < 240u; i++)
+            fb[j * 240u + i] = c;
+}
+static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint16_t *px)
+{
+    uint32_t i, j;
+    if (x + w > 240u || y + h > 240u)
+        off_screen++;
+    for (j = 0; j < h; j++)
+        for (i = 0; i < w; i++)
+            if (x + i < 240u && y + j < 240u)
+                fb[(y + j) * 240u + x + i] = (uint16_t)(px[j * w + i] >> 8 | px[j * w + i] << 8);
+}
+#include "../firmware/src/gfx.c"
+
+#define FELUCCA_VERSION "v0.2"
+#include "../firmware/src/core.h"
+static uint32_t fm1_ms_frac;
+#define FM1_NCOL 11u
+static const int8_t FM1_KEYMAP[6][FM1_NCOL] = {      /* as hal/fm1_input.h */
+    {-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1},
+    { 5, 11,  4, 10,  3,  9,  2,  8, -1, -1, -1},
+    {34, 35, 36, 37, 38, 40, 39, 13,  7,  6, 12},
+    {23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33},
+    { 0,  1, 15, 14, 17, 16, 19, 18, 20, 21, 22},
+    {-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1},
+};
+static struct { volatile uint32_t notes, buttons; } fm1_in;
+static uint8_t fm1_led[FM1_NCOL], fm1_led_dim[FM1_NCOL], fm1_led_mid[FM1_NCOL];
+static int fm1_led_anim_on(void) { return 0; }
+static int32_t enc_steps[7];
+static int32_t fm1_enc_take(uint32_t e) { int32_t s = enc_steps[e]; enc_steps[e] = 0; return s; }
+static uint32_t edges;
+static uint32_t fm1_input_edges(uint32_t *released) { uint32_t p = edges; (void)released; edges = 0; return p; }
+static uint8_t flash_ok = 1;
+enum { OBJ_SETTINGS, OBJ_USER0, OBJ_COUNT = OBJ_USER0 + 8 };
+static uint8_t flash_store[OBJ_COUNT][3840];
+static int saved[OBJ_COUNT];
+static uint32_t saved_len[OBJ_COUNT];
+static int st_load(uint32_t obj, void *dst, uint32_t max) { if (obj >= OBJ_COUNT || !saved[obj] || saved_len[obj] > max) return -1; memcpy(dst, flash_store[obj], saved_len[obj]); return (int)saved_len[obj]; }
+static int st_save(uint32_t obj, const void *src, uint32_t len) { if (obj >= OBJ_COUNT || len > 3840u) return -1; memcpy(flash_store[obj], src, len); saved[obj] = 1; saved_len[obj] = len; return 0; }
+static uint32_t irq_save(void) { return 0; }
+static void irq_restore(uint32_t f) { (void)f; }
+static uint32_t fl_jedec(void) { return 0xB36014u; }
+static int fl_id_ok(uint32_t id) { return id == 0x856014u || id == 0xB36014u; }
+static int fl_emulated(void) { return 0; }
+#define FL_FAR(f) fl_jedec
+#include "../firmware/src/panel.c"
+#include "../firmware/src/synth.c"
+#include "../firmware/src/ui.c"
+
+static int32_t abuf_[2 * CTL];
+static void run_ms(uint32_t ms)
+{
+    uint32_t n = ms * FS / 1000u / CTL + 1u;
+    while (n--) {
+        synth_render(abuf_, CTL);
+        fm1_ms_frac += CTL;
+        while (fm1_ms_frac >= FS / 1000u) {
+            fm1_ms_frac -= FS / 1000u;
+            fm1_ms++;
+        }
+    }
+}
+static void shot(const char *dir, const char *name, int draw)
+{
+    char path[512];
+    FILE *f;
+    uint32_t i;
+    if (draw) {
+        ui_draw();
+        run_ms(40);
+        ui_draw();
+    }
+    snprintf(path, sizeof path, "%s/%s.ppm", dir, name);
+    f = fopen(path, "wb");
+    if (!f)
+        exit(2);
+    fprintf(f, "P6 240 240 255\n");
+    for (i = 0; i < 240u * 240u; i++) {
+        uint16_t c = fb[i];
+        uint8_t p[3] = {(uint8_t)((c >> 11) << 3), (uint8_t)(((c >> 5) & 63u) << 2), (uint8_t)((c & 31u) << 3)};
+        fwrite(p, 1, 3, f);
+    }
+    fclose(f);
+}
+
+int main(int argc, char **argv)
+{
+    const char *dir = argc > 1 ? argv[1] : ".";
+    uint32_t ch;
+    int bad = 0;
+    settings_boot();
+    style_apply();
+    draw_splash();
+    shot(dir, "00_splash", 0);
+    ui_force = 1;
+    for (ch = 0; ch < NCHAR; ch++) {
+        char name[32];
+        character_load(ch);
+        synth_kill();
+        synth_note_on(48, 100, ZONE_ALL);
+        synth_note_on(60, 100, ZONE_ALL);
+        synth_note_on(67, 100, ZONE_ALL);
+        synth_note_on(76, 100, ZONE_ALL);
+        run_ms(300);
+        snprintf(name, sizeof name, "%02u_%s", ch + 1u, CHARACTERS[ch].name);
+        shot(dir, name, 1);
+    }
+    enc_steps[EN_K1] = 5;                        /* a knob turned: its status line */
+    ui_input();
+    shot(dir, "20_knob", 1);
+    sys.octave = 2; sys.bpm = 97; sys.coupling = 33; sys.mode = MODE_MORPH;
+    edges = btn_bit(B_SAVE);
+    ui_input();
+    {
+        int8_t o = sys.octave;
+        uint8_t c = sys.character, l0 = sys.lvl[0], b = sys.bpm, cp = sys.coupling, m = sys.mode;
+        sys.octave = 0; sys.bpm = 120; sys.coupling = 0; sys.mode = 0;
+        settings_boot();
+        bad += !(sys.octave == o && sys.character == c && sys.lvl[0] == l0 && sys.bpm == b && sys.coupling == cp && sys.mode == m);
+        printf("settings round trip %s\n", bad ? "FAIL" : "ok");
+    }
+    printf("nothing off the screen %s\n", off_screen ? "FAIL" : "ok");
+    bad += off_screen != 0;
+    printf(bad ? "%d FAILED\n" : "all ok\n", bad);
+    return bad != 0;
+}
