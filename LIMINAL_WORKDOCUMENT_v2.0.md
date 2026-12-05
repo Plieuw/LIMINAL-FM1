@@ -671,3 +671,26 @@ De bestaande visuele werelden CONSTELLATION, ORGANISM en TERRAIN blijven bruikba
 Het archief beschrijft de visuele grammatica, materiaal- en kleurvrijheid, muzikale event-mappings, speelse ontdekking, UI-leesbaarheid, technische realtime-guardrails en een gedeelde werkwijze voor alle agents.
 
 **Ontwerpregel:** het canvas is geen achtergrond. Het is een tweede visuele expressielaag van hetzelfde instrument. Het mag verrassen, maar de fysieke bediening, essentiële feedback en audiostabiliteit blijven leidend. Visuele ideeën zijn voorstellen totdat implementatie en tests zijn aangetoond.
+
+
+---
+
+# 22. Bounded Generative Artistry — wereldgebonden generatieve UI
+
+De visuele generator werkt volgens **maximale verbeelding binnen kleine, herkenbare kaders van de actieve wereld of het actieve model**. Zie [LIMINAL — VISUAL LANGUAGE ARCHIVE](docs/LIMINAL_VISUAL_LANGUAGE_ARCHIVE.md), sectie 12.
+
+Elke wereld krijgt een compacte visuele grammatica met eigen vormvocabulaire, materiaalpalet, ruimtelijke en bewegingsregels, muzikale koppelingen en harde resourcegrenzen. De generator maakt steeds nieuwe composities uit deze bouwstenen; het resultaat is dus geen vaste skin en geen onbegrensde willekeur.
+
+Voorbeelden:
+- HERBARIUM genereert botanische groei en vertakking.
+- ASTROLABE genereert banen, fasebogen en orbitale geometrie.
+- BALNEA genereert stroming, rimpels en vloeistofvelden.
+- GLYPH genereert originele muzikale tekens en grammaticale patronen.
+- CRYSTAL genereert facetten, roosters en gecontroleerde defecten.
+- MYCELIUM genereert netwerken, knopen en vertakkingen.
+
+Crossbreeding wordt expliciet begrensd: één primaire grammatica, een beperkte secundaire invloed en herkenbare afkomst. Variatie komt uit muzikale events, parameters en reproduceerbare seeds. Harde limieten gelden voor objecten, vertakkingsdiepte, levensduur, animaties en updatekosten.
+
+Gebruik de resource-niveaus SEED / GROWTH / ECOSYSTEM om visuele rijkdom aan de beschikbare capaciteit aan te passen. Bij belasting worden eerst details en animatiecomplexiteit teruggeschakeld; audio-stabiliteit, note-off en directe bediening blijven onaantastbaar.
+
+**Ontwerpregel:** maximale verbeelding, minimale grammatica, harde grenzen. Elke wereld heeft weinig regels, maar veel manieren om die regels muzikaal tot leven te brengen.
