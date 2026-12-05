@@ -694,3 +694,14 @@ Crossbreeding wordt expliciet begrensd: één primaire grammatica, een beperkte 
 Gebruik de resource-niveaus SEED / GROWTH / ECOSYSTEM om visuele rijkdom aan de beschikbare capaciteit aan te passen. Bij belasting worden eerst details en animatiecomplexiteit teruggeschakeld; audio-stabiliteit, note-off en directe bediening blijven onaantastbaar.
 
 **Ontwerpregel:** maximale verbeelding, minimale grammatica, harde grenzen. Elke wereld heeft weinig regels, maar veel manieren om die regels muzikaal tot leven te brengen.
+
+
+---
+
+# 23. Visueel moodboard — gedeelde art direction
+
+Het gedeelde visuele moodboard staat in **[LIMINAL — THE PLAYABLE CANVAS MOODBOARD](docs/assets/LIMINAL_PLAYABLE_CANVAS_MOODBOARD.svg)** en hoort samen met het [Visual Language Archive](docs/LIMINAL_VISUAL_LANGUAGE_ARCHIVE.md) gelezen te worden.
+
+Het moodboard verankert de gekozen art direction: kunstzinnig, excentriek, organisch, geometrisch, tactiel en generatief. Het is geen vaste skin of pixel-specificatie. Iedere wereld heeft een kleine herkenbare grammatica; de generator maakt daaruit nieuwe composities op basis van echte muzikale toestand. Nieuwe beeldwerelden mogen worden uitgevonden wanneer ze betekenisvol en technisch haalbaar zijn.
+
+**Voor alle agents:** gebruik moodboard + archief als gedeelde basis, behoud de identiteit van de actieve wereld, laat gecontroleerde crossbreeding toe en respecteer leesbaarheid, FM1-resourcegrenzen en audio-prioriteit.
