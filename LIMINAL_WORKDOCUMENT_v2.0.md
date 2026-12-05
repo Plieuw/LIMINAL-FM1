@@ -656,3 +656,18 @@ De zes werelden:
 Dit is een artistieke en structurele interpretatie van de conventionele beeldcategorieën van het Voynich-manuscript. Het schrift is niet ontcijferd; we doen geen claim over de betekenis ervan of over verborgen historische synthesetechnologie. De zes werelden zijn aanvullend op de bestaande twaalf en gebruiken waar mogelijk dezelfde DSP-primitives en crossbreeding-architectuur.
 
 Het aparte document bevat de synthesis-structuren, combinaties, UI-identiteit, resource-guardrails, bronnen en implementatiefasen voor alle agents.
+
+
+---
+
+# 21. Visuele identiteit: THE PLAYABLE CANVAS
+
+De gedeelde grafische ontwerpbron staat in **[LIMINAL — VISUAL LANGUAGE ARCHIVE](docs/LIMINAL_VISUAL_LANGUAGE_ARCHIVE.md)**.
+
+De gekozen richting is **kunstzinnig, excentriek en speels**. LIMINAL is geen conventioneel synthesizerdashboard met decoratie, maar een bespeelbaar digitaal kunstwerk. Het scherm is een canvas waarop muzikale gebeurtenissen vormen, sporen, organismen, diagrammen, landschappen en tijdelijke composities kunnen laten ontstaan.
+
+De bestaande visuele werelden CONSTELLATION, ORGANISM en TERRAIN blijven bruikbare startpunten; MANUSCRIPT voegt een vrije, symbolische en illustratieve beeldtaal toe. Geen van deze werelden vormt een gesloten stijl. Agents mogen nieuwe visuele ideeën interpreteren, combineren en toevoegen wanneer bestaande inspiratie ontbreekt.
+
+Het archief beschrijft de visuele grammatica, materiaal- en kleurvrijheid, muzikale event-mappings, speelse ontdekking, UI-leesbaarheid, technische realtime-guardrails en een gedeelde werkwijze voor alle agents.
+
+**Ontwerpregel:** het canvas is geen achtergrond. Het is een tweede visuele expressielaag van hetzelfde instrument. Het mag verrassen, maar de fysieke bediening, essentiële feedback en audiostabiliteit blijven leidend. Visuele ideeën zijn voorstellen totdat implementatie en tests zijn aangetoond.
