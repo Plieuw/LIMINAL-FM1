@@ -125,3 +125,8 @@ The next synthesis direction is documented in [LIMINAL — THE EVOLVING SYNTHESI
 ## Voynich world family
 
 The [Voynich — The Unreadable Garden](docs/LIMINAL_VOYNICH_WORLD_FAMILY.md) document adds six manuscript-inspired worlds: HERBARIUM, ASTROLABE, BALNEA, COSMOGRAPH, APOTHECA and GLYPH. They extend the shared World × Synthesis architecture and reuse its primitives and bounded crossbreeding approach. The manuscript's script is undeciphered; this is an artistic design inspiration, not a claimed translation or historical reconstruction.
+
+
+## Visual language — The Playable Canvas
+
+LIMINAL's visual identity is an artistic, eccentric and playful canvas, not a conventional synth dashboard. The shared [Visual Language Archive](docs/LIMINAL_VISUAL_LANGUAGE_ARCHIVE.md) gathers the existing visual worlds and invites every agent to invent new ones when inspiration is missing. Graphics should emerge from real musical events and remain expressive without compromising readability, physical playability or realtime audio.
