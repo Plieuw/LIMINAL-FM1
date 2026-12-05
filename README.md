@@ -133,3 +133,8 @@ LIMINAL's visual identity is an artistic, eccentric and playful canvas, not a co
 
 
 **Generative UI principle:** each visual world uses a small, recognizable grammar of shapes, materials and motion to generate many musical compositions. Variation is expansive; world identity, display readability and FM-1 resource limits remain bounded. See section 12 of the [Visual Language Archive](docs/LIMINAL_VISUAL_LANGUAGE_ARCHIVE.md).
+
+
+## Visual moodboard — shared art direction
+
+The [Playable Canvas moodboard](docs/assets/LIMINAL_PLAYABLE_CANVAS_MOODBOARD.svg) is the shared visual starting point for UI, graphics, DSP and synthesis agents. It is a direction, not a fixed skin: each world keeps a compact visual grammar while generating new musical compositions. Read it together with the [Visual Language Archive](docs/LIMINAL_VISUAL_LANGUAGE_ARCHIVE.md).
