@@ -572,3 +572,16 @@ Voor beta 0.2.0 is op basis van de bekeken documentatie/code geen volledige fysi
 **LIMINAL moet niet aanvoelen als een synthesizer met vijf modulatiebronnen, maar als een muzikaal organisme met vijf zintuigen.**
 
 Elke toets, beweging, stem en peer kan een relatie veranderen. Het instrument wordt interessant wanneer die relaties samen gedrag opleveren dat de speler kan sturen, maar niet volledig hoeft te voorspellen.
+
+
+---
+
+# 15. Uitbreiding: geïntegreerde FX en audiovisuele schilderervaring
+
+De creatieve FX-richting is uitgewerkt in een afzonderlijk implementatie- en ontwerpdocument:
+
+**[LIMINAL FX — HARMONIC CANVAS](docs/LIMINAL_FX_HARMONIC_CANVAS.md)**
+
+Dit document is onderdeel van de gedeelde werkmap en beschrijft FX als de transformatielaag die PITCH, TIMBRE, MOTION, RHYTHM en SPACE verbindt. Het bevat de Eventide-geïnspireerde maar originele FX-families, Harmonic Intelligence, FX-scenes en MORPH-bediening, de geïntegreerde FX-architectuur, AUDIOVISUAL CANVAS, experimentele ideeën zoals Resonance Cartography en Memory Reverb, DSP-prioriteiten en ontwikkelfasen.
+
+**Richtinggevende eis:** FX is geen los effectmenu naast LIMINAL. Het is een essentieel onderdeel van de muzikale én grafische ervaring. De audio en de visualisatie moeten dezelfde muzikale toestand uitdrukken.
