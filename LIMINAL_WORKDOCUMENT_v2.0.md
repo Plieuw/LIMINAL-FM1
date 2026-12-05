@@ -585,3 +585,14 @@ De creatieve FX-richting is uitgewerkt in een afzonderlijk implementatie- en ont
 Dit document is onderdeel van de gedeelde werkmap en beschrijft FX als de transformatielaag die PITCH, TIMBRE, MOTION, RHYTHM en SPACE verbindt. Het bevat de Eventide-geïnspireerde maar originele FX-families, Harmonic Intelligence, FX-scenes en MORPH-bediening, de geïntegreerde FX-architectuur, AUDIOVISUAL CANVAS, experimentele ideeën zoals Resonance Cartography en Memory Reverb, DSP-prioriteiten en ontwikkelfasen.
 
 **Richtinggevende eis:** FX is geen los effectmenu naast LIMINAL. Het is een essentieel onderdeel van de muzikale én grafische ervaring. De audio en de visualisatie moeten dezelfde muzikale toestand uitdrukken.
+
+
+---
+
+# 16. Uitbreiding: expressieve modulatie en envelopes
+
+De gedeelde ontwerpvisie voor modulatie en envelopes staat in **[LIMINAL — MODULATION & ENVELOPE PLAYGROUND](docs/LIMINAL_MODULATION_ENVELOPE_PLAYGROUND.md)**.
+
+De Movement Engine behandelt envelopes en modulatie als één expressief systeem. De speler kiest gedrag en intentie — bijvoorbeeld PLUCK, BREATH, BREATHE, WANDER of ELASTIC — waarna de engine de onderliggende envelope-, LFO-, transient-, follower- en modulatieprocessen samenstelt. De klassieke ADSR, LFO's en volledige routing blijven beschikbaar op een verdiept niveau.
+
+**Hoofdeis:** gebruiksgemak en inspiratie staan voorop. De basis moet speelbaar zijn zonder kennis van modulatietermen; de technische diepte blijft volledig bereikbaar voor gevorderde gebruikers. Dit principe geldt voor synth, FX, graphics en SYNAPTIC.
