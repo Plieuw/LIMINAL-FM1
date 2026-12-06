@@ -1,5 +1,7 @@
 # LIMINAL — Cosmograph Folio: reference pages and interaction grammar
 
+> Shared folio source of truth: [LIMINAL — Voynich Folio Atlas](LIMINAL_VOYNICH_FOLIO_ATLAS.md).
+
 Status: implementation brief for the next UI slice  
 Target: FM-1 240×240 display, existing physical controls only  
 Visual world: MANUSCRIPT, reinterpreted through Voynich cosmological folios
