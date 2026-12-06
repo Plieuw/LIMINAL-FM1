@@ -7,6 +7,57 @@
 
 ---
 
+## 0. Visual and sensory source: actual Voynich folios
+
+CHRONOMANCY must derive its visual grammar from the manuscript itself, not from a generic occult, fantasy or science-fiction interface. Use the high-resolution Beinecke MS 408 scans as the primary visual reference. The manuscript's conventional illustrated groupings include herbal, astronomical/astrological, balneological, cosmological/rosettes, pharmaceutical and recipe/text sections. These are descriptive groupings; the manuscript does not explain or label them, and its script remains undeciphered. Do not claim that a folio proves a particular musical or scientific meaning.
+
+### Folio anchors and their LIMINAL translations
+
+| Manuscript source | Visible structure to study | CHRONOMANCY / UI translation |
+|---|---|---|
+| **f3r — herbal** | one large plant-like figure, root system, stem, leaves and accompanying text | ROOT timeline as a living stem; alternatives branch from roots/nodes; GROW follows stem direction; BLOOM opens a selected branch |
+| **f71r — astronomical / zodiac** | circular arrangement, repeated figures and radial divisions | cyclic time, phase orbit, recurrence, return and alternative cycles; use rings and radial sectors rather than a generic starfield |
+| **f79r — balneological** | figures, basins and connected pipe/channel-like forms | memory flowing between events; branch channels, reservoirs, crossovers and confluences; visualise stored history as flow, not as a waveform |
+| **f85v–86r — rosettes foldout** | large connected multi-roundel diagram, passages and nested zones | the main CHRONOMANCY world-map: each roundel is a temporal region; passages are valid transitions; the selected route is a path through a connected whole |
+| **f93r — pharmaceutical** | plant fragments, vessel-like forms and short labelled entries | EXTRACTA / ALCHEMIA: isolate a feature, place it in a vessel, combine ingredients, preserve a recipe; show source → extract → compound |
+| **f113r — recipes/text** | dense text arranged in short units with star/flower-like paragraph markers | event grammar and phrase memory: each marked unit is a musical event/recipe; marginal marks show remembered motifs and branch candidates |
+
+These folio descriptions are visual observations and conventional section labels, not interpretations of the undeciphered text. The foldout's roundels and passages are especially suitable as a spatial metaphor for branching timelines, but must not be presented as the manuscript's decoded cosmology.
+
+### How to translate the manuscript's visual grammar
+
+- **Contours:** retain the hand-drawn, irregular botanical and diagrammatic line character. Avoid sterile perfect circles and generic sci-fi grids.
+- **Colour:** use a restrained vellum/ink/washed-pigment palette sampled from the chosen folio references. Keep contrast high enough for the 240×240 display.
+- **Composition:** favour a central specimen, radial diagram, connected roundels, or vessel-and-label arrangement, depending on the active grammar.
+- **Script:** use short, original glyph-like marks inspired by the page's rhythm and spacing. Do not invent Voynich translations or imply generated glyphs are authentic manuscript text.
+- **Motion:** animate only real instrument state. A branch grows from a real event; a channel lights when memory is active; a roundel changes when a real timeline is selected.
+- **Texture:** parchment grain and pigment wash should be subtle. Never sacrifice legibility, control feedback or redraw performance for texture.
+
+### Folio-to-algorithm grammar
+
+1. **HERBARIUM / f3r — branching possibility.** COUNTERFACTUAL VOICE and EVOLUTIONARY RECIPE GARDEN. A root event can grow two or three distinct timbral branches. Root, stem and leaf correspond to source, transformation and audible result.
+2. **ASTROLABE / f71r — cyclic possibility.** ORACLE MEMORY and SURPRISE. Repetition, phase, return and deviation become circular time. Surprise is a deviation from a recurring path, not a red warning or arbitrary random flash.
+3. **BALNEA / f79r — flowing possibility.** RESERVOIR GARDEN and TIMELINE GRAFT. A remembered feature travels through bounded channels; confluences exchange selected traits. Flow must correspond to stored state or actual transfer.
+4. **COSMOGRAPH / f85v–86r — many-world topology.** The overall timeline navigator. Roundels represent distinct temporal regions; connecting passages represent available transitions; no decorative paths that imply nonexistent branches.
+5. **APOTHECA / f93r — extraction and transformation.** EXTRACTA, ALCHEMIA and LATENT MORPH. Extracted features become ingredients; vessels represent bounded feature/state containers; the selected recipe shows what is combined.
+6. **GLYPH / f113r — event inscription.** Each player-triggered note or gesture leaves a compact mark. Repeated marks can form phrase memory; alternate marks are hypothetical until selected.
+
+### Sensory identity
+
+The experience should feel like navigating a damaged but living field notebook whose diagrams respond to playing:
+- ROOT is a stable specimen or central roundel.
+- GROW reveals a connection or extends an existing structure.
+- BLOOM opens a new leaf, basin, vessel or passage.
+- Selecting a possibility changes the route and the sound together.
+- Releasing a momentary gesture returns to the underlying state; the drawing settles rather than abruptly disappearing.
+
+The Voynich source is the **structural and sensory grammar**. LIMINAL's lines, marks and animation are newly drawn interpretations of that grammar, not a claim to reproduce or decode the manuscript.
+
+**Primary visual reference:** Yale Beinecke Library, Beinecke MS 408, high-resolution digital manuscript scans: https://beinecke.library.yale.edu/beinecke/collections/beinecke-cipher-voynich-manuscript  
+**Folio index for navigation:** https://www.thevoynich.org/manuscript
+
+---
+
 ## 1. The central idea: a note can have more than one future
 
 CHRONOMANCY treats a played event as a branching point. The original event remains the reference timeline. A few bounded alternatives can be explored in parallel as *counterfactual musical states*:
