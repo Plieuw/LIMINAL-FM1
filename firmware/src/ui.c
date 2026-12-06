@@ -514,7 +514,7 @@ static void draw_top(void)                       /* rows 0 .. 115 */
         int32_t j;
         cv_line(7, 15, 233, 15, T_DIM);
         cv_text(8, 2, &AF_S, "LIMINAL  /  CODEX", T_THEME);
-        cv_text_r(232, 2, &AF_S, "FOLIO 01", T_MID);
+        cv_text_r(232, 2, &AF_S, "FOLIO 01", T_MID, T_BG);
         cv_text(8, 17, &AF_S, "SPECIES", T_DIM);
         cv_text(8, 27, &AF_L, c->name, T_TEXT);
         cv_text(8, 51, &AF_S, PM_NAME[sys.model % NPM], T_THEME);
@@ -865,7 +865,7 @@ static void world_manuscript(void)
     cv_line(18, 75, 232, 75, T_DIM);
     cv_line(181, 10, 181, 73, T_DIM);
     cv_text(22, 1, &AF_S, "HERBARIUM  /  FIELD PLATE", T_THEME);
-    cv_text_r(230, 1, &AF_S, "01", T_MID);
+    cv_text_r(230, 1, &AF_S, "01", T_MID, T_BG);
 
     /* GLYPH: seed-stable marginal script, invented for LIMINAL rather than transcribed. */
     for (j = 0; j < 6u; j++) {
