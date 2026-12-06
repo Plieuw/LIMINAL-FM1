@@ -207,7 +207,7 @@ int main(int argc, char **argv)
     run_ms(800);
     {   /* The Musical Memory Garden: the same saved phrase in each world grammar. */
         static const uint8_t mn[4] = {48, 55, 60, 67};
-        static const uint16_t ml[4] = {120, 260, 480, 900};
+        static const uint16_t ml[4] = {120, 260, 480, 900}; /* short, medium, sustained, long */
         uint32_t i;
         char name[40];
         memset(&beh_mem, 0, sizeof beh_mem);
