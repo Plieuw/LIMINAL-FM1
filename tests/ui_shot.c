@@ -205,6 +205,25 @@ int main(int argc, char **argv)
         shot(dir, name, 1);
     }
     run_ms(800);
+    {   /* The Musical Memory Garden: the same saved phrase in each world grammar. */
+        static const uint8_t mn[4] = {48, 55, 60, 67};
+        uint32_t i;
+        char name[40];
+        memset(&beh_mem, 0, sizeof beh_mem);
+        beh_mem.n = 4;
+        for (i = 0; i < 4u; i++) {
+            beh_mem.note[i] = mn[i];
+            beh_mem.at[i] = (uint16_t)(i * 320u);
+            beh_mem.len[i] = 220u;
+        }
+        synth_kill();
+        for (ch = 0; ch < 3u; ch++) {
+            sys.world = (uint8_t)ch;
+            snprintf(name, sizeof name, "15_memory_%s", WORLD_NAME[ch]);
+            shot(dir, name, 1);
+        }
+        memset(&beh_mem, 0, sizeof beh_mem);     /* later tests start with no remembered motif */
+    }
     sys.world = 0;
     enc_steps[panel.enc[EN_K1]] = 5;                        /* a knob turned: its status line */
     ui_input();
