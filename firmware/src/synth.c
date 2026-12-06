@@ -567,6 +567,8 @@ static void synth_kill(void)                     /* (tests) silence at once */
         voice[k].stage = ST_OFF;
         voice[k].env = 0;
     }
+    for (k = 0; k < 5u; k++)                     /* (and the Morphic field's growth: each test starts from rest) */
+        morph_growth[k] = 0;
 }
 
 static void synth_render(int32_t *out, uint32_t n)
