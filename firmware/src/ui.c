@@ -509,6 +509,65 @@ static void draw_top(void)                       /* rows 0 .. 115 */
     uint32_t z, i;
     char b[24], v[8];
     cv_begin(240, 116, T_BG);
+    if (sys.world == 3u) {                       /* MANUSCRIPT: controls become an illuminated folio index */
+        static const char *const FOLIO_ZONE[5] = {"PITCH", "TIMBR", "MOTION", "RHYTHM", "SPACE"};
+        int32_t j;
+        cv_line(7, 15, 233, 15, T_DIM);
+        cv_text(8, 2, &AF_S, "LIMINAL  /  CODEX", T_THEME);
+        cv_text_r(232, 2, &AF_S, "FOLIO 01", T_MID);
+        cv_text(8, 17, &AF_S, "SPECIES", T_DIM);
+        cv_text(8, 27, &AF_L, c->name, T_TEXT);
+        cv_text(8, 51, &AF_S, PM_NAME[sys.model % NPM], T_THEME);
+        cv_text(8, 65, &AF_S, MODE_NAME[sys.mode % NMODES], T_MID);
+
+        /* The character's cosmographic seal. */
+        for (j = 0; j <= 12; j++) {
+            uint32_t th = (uint32_t)j * 0x15555555u;
+            int32_t x = 204 + (int32_t)((int64_t)sine_at(th + 0x40000000u) * 20 >> 23);
+            int32_t y = 43 + (int32_t)((int64_t)sine_at(th) * 20 >> 23);
+            if (j) {
+                uint32_t pth = (uint32_t)(j - 1) * 0x15555555u;
+                int32_t px = 204 + (int32_t)((int64_t)sine_at(pth + 0x40000000u) * 20 >> 23);
+                int32_t py = 43 + (int32_t)((int64_t)sine_at(pth) * 20 >> 23);
+                cv_line(px, py, x, y, T_DIM);
+            }
+            if (j < 12u && (j & 1u) == 0u) cv_pset(x, y, T_THEME);
+        }
+        cv_frame(201, 40, 7, 7, T_ACCENT);
+        cv_line(204, 23, 204, 63, T_DIM);
+        cv_line(184, 43, 224, 43, T_DIM);
+        cv_line(204, 43, 214, 32, T_THEME);
+
+        /* The existing coupling matrix is rendered as fine marginal connections. */
+        for (i = 0; i < ND; i++)
+            for (z = 0; z < ND; z++) {
+                int32_t w = c->cpl[i][z] * sys.coupling / 127;
+                if (i != z && w) {
+                    int32_t x0 = (int32_t)i * 48 + 23, x1 = (int32_t)z * 48 + 23;
+                    int32_t xm = (x0 + x1) / 2;
+                    int32_t lift = 2 + (w < 0 ? -w : w) / 14;
+                    cv_line(x0, 76, xm, 76 - lift, w > 0 ? T_THEME : T_ACCENT);
+                    cv_line(xm, 76 - lift, x1, 76, w > 0 ? T_THEME : T_ACCENT);
+                }
+            }
+        cv_line(7, 78, 233, 78, T_DIM);
+        for (j = 0; j < 5; j++) {
+            int32_t x = 9 + j * 46, cx = x + 17;
+            int32_t lv = j == 0 ? 127 : sys.lvl[j - 1];
+            int32_t h = 4 + lv * 14 / 127;
+            cv_line(cx, 82, cx, 98, T_LINE);
+            cv_rect(cx - 1, 98 - h, 3, h, lv ? T_SEL : T_DIM);
+            cv_line(cx - 5, 98 - h, cx, 94 - h, T_THEME);
+            cv_line(cx, 94 - h, cx + 5, 98 - h, T_THEME);
+            cv_text(x, 101, &AF_S, FOLIO_ZONE[j], lv ? T_TEXT : T_DIM);
+            if (j) {
+                fmt_int(v, lv);
+                cv_text_r(x + 34, 82, &AF_S, v, T_MID, T_BG);
+            } else cv_text_r(x + 34, 82, &AF_S, "KEY", T_MID, T_BG);
+        }
+        cv_blit(0, 0);
+        return;
+    }
     {
         char hd[24] = "LIMINAL  ";
         ui_cat(hd, sizeof hd, PM_NAME[sys.model % NPM]);
@@ -545,7 +604,7 @@ static void draw_top(void)                       /* rows 0 .. 115 */
 
 /* the visual worlds (the first design document): the sounding voices, drawn three ways, in the 240 x 78 above the
  * text. A snapshot of the audio side's voices: it moves on, the picture follows a frame later */
-static const char *const WORLD_NAME[4] = {"CONSTELLATION", "ORGANISM", "TERRAIN", "MANUSCRIPT"}
+static const char *const WORLD_NAME[4] = {"CONSTELLATION", "ORGANISM", "TERRAIN", "MANUSCRIPT"};
 
 /* the Playable Canvas (phase 4): every note that starts leaves a mark that fades in ~0.6 s, drawn in the world's own
  * grammar (a ripple, a bud, a pulse) and coloured by who started it: the player, a peer, or the instrument itself
@@ -794,107 +853,130 @@ static void world_terrain(void)                  /* the notes as places: the key
 }
 
 
-/* MANUSCRIPT — the Unreadable Garden. A small illuminated folio, not a literal scan:
- * botanical specimens, marginal glyphs and an astrolabe share one page. Every living mark
- * is caused by a sounding voice; the grammar is fixed and bounded for the 240 x 78 field. */
-/* MANUSCRIPT — the Unreadable Garden. A living folio: voices are specimens,
- * phrase memory is marginalia, and the astrolabe reflects the current musical ecology.
- * All geometry is deterministic and bounded for the 240 x 78 canvas. */
+/* MANUSCRIPT — an original living codex page. GLYPH inhabits the margin,
+ * HERBARIUM the living specimens, ASTROLABE/COSMOGRAPH the seal, BALNEA the root-channel,
+ * and APOTHECA the vessel. Changing marks derive only from live musical state. */
 static void world_manuscript(void)
 {
     uint32_t k, j, active = 0, energy = 0, pitch_sum = 0;
-    int32_t px = 0, py = 0;
-    cv_line(14, 5, 14, 76, T_DIM);
-    cv_line(18, 8, 230, 8, T_DIM);
-    cv_line(18, 74, 230, 74, T_DIM);
-    cv_text(22, 1, &AF_S, "HERBARIUM", T_THEME);
-    cv_text_r(228, 1, &AF_S, "FOLIO 01", T_MID);
+    int32_t prev_x = 0, prev_y = 0;
+    cv_line(5, 5, 5, 76, T_DIM);
+    cv_line(18, 8, 232, 8, T_DIM);
+    cv_line(18, 75, 232, 75, T_DIM);
+    cv_line(181, 10, 181, 73, T_DIM);
+    cv_text(22, 1, &AF_S, "HERBARIUM  /  FIELD PLATE", T_THEME);
+    cv_text_r(230, 1, &AF_S, "01", T_MID);
 
-    /* Marginal botanical index: its small variations come from the saved seed. */
-    for (j = 0; j < 5u; j++) {
-        int32_t gy = 17 + (int32_t)j * 11;
-        int32_t gx = 6 + (int32_t)(j & 1u) * 2;
-        cv_line(gx, gy - 3, gx, gy + 3, T_MID);
-        cv_line(gx, gy, gx + 4, gy - 2, T_DIM);
-        cv_pset(gx + 4, gy - 2, T_THEME);
+    /* GLYPH: seed-stable marginal script, invented for LIMINAL rather than transcribed. */
+    for (j = 0; j < 6u; j++) {
+        int32_t gx = 10 + (int32_t)((sys.seed >> (j * 2u)) & 3u);
+        int32_t gy = 17 + (int32_t)j * 9;
+        int32_t bend = 2 + (int32_t)((sys.seed >> (j * 4u + 1u)) & 3u);
+        cv_line(gx, gy + 3, gx + 1, gy - 5, T_MID);
+        cv_line(gx + 1, gy - 1, gx + bend + 2, gy - 4, T_DIM);
+        cv_line(gx + 1, gy + 1, gx - 2, gy + 4, T_DIM);
+        cv_pset(gx + bend + 2, gy - 4, T_THEME);
+        if ((j & 1u) == 0u) cv_frame(gx - 1, gy - 1, 3, 3, T_DIM);
     }
 
-    /* The astrolabe is not a clock: each station is a bounded musical interval.
-       The inner orbit opens as more voices participate. */
-    for (k = 0; k < NVOICE; k++) {
+    /* A single bounded snapshot feeds the two small diagrams. */
+    for (k = 0; k < NVOICE; k++)
         if (voice[k].stage != ST_OFF) {
             active++;
             energy += voice[k].env >> 16;
             pitch_sum += voice[k].note;
         }
-    }
-    {
-        int32_t radius = 7 + (int32_t)(active > 6u ? 6u : active) * 2;
-        int32_t ax = 202, ay = 27;
-        int32_t ox = 0, oy = 0;
-        for (j = 0; j <= 8u; j++) {
-            uint32_t th = j * 0x20000000u;
-            int32_t x = ax + (int32_t)((int64_t)sine_at(th + 0x40000000u) * radius >> 23);
-            int32_t y = ay + (int32_t)((int64_t)sine_at(th) * radius >> 23);
-            if (j) cv_line(ox, oy, x, y, T_DIM);
-            ox = x; oy = y;
-            if (j < 8u) cv_pset(x, y, T_THEME);
-        }
-        cv_line(ax, ay - 15, ax, ay + 15, T_DIM);
-        cv_line(ax - 15, ay, ax + 15, ay, T_DIM);
-        cv_rect(ax - 2, ay - 2, 5, 5, active ? T_ACCENT : T_MID);
-        if (active > 1u)
-            cv_line(ax, ay, ax + (int32_t)(pitch_sum % 11u) - 5,
-                    ay - 3 - (int32_t)(energy % 7u), T_THEME);
-    }
 
-    /* A phrase becomes a quiet marginal thread. The live stems remain dominant. */
-    if (beh_mem.n > 1u) {
-        uint32_t span = 1u;
-        for (j = 0; j < beh_mem.n && j < 8u; j++)
-            if (beh_mem.at[j] > span) span = beh_mem.at[j];
-        for (j = 0; j < beh_mem.n && j < 8u; j++) {
-            int32_t x = 24 + (int32_t)((uint32_t)beh_mem.at[j] * 156u / span);
-            int32_t y = clamp(67 - ((int32_t)beh_mem.note[j] - 24) * 38 / 84, 22, 68);
-            if (j) cv_line(px, py, x, y, T_DIM);
-            cv_pset(x, y, T_MID);
-            px = x; py = y;
-        }
-    }
-
-    /* Each active voice is a specimen. Pitch locates it, envelope grows it,
-       timbre determines leaf spread, and release changes the seed's ink. */
+    /* HERBARIUM: pitch locates each specimen, envelope grows it, timbre opens its leaves. */
     for (k = 0; k < NVOICE; k++) {
         const voice_t *vo = &voice[k];
-        int32_t x, h, top, mid, side, spread, bud;
+        int32_t x, h, top, mid, spread, side, bud;
+        uint16_t stem, leaf;
         if (vo->stage == ST_OFF) continue;
-        x = clamp(note_x(vo->note), 30, 180);
-        h = 10 + (int32_t)(vo->env >> 16) * 42 / 256;
-        top = 72 - h;
+        x = clamp(28 + note_x(vo->note) * 145 / 239, 29, 176);
+        h = 9 + (int32_t)(vo->env >> 16) * 35 / 256;
+        top = 69 - h;
         mid = top + h / 2;
+        spread = 3 + vo->dim[D_TIMBRE] / 11;
         side = (vo->note & 1u) ? 1 : -1;
-        spread = 4 + vo->dim[D_TIMBRE] / 16;
         bud = 2 + (int32_t)(vo->env >> 17) / 32;
-        cv_line(x, 72, x, top, T_THEME);
-        cv_line(x, mid, x + side * spread, mid - 5, T_MID);
-        cv_line(x + side * spread, mid - 5, x + side * spread / 2, mid - 1, T_MID);
-        cv_line(x, top + 5, x - side * spread, top + 1, T_MID);
-        cv_line(x - side * spread, top + 1, x - side * spread / 2, top + 4, T_MID);
+        stem = vo->stage == ST_REL ? T_MID : T_THEME;
+        leaf = vo->stage == ST_REL ? T_DIM : T_MID;
+        cv_line(x, 69, x, top, stem);
+        cv_line(x, 69, x + (int32_t)(vo->dim[D_SPACE] / 32) - 2, 73, T_DIM);
+        cv_line(x, mid, x + side * spread, mid - 5, leaf);
+        cv_line(x + side * spread, mid - 5, x + side * spread / 2, mid - 1, leaf);
+        cv_line(x, mid, x - side * spread, mid + 3, leaf);
+        cv_line(x - side * spread, mid + 3, x - side * spread / 2, mid + 1, leaf);
+        cv_line(x + side * spread, mid - 5, x + side * spread / 2, mid - 1, T_DIM);
+        cv_line(x - side * spread, mid + 3, x - side * spread / 2, mid + 1, T_DIM);
+        cv_line(x - 2, top + 5, x, top, T_THEME);
+        cv_line(x, top, x + 2, top + 5, T_THEME);
+        cv_line(x + 2, top + 5, x - 2, top + 5, T_THEME);
         cv_frame(x - bud, top - bud - 1, 2 * bud + 1, 2 * bud + 1,
                  vo->stage == ST_REL ? T_MID : T_ACCENT);
-        cv_pset(x, 72, T_DIM);
+        cv_pset(x, 69, T_DIM);
     }
 
-    /* Original marginal glyphs: a stable visual signature, never a transcription. */
-    for (j = 0; j < 4u; j++) {
-        int32_t gx = 28 + (int32_t)j * 9;
-        int32_t gy = 19 + (int32_t)((sys.seed >> (j * 3u)) & 7u);
-        int32_t bend = (int32_t)((sys.seed >> (j * 5u + 1u)) & 3u);
-        cv_line(gx, gy + 7, gx, gy - 5, T_DIM);
-        cv_line(gx, gy, gx + 4 + bend, gy - 3, T_MID);
-        cv_line(gx, gy + 3, gx - 3, gy + 5 + bend, T_MID);
-        cv_pset(gx + 4 + bend, gy - 3, T_THEME);
+    /* BALNEA: a shared channel with tributaries from sounding voices. */
+    cv_line(25, 73, 176, 73, T_DIM);
+    cv_line(25, 71, 25, 75, T_MID);
+    cv_line(176, 71, 176, 75, T_MID);
+    for (k = 0; k < NVOICE; k++)
+        if (voice[k].stage != ST_OFF) {
+            int32_t x = clamp(28 + note_x(voice[k].note) * 145 / 239, 29, 176);
+            cv_line(x, 70, x, 73, T_THEME);
+        }
+
+    /* ASTROLABE / COSMOGRAPH: nested circular relations and a mean-pitch pointer. */
+    {
+        int32_t ax = 207, ay = 27;
+        int32_t radius = 8 + (int32_t)(active > 7u ? 7u : active);
+        for (j = 0; j <= 12u; j++) {
+            uint32_t th = j * 0x15555555u;
+            int32_t x = ax + (int32_t)((int64_t)sine_at(th + 0x40000000u) * radius >> 23);
+            int32_t y = ay + (int32_t)((int64_t)sine_at(th) * radius >> 23);
+            if (j) {
+                uint32_t pth = (j - 1u) * 0x15555555u;
+                int32_t px = ax + (int32_t)((int64_t)sine_at(pth + 0x40000000u) * radius >> 23);
+                int32_t py = ay + (int32_t)((int64_t)sine_at(pth) * radius >> 23);
+                cv_line(px, py, x, y, T_DIM);
+            }
+            if (j < 12u && j % 3u == 0u) cv_pset(x, y, T_THEME);
+        }
+        for (j = 0; j <= 8u; j++) {
+            uint32_t th = j * 0x20000000u;
+            int32_t x = ax + (int32_t)((int64_t)sine_at(th + 0x40000000u) * (radius / 2) >> 23);
+            int32_t y = ay + (int32_t)((int64_t)sine_at(th) * (radius / 2) >> 23);
+            if (j) cv_line(prev_x, prev_y, x, y, T_MID);
+            prev_x = x; prev_y = y;
+        }
+        cv_rect(ax - 2, ay - 2, 5, 5, active ? T_ACCENT : T_MID);
+        if (active) {
+            uint32_t th = (pitch_sum / active) * 0x0D000000u;
+            int32_t tx = ax + (int32_t)((int64_t)sine_at(th + 0x40000000u) * (radius - 2) >> 23);
+            int32_t ty = ay + (int32_t)((int64_t)sine_at(th) * (radius - 2) >> 23);
+            cv_line(ax, ay, tx, ty, T_THEME);
+        }
     }
+
+    /* APOTHECA: vessel fill is the average live envelope, never an imaginary control. */
+    {
+        int32_t fill = active ? (int32_t)(energy / active) * 12 / 256 : 0;
+        int32_t water = 65 - clamp(fill, 0, 12);
+        cv_line(195, 47, 219, 47, T_MID);
+        cv_line(199, 47, 199, 51, T_MID);
+        cv_line(215, 47, 215, 51, T_MID);
+        cv_line(199, 51, 195, 56, T_MID);
+        cv_line(195, 56, 195, 68, T_MID);
+        cv_line(195, 68, 219, 68, T_MID);
+        cv_line(219, 68, 219, 56, T_MID);
+        cv_line(219, 56, 215, 51, T_MID);
+        cv_line(195, water, 219, water, active ? T_THEME : T_DIM);
+        cv_line(196, water + 1, 196, 67, T_DIM);
+        cv_text(190, 70, &AF_S, "APOTHECA", T_MID);
+    }
+    cv_text(184, 1, &AF_S, "ASTROLABE", T_MID);
 }
 static void draw_bottom(void)                    /* rows 116 .. 239 */
 {
