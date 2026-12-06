@@ -52,7 +52,21 @@ The physical inventory is not a claim that every labelled control currently has 
 | SELECT | MATRIX / MORPH / ECOSYSTEM | Remains mode selection outside NETWORK |
 | ALGORITHM | Tempo, 40–240 BPM | HOME held: Morphic Coupling strength |
 | PRESETS | Direct character selection/loading | HOME held: play model; SYNAPTIC: peer selection |
-| KNOB 1 | TIMBRE / MATERIE | NETWORK: BLE mode; SYNAPTIC: peer mode; DIAG: clear peaks |
+| KNOB 1 | TIMBRE / MATERIE |
+
+### LIMINAL performance names
+
+The four main performance encoders are presented in the UI with the selected musical language while retaining their fixed technical mappings:
+
+| Physical control | UI name | Technical parameter |
+|---|---|---|
+| KNOB 1 | MATERIE | TIMBRE |
+| KNOB 2 | LEVEN | MOTION |
+| KNOB 3 | PULSE | RHYTHM |
+| KNOB 4 | WERELD | SPACE |
+
+The folio labels include K1–K4 so the poetic names remain directly traceable to the physical panel. The key-register range is derived from the active octave offset; it must never display a fixed F3–G5 label when OCT has shifted the sounding register.
+ NETWORK: BLE mode; SYNAPTIC: peer mode; DIAG: clear peaks |
 | KNOB 2 | MOTION / LEVEN | NETWORK: scan; SYNAPTIC: send |
 | KNOB 3 | RHYTHM / PULSE | NETWORK: device selection; SYNAPTIC: receive |
 | KNOB 4 | SPACE / WERELD | NETWORK: link; SYNAPTIC: influence |
