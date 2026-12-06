@@ -971,55 +971,57 @@ static void world_manuscript(void)
             cv_line(x, 70, x, 73, T_THEME);
         }
 
-    /* ASTROLABE / COSMOGRAPH: nested circular relations and a mean-pitch pointer. */
-    {
-        int32_t ax = 207, ay = 27;
-        int32_t radius = 8 + (int32_t)(active > 7u ? 7u : active);
-        for (j = 0; j <= 12u; j++) {
-            uint32_t th = j * 0x15555555u;
-            int32_t x = ax + (int32_t)((int64_t)sine_at(th + 0x40000000u) * radius >> 23);
-            int32_t y = ay + (int32_t)((int64_t)sine_at(th) * radius >> 23);
-            if (j) {
-                uint32_t pth = (j - 1u) * 0x15555555u;
-                int32_t px = ax + (int32_t)((int64_t)sine_at(pth + 0x40000000u) * radius >> 23);
-                int32_t py = ay + (int32_t)((int64_t)sine_at(pth) * radius >> 23);
-                cv_line(px, py, x, y, T_DIM);
+    if (!fx_layer) {                    /* FX owns this narrow margin while its live diagram is open */
+        /* ASTROLABE / COSMOGRAPH: nested circular relations and a mean-pitch pointer. */
+        {
+            int32_t ax = 207, ay = 27;
+            int32_t radius = 8 + (int32_t)(active > 7u ? 7u : active);
+            for (j = 0; j <= 12u; j++) {
+                uint32_t th = j * 0x15555555u;
+                int32_t x = ax + (int32_t)((int64_t)sine_at(th + 0x40000000u) * radius >> 23);
+                int32_t y = ay + (int32_t)((int64_t)sine_at(th) * radius >> 23);
+                if (j) {
+                    uint32_t pth = (j - 1u) * 0x15555555u;
+                    int32_t px = ax + (int32_t)((int64_t)sine_at(pth + 0x40000000u) * radius >> 23);
+                    int32_t py = ay + (int32_t)((int64_t)sine_at(pth) * radius >> 23);
+                    cv_line(px, py, x, y, T_DIM);
+                }
+                if (j < 12u && j % 3u == 0u) cv_pset(x, y, T_THEME);
             }
-            if (j < 12u && j % 3u == 0u) cv_pset(x, y, T_THEME);
+            for (j = 0; j <= 8u; j++) {
+                uint32_t th = j * 0x20000000u;
+                int32_t x = ax + (int32_t)((int64_t)sine_at(th + 0x40000000u) * (radius / 2) >> 23);
+                int32_t y = ay + (int32_t)((int64_t)sine_at(th) * (radius / 2) >> 23);
+                if (j) cv_line(prev_x, prev_y, x, y, T_MID);
+                prev_x = x; prev_y = y;
+            }
+            cv_rect(ax - 2, ay - 2, 5, 5, active ? T_ACCENT : T_MID);
+            if (active) {
+                uint32_t th = (pitch_sum / active) * 0x0D000000u;
+                int32_t tx = ax + (int32_t)((int64_t)sine_at(th + 0x40000000u) * (radius - 2) >> 23);
+                int32_t ty = ay + (int32_t)((int64_t)sine_at(th) * (radius - 2) >> 23);
+                cv_line(ax, ay, tx, ty, T_THEME);
+            }
         }
-        for (j = 0; j <= 8u; j++) {
-            uint32_t th = j * 0x20000000u;
-            int32_t x = ax + (int32_t)((int64_t)sine_at(th + 0x40000000u) * (radius / 2) >> 23);
-            int32_t y = ay + (int32_t)((int64_t)sine_at(th) * (radius / 2) >> 23);
-            if (j) cv_line(prev_x, prev_y, x, y, T_MID);
-            prev_x = x; prev_y = y;
+    
+        /* APOTHECA: vessel fill is the average live envelope, never an imaginary control. */
+        {
+            int32_t fill = active ? (int32_t)(energy / active) * 12 / 256 : 0;
+            int32_t water = 65 - clamp(fill, 0, 12);
+            cv_line(195, 47, 219, 47, T_MID);
+            cv_line(199, 47, 199, 51, T_MID);
+            cv_line(215, 47, 215, 51, T_MID);
+            cv_line(199, 51, 195, 56, T_MID);
+            cv_line(195, 56, 195, 68, T_MID);
+            cv_line(195, 68, 219, 68, T_MID);
+            cv_line(219, 68, 219, 56, T_MID);
+            cv_line(219, 56, 215, 51, T_MID);
+            cv_line(195, water, 219, water, active ? T_THEME : T_DIM);
+            cv_line(196, water + 1, 196, 67, T_DIM);
+            cv_text(190, 70, &AF_S, "APOTHECA", T_MID);
         }
-        cv_rect(ax - 2, ay - 2, 5, 5, active ? T_ACCENT : T_MID);
-        if (active) {
-            uint32_t th = (pitch_sum / active) * 0x0D000000u;
-            int32_t tx = ax + (int32_t)((int64_t)sine_at(th + 0x40000000u) * (radius - 2) >> 23);
-            int32_t ty = ay + (int32_t)((int64_t)sine_at(th) * (radius - 2) >> 23);
-            cv_line(ax, ay, tx, ty, T_THEME);
-        }
+        cv_text(184, 1, &AF_S, "ASTROLABE", T_MID);
     }
-
-    /* APOTHECA: vessel fill is the average live envelope, never an imaginary control. */
-    {
-        int32_t fill = active ? (int32_t)(energy / active) * 12 / 256 : 0;
-        int32_t water = 65 - clamp(fill, 0, 12);
-        cv_line(195, 47, 219, 47, T_MID);
-        cv_line(199, 47, 199, 51, T_MID);
-        cv_line(215, 47, 215, 51, T_MID);
-        cv_line(199, 51, 195, 56, T_MID);
-        cv_line(195, 56, 195, 68, T_MID);
-        cv_line(195, 68, 219, 68, T_MID);
-        cv_line(219, 68, 219, 56, T_MID);
-        cv_line(219, 56, 215, 51, T_MID);
-        cv_line(195, water, 219, water, active ? T_THEME : T_DIM);
-        cv_line(196, water + 1, 196, 67, T_DIM);
-        cv_text(190, 70, &AF_S, "APOTHECA", T_MID);
-    }
-    cv_text(184, 1, &AF_S, "ASTROLABE", T_MID);
 
 
 }
@@ -1111,14 +1113,21 @@ static void draw_fx_overlay(void)
                 }
                 cv_text(185, 67, &AF_S, "CIRCULATION", T_MID);
             } else if (fx.org == 2u) {
-                int32_t spacing = clamp((int32_t)fx.delay_ms10 / 90, 3, 12);
-                int32_t x = 188, y = 28;
-                uint16_t ink = fx.wet_peak > 48u && fx.wet_q7 ? T_THEME : T_DIM;
-                for (i = 0; i < 6u && x < 232; i++, x += spacing) {
-                    int32_t h = 3 + (int32_t)fx.fb_q7 * 7 / 127;
-                    cv_line(x, y - h, x, y + h, ink);
-                    cv_line(x - 2, y - h / 2, x + 2, y - h / 2, T_MID);
-                    cv_pset(x, y, fx.wet_peak ? T_ACCENT : T_DIM);
+                uint32_t w = fx_env_w;             /* one measured peak every ~11.6 ms; 128 entries ~= 1.49 s */
+                for (i = 0; i < 32u; i++) {        /* four entries per mark, oldest left, newest right */
+                    uint32_t k, peak = 0;
+                    int32_t x = 232 - (int32_t)(i * 44u / 31u);
+                    for (k = 0; k < 4u; k++) {
+                        uint32_t age = i * 4u + k;
+                        uint32_t p = age < w ? fx_env[(w - 1u - age) & 127u] : 0u;
+                        if (p > peak) peak = p;
+                    }
+                    if (peak) {
+                        int32_t h = 2 + (int32_t)(peak * 10u / 32767u);
+                        uint16_t ink = peak > 256u ? T_THEME : T_DIM;
+                        cv_line(x, 43 - h, x, 43 + h, ink);
+                        cv_pset(x, 43, T_ACCENT);
+                    }
                 }
                 cv_text(185, 67, &AF_S, "MEMORY", T_MID);
             } else {
