@@ -50,6 +50,8 @@ typedef struct {
     /* Acoustic Species (docs/engineering blueprint §3.3): what a world adds to a character. 0: leave as it is */
     uint8_t model_p1, world_p1;                  /* the play model, the visual world, + 1 */
     uint32_t seed;                               /* its generative seed (ECOSYSTEM's drift, MYCELIUM's branches) */
+    uint8_t fold;                                /* MATTER: the wavefolder's drive, 0 (off: no cost) .. 127 */
+    uint8_t behave;                              /* the Behaviour Engine's profile in ECOSYSTEM (behave.c BP_*) */
 } character_t;
 #define SPECIES_VERSION 1u                       /* (the table's version: a saved state names it) */
 
@@ -66,22 +68,22 @@ static const character_t CHARACTERS[] = {
     {"DREAM", MODE_MORPH, LAYOUT_ALL, 0, 24, 70, 110, {25, 20, 0, 64},
      {{0, 0, 0, 0, 48}, {0}, {0}, {0}, {0, -16, 10, 0, 0}}},
     {"CHAOS", MODE_ECO, LAYOUT_ALL, 1, 56, 5, 70, {70, 60, 40, 64},
-     {{0, 20, -16, 24, 30}, {0, 0, 24, -20, 0}, {0, 16, 0, 0, -24}, {0, -12, 0, 0, 16}, {0, 0, 12, 0, 0}}},
+     {{0, 20, -16, 24, 30}, {0, 0, 24, -20, 0}, {0, 16, 0, 0, -24}, {0, -12, 0, 0, 16}, {0, 0, 12, 0, 0}}, 0, 0, 0, 40, 0},
     {"RESONANCE", MODE_ECO, LAYOUT_ALL, 0, 16, 10, 90, {40, 15, 0, 64},
      {{0, -20, 0, 0, 24}, {0, 0, 10, 0, 0}, {0}, {0}, {0}}},
     /* worlds as Species on this synth (blueprint §15: parameter configurations first, no new DSP) */
     /* HERBARIUM: growth. Notes branch (play model MYCELIUM), pitch opens the spectrum and widens the field, timbre
      * and motion feed each other slowly; seen as an ORGANISM */
     {"HERBARIUM", MODE_MORPH, LAYOUT_ALL, 0, 32, 40, 90, {30, 25, 0, 64},
-     {{0, 20, 0, 0, 30}, {0, 0, 16, 0, 0}, {0, 10, 0, 0, 0}, {0}, {0}}, 2 + 1, 1 + 1, 0x00485242u},
+     {{0, 20, 0, 0, 30}, {0, 0, 16, 0, 0}, {0, 10, 0, 0, 0}, {0}, {0}}, 2 + 1, 1 + 1, 0x00485242u, 18, 1},
     /* TESLA: coupled electrical resonance. An inharmonic operator ratio (2.81), bright, a restless random-walk
      * motion that timbre drives and that drives timbre back (reciprocal coupling), sparking across the field */
     {"TESLA", MODE_MORPH, LAYOUT_ALL, 1, 45, 0, 40, {85, 30, 0, 64},
-     {{0, 30, 0, 0, 0}, {0, 0, 32, 0, -12}, {0, 24, 0, 0, 20}, {0}, {0}}, 0 + 1, 0 + 1, 0x0054534Cu},
+     {{0, 30, 0, 0, 0}, {0, 0, 32, 0, -12}, {0, 24, 0, 0, 20}, {0}, {0}}, 0 + 1, 0 + 1, 0x0054534Cu, 70, 2},
     /* MYCELIUM: distributed interaction. ECOSYSTEM (notes act on each other), the keyboard as a harmonic network
      * (play model ORBIT), place colours tone, tone sets the pulse; seen as TERRAIN */
     {"MYCELIUM", MODE_ECO, LAYOUT_ALL, 0, 24, 10, 70, {40, 20, 30, 64},
-     {{0, 0, 0, 0, 40}, {0, 0, 0, 20, 0}, {0}, {0, -12, 0, 0, 0}, {0, 16, 0, 0, 0}}, 1 + 1, 2 + 1, 0x004D5943u},
+     {{0, 0, 0, 0, 40}, {0, 0, 0, 20, 0}, {0}, {0, -12, 0, 0, 0}, {0, 16, 0, 0, 0}}, 1 + 1, 2 + 1, 0x004D5943u, 0, 3},
 };
 #define NCHAR (sizeof CHARACTERS / sizeof CHARACTERS[0])
 
@@ -156,6 +158,7 @@ static struct {
     int16_t lvl[ND];                             /* the levels (+ ECOSYSTEM's drift), index by dimension */
     uint32_t beat0, beat_inc;                    /* the shared beat (RHYTHM's grid) at the block's start, per sample */
     int32_t atk_step, rel_shift;
+    int32_t fold;                                /* MATTER's drive this block (0: off, also under CPU pressure) */
 } blk;
 static uint32_t synth_beat;                      /* the beat's phase (2^32 a beat); every node's RHYTHM on one grid */
 static int32_t beat_nudge;                       /* COLLECTIVE: the phase correction being taken in (audio side) */
@@ -163,6 +166,8 @@ static volatile int32_t beat_req;                /* (main loop -> audio: a new c
 static volatile uint32_t beat_req_n;
 static uint32_t beat_req_seen;
 static uint8_t synth_max = NVOICE;               /* the CPU guard (audio.c): voices allowed now, 4..NVOICE */
+static uint8_t synth_pressure;                   /* the CPU guard's level before voices go (blueprint §9): 1 fewer
+                                                  * visual details, 2 the Behaviour Engine rests, 3 the wavefolder off */
 static uint8_t synth_max_min = NVOICE;           /* (the lowest it went: the DIAG view) */
 static int32_t eco_drift[ND];                    /* ECOSYSTEM: the levels' own slow wander, -24..24 */
 static uint32_t eco_rnd = 0x1234567u, eco_t;
@@ -236,8 +241,12 @@ static void voice_block(voice_t *v, uint32_t *cinc, uint32_t *minc, int32_t *idx
 static void voice_render(voice_t *v, uint32_t n, int32_t *l, int32_t *r)
 {
     uint32_t i, cinc, minc, steps, bph = blk.beat0;
-    int32_t idx, pan, g = v->vel + 1;
+    int32_t idx, pan, g = v->vel + 1, fq = 0;
     voice_block(v, &cinc, &minc, &idx, &pan, &steps);
+    if (blk.fold) {                              /* MATTER: the fold's gain, less on high notes (aliasing) */
+        int32_t f = v->note <= 84 ? blk.fold : v->note >= 108 ? 0 : blk.fold * (108 - v->note) / 24;
+        fq = f ? 256 + f * 12 : 0;               /* (Q8: x1 .. x7) */
+    }
     for (i = 0; i < n; i++) {
         int32_t mo, c, a, gt;
         if (v->stage == ST_ATK) {
@@ -256,6 +265,8 @@ static void voice_render(voice_t *v, uint32_t n, int32_t *l, int32_t *r)
         }
         mo = sine_at(v->mph);
         c = sine_at(v->cph + ((uint32_t)(mo * idx) << 1));
+        if (fq)                                  /* MATTER, the wavefolder: sin(pi/2 x gain x c), folds back over +-1 */
+            c = sine_at((uint32_t)(c * fq) << 7);
         v->mph += minc;
         v->cph += cinc;
         gt = 32767;
@@ -291,6 +302,7 @@ static void synth_settle(void)
     blk.lvl[D_PITCH] = 64;
     for (j = 1; j < ND; j++)
         blk.lvl[j] = (int16_t)clamp((int32_t)(sys.lvl[j - 1] & 127u) + (blk.mode == MODE_ECO ? eco_drift[j] : 0), 0, 127);
+    blk.fold = synth_pressure >= 3u ? 0 : blk.ch->fold;
     blk.beat_inc = (uint32_t)clamp(sys.bpm, 40, 240) * GATE_PER_BPM;
     blk.beat0 = synth_beat;
     blk.atk_step = ENV_ONE / (220 + blk.ch->atk * blk.ch->atk * 4);   /* ~5 ms .. ~1.5 s */

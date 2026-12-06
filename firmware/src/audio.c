@@ -64,8 +64,9 @@ void fm1_alnk0_irq(void)                       /* via isr_alnk0 (hal/fm1_isr.S) 
             sys.cpu_q8 = load / CPU_AVG;
             audio_cpu_rem = load % CPU_AVG;
         }
-        {   /* the CPU guard: halves late (the DMA moved on while we rendered) or the load over 90 %: a voice fewer
-             * (synth.c, down to 4); 10 s under 50 %: one back */
+        {   /* the CPU guard (blueprint §9): halves late (the DMA moved on while we rendered) or the load over 90 %:
+             * first what costs least to lose (1 fewer visual details, 2 the Behaviour Engine rests, 3 the wavefolder
+             * off), then a voice fewer (synth.c, down to 4); 10 s under 50 %: back one step at a time, voices first */
             static uint16_t hot, cool;
             int late = fm1_audio_free_half() != half;
             if (late)
@@ -74,16 +75,21 @@ void fm1_alnk0_irq(void)                       /* via isr_alnk0 (hal/fm1_isr.S) 
                 cool = 0;
                 if (++hot >= 3u) {
                     hot = 0;
-                    if (synth_max > 4u)
+                    if (synth_pressure < 3u)
+                        synth_pressure++;
+                    else if (synth_max > 4u)
                         synth_max--;
                     if (synth_max < synth_max_min)
                         synth_max_min = synth_max;  /* (the DIAG view: the lowest it went) */
                 }
             } else {
                 hot = 0;
-                if (synth_max < NVOICE && sys.cpu_q8 < 128u && ++cool >= 3450u) {
+                if ((synth_max < NVOICE || synth_pressure) && sys.cpu_q8 < 128u && ++cool >= 3450u) {
                     cool = 0;
-                    synth_max++;
+                    if (synth_max < NVOICE)
+                        synth_max++;
+                    else
+                        synth_pressure--;
                 }
             }
         }

@@ -313,6 +313,7 @@ static void fm1_main(void)
         master_poll();
         ble_app_task();                                 /* BLE scanning, reconnect: main loop, never an ISR */
         syn_service();                                  /* SYNAPTIC: frames, peers, interactions */
+        beh_service();                                  /* the Behaviour Engine (ECOSYSTEM): listen, propose */
         uboot_combo();
 #if FELUCCA_CPU2
         if (*(volatile uint8_t *)&fm1_c1_gave_up && !c1_told) {   /* (the audio ISR's) */

@@ -99,6 +99,7 @@ int ble_app_sysex_take(uint8_t *b, uint32_t max)
     return (int)n;
 }
 #include "../firmware/src/synnet.c"
+#include "../firmware/src/behave.c"
 
 static int bad;
 static void check(const char *what, int ok)
@@ -140,6 +141,7 @@ static void run_ms(uint32_t ms)
                 syn_service();
             if (fake.send)
                 sn_tick(&fake, fm1_ms);
+            beh_service();
         }
     }
 }
@@ -341,6 +343,18 @@ static void morphic_tests(void)
     keys_init();
 }
 
+static uint32_t k_i;
+static void character_load_test(uint32_t ch)    /* (ui.c character_load, not in this test) */
+{
+    uint32_t j;
+    sys.character = (uint8_t)ch;
+    sys.mode = CHARACTERS[ch].mode;
+    for (j = 0; j < 4u; j++)
+        sys.lvl[j] = CHARACTERS[ch].lvl[j];
+    if (CHARACTERS[ch].model_p1)
+        sys.model = (uint8_t)(CHARACTERS[ch].model_p1 - 1u);
+    sys.seed = CHARACTERS[ch].seed ? CHARACTERS[ch].seed : 0x9E3779B9u * (ch + 1u);
+}
 static void press(uint32_t k) { fm1_in.notes |= 1u << k; run_ms(5); }
 static void lift(uint32_t k) { fm1_in.notes &= ~(1u << k); run_ms(5); }
 /* the note lifecycle under everything at once (blueprint §15.2): keys in every play model, USB / TRS / BLE MIDI
@@ -413,6 +427,120 @@ static void lifecycle_fuzz(void)
     check("... and nothing sounds", sounding() == 0u);
     sys.character = 0;
     sys.mode = 0;
+    reset();
+}
+
+/* the Behaviour Engine: listens, proposes when the player pauses, yields, stays bounded and repeatable */
+static uint32_t behaviour_run(uint32_t character, uint32_t *notes_out)
+{
+    uint32_t ev0, k;
+    static const uint32_t keys[4] = {7, 11, 14, 19};   /* (C4 E4 G4 D5) */
+    reset();
+    character_load_test(character);
+    sys.mode = MODE_ECO;
+    beh_reset();
+    run_ms(5);
+    for (k = 0; k < 4u; k++) {
+        fm1_in.notes |= 1u << keys[k];
+        run_ms(180);
+        fm1_in.notes &= ~(1u << keys[k]);
+        run_ms(60);
+    }
+    ev0 = sys.ev_count;
+    beh.trace = 0;
+    memset(notes_out, 0, 128 * sizeof *notes_out);
+    for (k = 0; k < 400u; k++) {                 /* 4 s: the proposals */
+        uint32_t i;
+        run_ms(10);
+        for (i = 0; i < NVOICE; i++)
+            if (voice[i].stage == ST_ATK)
+                notes_out[voice[i].note]++;
+    }
+    notes_out[0] = beh.trace;
+    return sys.ev_count - ev0;
+}
+static void behaviour_tests(void)
+{
+    static uint32_t a[128], b[128];
+    uint32_t n1, n2, p0;
+    n1 = behaviour_run(9, a);
+    p0 = beh.proposals - beh.step;                    /* (MYCELIUM: ANSWER, VARIATE, BRANCH) */
+    check("Behaviour (ECOSYSTEM): after the player's motif and a beat's silence, it proposes", n1 > 0u &&
+          beh.proposals > p0);
+    check("... at most three proposals a motif", beh.proposals - p0 <= 3u && beh.step == 3u);
+    run_ms(1500);
+    check("... and nothing of it left sounding", held() == 0u);
+    n2 = behaviour_run(9, b);
+    check("... the same species and motif: the same proposals (seeded)", n1 == n2 && a[0] == b[0] && a[0] != 0u);
+    {
+        uint32_t c0 = beh.cancels;
+        behaviour_run(9, a);                     /* again, and the player plays over the first proposal */
+        reset();
+        character_load_test(9);
+        sys.mode = MODE_ECO;
+        fm1_in.notes = 1u << 7; run_ms(150); fm1_in.notes = 0; run_ms(60);
+        fm1_in.notes = 1u << 11; run_ms(150); fm1_in.notes = 0;
+        run_ms(700);                             /* (a beat at 120 BPM: the proposal starts) */
+        fm1_in.notes = 1u << 2;                  /* the player plays */
+        run_ms(20);
+        check("... the player plays over it: it yields at once", beh.cancels > c0);
+        fm1_in.notes = 0;
+        run_ms(1000);
+        check("... and what it held ends", held() == 0u && !echo_held[60 >> 3]);
+    }
+    sys.mode = MODE_MATRIX;
+    p0 = beh.proposals;
+    {
+        uint32_t k;
+        for (k = 0; k < 3u; k++) { fm1_in.notes = 1u << (7 + k); run_ms(150); fm1_in.notes = 0; run_ms(50); }
+        run_ms(2000);
+    }
+    check("not in MATRIX: the instrument only does what is played", beh.proposals == p0);
+    sys.mode = MODE_ECO;
+    synth_pressure = 2;                          /* CPU pressure: it rests first */
+    p0 = beh.proposals;
+    {
+        uint32_t k;
+        for (k = 0; k < 3u; k++) { fm1_in.notes = 1u << (7 + k); run_ms(150); fm1_in.notes = 0; run_ms(50); }
+        run_ms(2000);
+    }
+    check("under CPU pressure (level 2) it rests", beh.proposals == p0);
+    synth_pressure = 0;
+    sys.mode = MODE_MATRIX;
+    reset();
+}
+
+/* MATTER: the wavefolder (blueprint phase 2): in range, off at no cost, off under CPU pressure 3 */
+static void primitive_tests(void)
+{
+    uint32_t i, b, z0 = 0, z1 = 0;
+    int32_t prev;
+    reset();
+    for (i = 0; i < 2u; i++) {                   /* zero crossings of a held note: folded, many more */
+        uint32_t *z = i ? &z1 : &z0;
+        character_load_test(i ? 8u : 0u);        /* (BASIS: no fold; TESLA: fold 70) */
+        sys.lvl[0] = 0; sys.lvl[1] = 0; sys.coupling = 0;
+        synth_kill();
+        synth_note_on(48, 127, ZONE_ALL);
+        prev = 0;
+        peak = 0;
+        for (b = 0; b < 400u; b++) {
+            synth_render(buf, CTL);
+            for (k_i = 0; k_i < CTL; k_i++) {
+                if ((prev < 0) != (buf[2 * k_i] < 0)) (*z)++;
+                prev = buf[2 * k_i];
+                if (abs(buf[2 * k_i]) > peak) peak = abs(buf[2 * k_i]);
+            }
+        }
+    }
+    check("MATTER: TESLA's fold adds partials (many more zero crossings than BASIS)", z1 > z0 * 2u && peak <= 32767);
+    synth_pressure = 3;
+    synth_settle();
+    check("... CPU pressure 3: the fold is off", blk.fold == 0);
+    synth_pressure = 0;
+    synth_kill();
+    sys.coupling = 100;
+    character_load_test(0);
     reset();
 }
 
@@ -803,6 +931,8 @@ int main(int argc, char **argv)
     morphic_tests();
     model_tests();
     lifecycle_fuzz();
+    behaviour_tests();
+    primitive_tests();
     synaptic_tests();
     c1_jobs = 0;
     c1_mode = 1;

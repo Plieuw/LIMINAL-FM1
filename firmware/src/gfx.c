@@ -187,21 +187,33 @@ static void cv_begin(uint32_t w, uint32_t h, uint16_t bg)
 
 /* the big canvas (full width, the plot): only its bands of CV_BAND rows that changed since it was last sent there go
  * out (after M-VAVE's fm1_open, app/screen.c: a still page sends next to nothing, the SPI and the bus free); a hash
- * per band, all again after anything painted over the panel (lcd_fresh) or a canvas of another place or size */
+ * per band, all again after anything painted over the panel (lcd_fresh). LIMINAL: two places remembered (its screen is
+ * two canvases, top and bottom, drawn in turn: with one, every frame sent everything again: the DIAG view measured a
+ * 137 ms frame) */
 #define CV_BAND 8u
 #define CV_NBAND ((124u + CV_BAND - 1u) / CV_BAND)
-static uint32_t cv_hash[CV_NBAND], cv_key;
+#define CV_SLOTS 2u
+static uint32_t cv_hash[CV_SLOTS][CV_NBAND], cv_key[CV_SLOTS] = {0xFFFFFFFFu, 0xFFFFFFFFu}, cv_lru;
 static void cv_blit(uint32_t x, uint32_t y)
 {
-    uint32_t key = x | y << 8 | cv_w << 16 | cv_h << 24, nb, b, run = 0, all;
+    uint32_t key = x | y << 8 | cv_w << 16 | cv_h << 24, nb, b, run = 0, all, sl;
     GFX_HOOK_BLIT(x, y, 0u);
     if (cv_w != 240u || cv_h < 64u || cv_h > 124u) {
         lcd_blit(x, y, cv_w, cv_h, cv_px);
         return;
     }
-    all = lcd_fresh || key != cv_key;
+    if (lcd_fresh)                               /* (painted over: nothing sent before counts) */
+        for (sl = 0; sl < CV_SLOTS; sl++)
+            cv_key[sl] = 0xFFFFFFFFu;
     lcd_fresh = 0;
-    cv_key = key;
+    for (sl = 0; sl < CV_SLOTS && cv_key[sl] != key; sl++)
+        ;
+    all = sl == CV_SLOTS;
+    if (all) {                                   /* (a new place: it takes the slot used longest ago) */
+        sl = cv_lru;
+        cv_key[sl] = key;
+    }
+    cv_lru = sl ^ 1u;
     nb = (cv_h + CV_BAND - 1u) / CV_BAND;
     for (b = 0; b <= nb; b++) {                  /* (b == nb: the last run's end) */
         int changed = 0;
@@ -213,8 +225,8 @@ static void cv_blit(uint32_t x, uint32_t y)
                 h = (h ^ p[i]) * 16777619u;
                 h = h << 13 | h >> 19;
             }
-            changed = all || h != cv_hash[b];
-            cv_hash[b] = h;
+            changed = all || h != cv_hash[sl][b];
+            cv_hash[sl][b] = h;
         }
         if (changed && !run)
             run = b + 1u;                        /* (a run of changed bands starts: its band + 1) */

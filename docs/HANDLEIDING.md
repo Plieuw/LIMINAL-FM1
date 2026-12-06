@@ -55,9 +55,17 @@ klank en beweging drijven elkaar aan), MYCELIUM (verdeelde interactie: ECOSYSTEM
 via ORBIT, getoond als TERRAIN). Een wereld zet ook speelmodel, visuele wereld en een vaste seed: dezelfde wereld
 groeit elke keer op dezelfde manier. Daarna kun je alles weer zelf veranderen.
 
+**MATTER (wavefolder).** Sommige werelden vouwen de golfvorm terug (TESLA sterk, CHAOS, HERBARIUM licht): rijker,
+metaliger. Op hoge noten minder (tegen aliasing), en het gaat als eerste uit als de processor het zwaar heeft.
+
 **Modi.** MATRIX: een noot ligt vast bij de aanslag. MORPH: klinkende noten glijden mee met de knoppen. ECOSYSTEM:
 noten beïnvloeden elkaar (een nieuwe noot trekt de klank van de andere naar zich toe en duwt ze opzij) en de niveaus
-dwalen langzaam uit zichzelf.
+dwalen langzaam uit zichzelf. In ECOSYSTEM luistert ook de **Behaviour Engine**: speel een motief (tot 8 noten) en laat
+een tel stilte; dan stelt LIMINAL zachter iets voor: REPEAT (herhalen), ANSWER (gespiegeld antwoord in de toonsoort van
+het motief), VARIATE (ritmische variant), BRANCH (het motief een stap verder) of REST (ruimte). Hoogstens drie keer per
+motief; zodra jij speelt, stopt het meteen. Welke volgorde, hangt van de wereld af (HERBARIUM groeit, TESLA vonkt,
+MYCELIUM antwoordt). Onderaan het scherm staat wat hij doet. In MATRIX en MORPH doet het instrument alleen wat je
+speelt.
 
 ## Speelmodellen (HOME + PRESETS)
 
@@ -125,8 +133,9 @@ SYNAPTIC-verlies. KNOB 1 wist de pieken. Fotografeer het scherm na elke test uit
 
 ## Veiligheid en grenzen
 
-- **CPU-bewaking**: loopt de audio achter of de belasting boven 90 %, dan mogen er minder stemmen klinken (tot 4); na
-  10 s onder 50 % komt er weer een bij.
+- **CPU-bewaking**: loopt de audio achter of de belasting boven 90 %, dan gaat eerst wat het minst mist: visuele
+  details, dan rust de Behaviour Engine, dan gaat de wavefolder uit, en pas daarna mogen er minder stemmen klinken (tot
+  4). Na 10 s onder 50 % komt alles stap voor stap terug.
 - **Tweede core**: rekent elke tweede stem; valt hij uit, dan neemt de eerste het over (CORE 2 OFF op het scherm).
 - **Note-off gaat voor**: een volle wachtrij laat nooit een noot hangen; een weggevallen peer laat zijn noten los.
   Per MIDI-bron (USB, TRS, BLE) wordt bijgehouden welke noten hij vasthoudt: een herhaalde note-on houdt één keer

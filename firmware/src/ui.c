@@ -530,7 +530,7 @@ static void world_constellation(void)            /* every voice where it is: acr
         y = clamp(y, 4, 76);
         r = 1 + e * 5 / 256;
         cv_rect(x - r, y - r, 2 * r + 1, 2 * r + 1, vo->stage == ST_REL ? T_MID : T_ACCENT);
-        if (vo->dim[D_TIMBRE] > 8) {
+        if (vo->dim[D_TIMBRE] > 8 && !synth_pressure) {   /* (under CPU pressure: the detail goes first) */
             int32_t q = r + 2 + vo->dim[D_TIMBRE] / 32;
             cv_frame(x - q, y - q, 2 * q + 1, 2 * q + 1, T_THEME);
         }
@@ -566,7 +566,7 @@ static void world_organism(void)                 /* one living body: each voice 
         y = 40 + (int32_t)((int64_t)sine_at(th) * r >> 23) * 9 / 10;
         if (a) {
             cv_line(px, py, x, y, n ? T_THEME : T_MID);
-            if (n && (a & 3) == 0)
+            if (n && (a & 3) == 0 && !synth_pressure)
                 cv_line(cx, 40, x, y, T_TINT);   /* (its inside: faint spokes) */
         } else {
             x0 = x;
@@ -584,7 +584,8 @@ static void world_terrain(void)                  /* the notes as places: the key
 {
     int32_t x, lo = KEY_BASE_NOTE + 12 * sys.octave, hi = lo + (int32_t)NKEYS - 1;
     uint32_t k;
-    for (x = 0; x < 240; x += 2) {
+    int32_t st = synth_pressure ? 4 : 2;         /* (under CPU pressure: coarser) */
+    for (x = 0; x < 240; x += st) {
         int32_t h = 0, nx = lo * 16 + x * (hi - lo) * 16 / 239;   /* (the note at x, x 16) */
         for (k = 0; k < NVOICE; k++) {
             const voice_t *vo = &voice[k];
@@ -599,7 +600,7 @@ static void world_terrain(void)                  /* the notes as places: the key
         }
         h = clamp(h, 0, 70);
         if (h)
-            cv_rect(x, 76 - h, 2, h, T_SEL);
+            cv_rect(x, 76 - h, st, h, T_SEL);
         cv_pset(x, 76 - h, T_THEME);
         cv_pset(x + 1, 76 - h, T_THEME);
     }
@@ -639,7 +640,10 @@ static void draw_bottom(void)                    /* rows 116 .. 239 */
     cv_text(ink_in(&AF_S, b, 240), 84, &AF_S, b, T_TEXT);
     if (ui_event_ms && fm1_ms - ui_event_ms < 2000u)
         str_cpy(b, ui_event, sizeof b);
-    else {
+    else if (beh.acting != NBH) {                /* the Behaviour Engine proposes */
+        str_cpy(b, "LIMINAL: ", sizeof b);
+        ui_cat(b, sizeof b, BH_NAME[beh.acting]);
+    } else {
         ui_event_ms = 0;
 #if FELUCCA_CPU2
         str_cpy(b, fm1_c1_on ? "CORE 2 ON" : sys.cpu2 ? "CORE 2 WAIT" : "CORE 2 OFF", sizeof b);
@@ -651,7 +655,7 @@ static void draw_bottom(void)                    /* rows 116 .. 239 */
         ui_cat(b, sizeof b, "%   ");
         ui_cat(b, sizeof b, UI_VERSION);
     }
-    cv_text(ink_in(&AF_S, b, 240), 104, &AF_S, b, ui_event_ms ? T_THEME : T_DIM);
+    cv_text(ink_in(&AF_S, b, 240), 104, &AF_S, b, ui_event_ms || beh.acting != NBH ? T_THEME : T_DIM);
     cv_blit(0, 116);
 }
 

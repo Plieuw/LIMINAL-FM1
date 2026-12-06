@@ -131,6 +131,13 @@ static net_ev_t net_out_q[NETQ], net_in_q[NETQ];
 static volatile uint32_t no_w, no_r, ni_w, ni_r;
 static uint32_t net_out_drop, net_in_drop;
 static uint8_t net_held[NET_PEERS][16];          /* (audio side) the notes each peer holds here */
+static uint8_t echo_held[16];                    /* (audio side) the notes later events hold here (ECHO, CALL's
+                                                  * answers, MYCELIUM's branches, the Behaviour Engine): their offs end
+                                                  * only those, never a note something else holds */
+static net_ev_t beh_q[NETQ];                     /* audio -> main: the local notes, for the Behaviour Engine */
+static volatile uint32_t bq_w, bq_r;
+static volatile uint32_t beh_cancel_n;           /* main -> audio: the player played: the proposal's rest goes */
+static uint32_t beh_cancel_seen;
 
 static int net_push(net_ev_t *q, volatile uint32_t *w, volatile uint32_t *r, const net_ev_t *e)
 {
@@ -157,6 +164,8 @@ static void net_tap(const lm_ev_t *e)            /* audio ISR: a local note, for
     n.delay_ms = 0;
     if (net_push(net_out_q, &no_w, &no_r, &n))
         net_out_drop++;
+    n.delay_ms = (uint16_t)fm1_ms;               /* (for the Behaviour Engine: when, in ms) */
+    (void)net_push(beh_q, &bq_w, &bq_r, &n);     /* (full: it misses a note; nothing hangs on it) */
 }
 
 /* later notes (ECHO, CALL & RESPONSE): a bounded list in audio samples */
@@ -167,16 +176,15 @@ static uint32_t net_clock;                       /* samples since power-on (keys
 static void net_play(const net_ev_t *e)          /* audio: a peer's note now */
 {
     uint32_t p = e->peer < NET_PEERS ? e->peer : 0xFFu;
+    uint8_t *held = p != 0xFFu ? net_held[p] : echo_held;
     if (e->type == EV_NOTE_ON) {
-        if (p != 0xFFu) {
-            if (net_held[p][e->note >> 3] >> (e->note & 7u) & 1u)
-                return;                          /* (it holds it already: a repeated on) */
-            net_held[p][e->note >> 3] |= (uint8_t)(1u << (e->note & 7u));
-        }
-    } else if (e->type == EV_NOTE_OFF && p != 0xFFu) {
-        if (!(net_held[p][e->note >> 3] >> (e->note & 7u) & 1u))
+        if (held[e->note >> 3] >> (e->note & 7u) & 1u)
+            return;                              /* (it holds it already: a repeated on) */
+        held[e->note >> 3] |= (uint8_t)(1u << (e->note & 7u));
+    } else if (e->type == EV_NOTE_OFF) {
+        if (!(held[e->note >> 3] >> (e->note & 7u) & 1u))
             return;                              /* (a note off for a note it does not hold) */
-        net_held[p][e->note >> 3] &= (uint8_t)~(1u << (e->note & 7u));
+        held[e->note >> 3] &= (uint8_t)~(1u << (e->note & 7u));
     }
     {
         lm_ev_t v;
@@ -227,8 +235,10 @@ static void net_block(uint32_t n)                /* audio ISR, once a block: the
             uint32_t slot;
             for (slot = 0; slot < LATER_N && later[slot].used; slot++)
                 ;
-            if (slot == LATER_N) {
+            if (slot == LATER_N) {               /* (no room: an on is dropped, an off plays now: nothing hangs) */
                 net_in_drop++;
+                if (e.type == EV_NOTE_OFF)
+                    net_play(&e);
                 continue;
             }
             later[slot].due = net_clock + (uint32_t)e.delay_ms * (FS / 1000u);
@@ -238,6 +248,15 @@ static void net_block(uint32_t n)                /* audio ISR, once a block: the
             continue;
         }
         net_play(&e);
+    }
+    if (beh_cancel_n != beh_cancel_seen) {       /* the player played: the Behaviour Engine's proposal steps back */
+        beh_cancel_seen = beh_cancel_n;
+        for (k = 0; k < LATER_N; k++)
+            if (later[k].used && later[k].e.peer == 0xFEu) {
+                later[k].used = 0;
+                if (later[k].e.type == EV_NOTE_OFF)
+                    net_play(&later[k].e);       /* (ends only what the proposal holds: echo_held) */
+            }
     }
     for (k = 0; k < LATER_N; k++)                /* (the ones due) */
         if (later[k].used && (int32_t)(net_clock - later[k].due) >= 0) {

@@ -93,7 +93,7 @@ static void model_reset(void)                    /* everything the models hold e
     }
     for (k = 0; k < LATER_N; k++)                /* (MYCELIUM's branches not yet grown: an on dropped, an off whose
                                                   * on already sounded played now, never left out) */
-        if (later[k].used && later[k].e.peer == 0xFFu) {
+        if (later[k].used && later[k].e.peer >= 0xFEu) {   /* (and the Behaviour Engine's) */
             later[k].used = 0;
             if (later[k].e.type == EV_NOTE_OFF)
                 net_play(&later[k].e);

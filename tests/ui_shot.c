@@ -29,9 +29,11 @@ static void lcd_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t c)
         for (i = x; i < x + w && i < 240u; i++)
             fb[j * 240u + i] = c;
 }
+static uint32_t rows_sent;
 static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint16_t *px)
 {
     uint32_t i, j;
+    rows_sent += h;
     if (x + w > 240u || y + h > 240u)
         off_screen++;
     for (j = 0; j < h; j++)
@@ -114,6 +116,7 @@ static void midi_out_event(uint32_t pkt) { (void)pkt; }
 #include "../firmware/src/models.c"
 #include "../firmware/src/synaptic.c"
 #include "../firmware/src/synnet.c"
+#include "../firmware/src/behave.c"
 #include "../firmware/src/ui.c"
 
 static void k_check(const char *w, int ok, int *bad) { printf("%-70s %s\n", w, ok ? "ok" : "FAIL"); *bad += !ok; }
@@ -277,6 +280,33 @@ int main(int argc, char **argv)
             settings_boot();
             k_check("settings: a later, longer record: its known fields read", settings_from == 3u && sys.character == 5u, &bad);
         }
+    }
+    {   /* a still screen sends next to nothing (two canvases, both remembered: gfx.c) */
+        uint32_t f;
+        synth_kill();
+        sys.page = 0;
+        ui_force = 1;
+        ui_draw();
+        run_ms(100);
+        ui_draw();
+        rows_sent = 0;
+        for (f = 0; f < 10u; f++) {
+            run_ms(40);
+            ui_draw();
+        }
+        k_check("a still screen: 10 frames send almost nothing (two canvases remembered)", rows_sent < 100u, &bad);
+        sys.page = PAGE_DIAG;                    /* (the DIAG view redraws its top 10 x a second) */
+        ui_force = 1;
+        ui_draw();
+        run_ms(150);
+        ui_draw();
+        rows_sent = 0;
+        for (f = 0; f < 10u; f++) {
+            run_ms(40);
+            ui_draw();
+        }
+        k_check("... the same in the DIAG view (its top redrawn, unchanged)", rows_sent < 100u, &bad);
+        sys.page = 0;
     }
     printf("nothing off the screen %s\n", off_screen ? "FAIL" : "ok");
     bad += off_screen != 0;

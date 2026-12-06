@@ -14,6 +14,15 @@
 5. Meten, daarna pas één DSP-primitive: wacht op de DIAG-metingen.
 Daarbij Memory MVP (fase 5): het opgeslagen record met versie en CRC.
 
+## Stand v0.4.0 (6 dec.)
+
+- Eerste meting (DIAG, v0.3.0-ble, flash 85 60 14): audio 18 % van het budget, geen underruns; het scherm was de
+  uitschieter (137 ms): opgelost in gfx.c (twee canvassen onthouden). Zie FM1_HARDWARE_PROFILE.md.
+- Fase 2 (primitive MVP): MATTER-wavefolder per species. Fase 3 (Behaviour MVP): REPEAT, ANSWER, VARIATE, BRANCH,
+  REST in ECOSYSTEM. Resource-niveaus (blauwdruk §9) in de CPU-bewaking.
+- Volgende: de testmatrix rij 1-9 meten; fase 4 (Canvas MVP: visuele reactie op events, gemeten redraw); fase 6
+  (BLE DUET op twee apparaten).
+
 
 Stand 5 december 2026. Dit document legt de LIMINAL-basis (deze repo) naast het werkdocument v2.0
 (`LIMINAL_WORKDOCUMENT_v2.0.md`) en het BLE-MIDI-werk in HAWK CHUA (`docs/ble/`, gekopieerd van de branch

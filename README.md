@@ -40,8 +40,13 @@ and the **couplings** between dimensions (how pitch colours timbre, timbre moves
 | GLO | 1x the NETWORK view (BLE MIDI), 2x the SYNAPTIC view (below), 3x the DIAG view (the hardware audit's numbers: [docs/engineering/FM1_HARDWARE_PROFILE.md](docs/engineering/FM1_HARDWARE_PROFILE.md)); there KNOB 1..4 are their own |
 | PLAY green | lit while the second core works; PLAY red: a BLE MIDI peer connected |
 
-Both cores render: every other sounding voice is on core 1, bit for bit what one core makes. A CPU guard lets fewer
-voices sound (down to 4) when the audio runs late, and gives them back after 10 s of headroom. The Dutch manual:
+In ECOSYSTEM the **Behaviour Engine** listens: play a motif and pause for a beat, and LIMINAL proposes, softly,
+REPEAT, ANSWER (mirrored in the motif's pitch classes), VARIATE, BRANCH or REST, at most three times, in an order set by
+the world; any note you play stops it. **MATTER**: some worlds fold the waveform (TESLA strongly).
+
+Both cores render: every other sounding voice is on core 1, bit for bit what one core makes. A CPU guard first drops
+visual detail, then rests the Behaviour Engine, then turns the wavefolder off, and only then lets fewer voices sound
+(down to 4); after 10 s of headroom it steps back. The Dutch manual:
 [docs/HANDLEIDING.md](docs/HANDLEIDING.md). One `.fwsc` for both
 flash chips the FM-1 ships with.
 

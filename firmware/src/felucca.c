@@ -101,6 +101,7 @@
 #include "audio.c"
 #include "synaptic.c"            /* SYNAPTIC's router (pure C) */
 #include "synnet.c"              /* SYNAPTIC on the FM-1: the BLE link, the peers, the interactions */
+#include "behave.c"              /* the Musical Behaviour Engine (main loop): listens, proposes, yields */
 
 /* -------------------------------------------------- storage, update --- */
 #include "fm1_flash.h"

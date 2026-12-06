@@ -26,6 +26,7 @@ test; write the numbers into the table below.
 
 | # | Condition | HALF MAX | LATE | PEAK | MIN voices | UI MAX | STACK | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | **6 Dec 2026, v0.3.0-ble, flash 85 60 14**: after a little playing (last note B3), 138 BPM, the DIAG view | 520 us (18 %) | 0 | 17 % | 8 | 137 ms | 1,716 B | core 2 ON, wait max 18 us, core-2 stack 208 B; RAM 24 K + 69 K; saved NONE. The user: "deze werkt" |
 | 1 | idle, BASIS, KEYS, CONSTELLATION | | | | | | | |
 | 2 | 8 notes held, BASIS | | | | | | | |
 | 3 | 8 notes held, CHAOS, ECOSYSTEM | | | | | | | |
@@ -58,5 +59,14 @@ Firmware: ______ Unit / flash JEDEC: ______ Date: ______ Tester: ______
 
 ## Conclusions
 
-None yet: they follow the measurements. Until then: no new voice limit, animation rate, BLE peer limit or memory
-budget is fixed (blueprint §2).
+From row 0 (one unit, one flash variant, light playing; not yet the full matrix):
+
+- **Audio has wide headroom**: the longest half was 520 of 2,901 us (18 %), never late; the second core answers within
+  18 us. The first DSP primitive (phase 2) can be afforded; it is still switched off first under pressure.
+- **The screen was the outlier**: a 137 ms frame stalls the main loop (MIDI out, SYNAPTIC, the Behaviour Engine run
+  there). Cause found: the two canvases (top, bottom) drawn in turn made the band cache resend everything each frame
+  in the views that redraw their top (NETWORK, SYNAPTIC, DIAG). v0.4: two places remembered (gfx.c); a still screen
+  now sends next to nothing (ui_shot checks it). Re-measure UI MAX in each view.
+- **RAM and stacks are small**: static 24 K + pool 69 K of 72 K + 360 K; main stack 1.7 K of ~23.75 K; core-2 stack
+  208 B.
+- Still to measure: rows 1-9 (8 voices, worlds, TOTEM at 240 BPM, BLE DUET), the other flash variant (B3 60 14).
