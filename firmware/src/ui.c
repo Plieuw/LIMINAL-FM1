@@ -1012,8 +1012,8 @@ static void world_manuscript(void)
     }
     cv_text(184, 1, &AF_S, "ASTROLABE", T_MID);
 }
-/* A persistent 27-key register: the physical keyboard is the instrument's primary surface.
- * This is a note-index folio, not a virtual/touch keyboard. Only real key-down and TOTEM states light it. */
+/* The physical Morphic Keyboard is the instrument's primary surface: twelve pitch keys and fifteen parameter keys.
+ * This is a control folio, not a virtual/touch keyboard. Only real key-down, gesture and TOTEM states light it. */
 static void draw_key_register(void)
 {
     static const char *const ROOT[5] = {"MAT", "LIV", "PUL", "WER", "VER"};
