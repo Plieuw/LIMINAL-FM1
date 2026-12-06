@@ -304,15 +304,61 @@ static void morphic_tests(void)
     synth_kill();
     sys.coupling = 100;
 
-    sys.character = 1;                           /* MATRIX's split layout: the keys' DNA */
+    sys.character = 1;                           /* physical note keys are now one full-zone octave */
     keys_init();
-    check("split layout: F3 drives TIMBRE, not RHYTHM",
-          (key_dna[0] & ZONE_TIMBRE) && !(key_dna[0] & ZONE_RHYTHM));
-    check("split layout: G5 drives RHYTHM, not TIMBRE",
-          (key_dna[26] & ZONE_RHYTHM) && !(key_dna[26] & ZONE_TIMBRE));
-    fm1_in.notes = 1u << 26;
+    check("Morphic pitch keys: the twelve note positions drive the full instrument",
+          key_dna[0] == ZONE_ALL && key_dna[11] == ZONE_ALL);
+    check("Morphic control positions never enter the note DNA",
+          morphic_depth[4] == 0u && morphic_held == 0u);
+    sys.character = 0;
+    sys.model = PM_KEYS;
+    fm1_in.notes = 1u << 0;
     run_ms(5);
-    check("a G5 key: its note pulses (RHYTHM set), its TIMBRE neutral", voice[0].dim[D_RHYTHM] > 0 && voice[0].dim[D_TIMBRE] == 0);
+    check("local pitch surface: key 0 starts the octave's base note",
+          sounding() > 0u && voice[0].note == (uint8_t)(KEY_BASE_NOTE + 12 * sys.octave));
+    fm1_in.notes = 0;
+    run_ms(5);
+    synth_kill();
+
+    /* Momentary control gestures: per-triad priority and Yamaha-inspired assignable CC values. */
+    reset();
+    sys.midi_usb = 2u;
+    sys.midi_tx = 0u;
+    fm1_in.notes = 1u << 12;                       /* MATERIE ROOT */
+    run_ms(5);
+    check("Morphic ROOT sends CC16 value 32", out_n == 1u && (out_log[0] & 255u) == 0x0Bu &&
+          ((out_log[0] >> 8) & 255u) == 0xB0u && ((out_log[0] >> 16) & 127u) == 16u &&
+          ((out_log[0] >> 24) & 127u) == 32u);
+    fm1_in.notes |= 1u << 14;                      /* BLOOM supersedes ROOT */
+    run_ms(5);
+    check("BLOOM wins while ROOT remains held; CC16 becomes 127",
+          morphic_depth[0] == 3u && ((out_log[1] >> 24) & 127u) == 127u);
+    fm1_in.notes &= ~(1u << 14);                   /* reveal ROOT again */
+    run_ms(5);
+    check("releasing BLOOM restores held ROOT; CC16 returns to 32",
+          morphic_depth[0] == 1u && ((out_log[2] >> 24) & 127u) == 32u);
+    fm1_in.notes &= ~(1u << 12);
+    run_ms(5);
+    check("releasing the final depth sends CC16 value 0",
+          morphic_depth[0] == 0u && ((out_log[3] >> 24) & 127u) == 0u && out_n == 4u);
+    sys.midi_usb = 0u;
+
+    /* The gesture offsets sounding MATRIX voices without changing their saved base level. */
+    reset();
+    sys.character = 0;
+    sys.mode = MODE_MATRIX;
+    sys.coupling = 0;
+    sys.lvl[0] = 24;
+    fm1_in.notes = 1u << 0;
+    run_ms(5);
+    v = &voice[0];
+    fm1_in.notes |= 1u << 14;                      /* MATERIE BLOOM */
+    run_ms(120);
+    check("Morphic BLOOM changes a sounding MATRIX voice's TIMBRE", v->dim[D_TIMBRE] > 50);
+    fm1_in.notes &= ~(1u << 14);
+    run_ms(350);
+    check("releasing BLOOM glides the voice back to its knob base", v->dim[D_TIMBRE] == 24 &&
+          sys.lvl[0] == 24u);
     fm1_in.notes = 0;
     run_ms(5);
     synth_kill();
