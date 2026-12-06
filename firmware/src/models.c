@@ -52,6 +52,12 @@ static void model_control_update(uint32_t key, uint32_t down)
         }
     }
 }
+static void model_controls_init(void)
+{
+    uint32_t g;
+    morphic_held = 0;
+    for (g = 0; g < 5u; g++) { morphic_depth[g] = 0; synth_morphic_set((uint8_t)g, 0); }
+}
 static void model_controls_reset(void)
 {
     uint32_t g;
