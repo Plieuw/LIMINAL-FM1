@@ -1142,16 +1142,8 @@ static void world_manuscript(void)
         "BASIS / FOLIO", "HERBARIUM / f3r", "ASTROLABE / f71r",
         "BALNEA / f79r", "COSMOGRAPH / ROS", "APOTHECA / f93r", "GLYPH / f113r"
     };
-    uint32_t k, j, active = 0, energy = 0, pitch_sum = 0;
-    uint32_t acoustic = CHARACTERS[sys.character % NCHAR].acoustic;
-    uint16_t herb_ink, glyph_ink, flow_ink, cycle_ink, vessel_ink;
-    int32_t prev_x = 0, prev_y = 0;
+    uint32_t k, acoustic = CHARACTERS[sys.character % NCHAR].acoustic;
     if (acoustic >= N_ACOUSTIC) acoustic = AC_LEGACY;
-    herb_ink = acoustic == AC_HERBARIUM ? T_THEME : T_DIM;
-    glyph_ink = acoustic == AC_GLYPH ? T_THEME : T_DIM;
-    flow_ink = acoustic == AC_BALNEA ? T_THEME : T_DIM;
-    cycle_ink = (acoustic == AC_ASTROLABE || acoustic == AC_COSMOGRAPH) ? T_THEME : T_DIM;
-    vessel_ink = acoustic == AC_APOTHECA ? T_MID : T_DIM;
     cv_line(5, 5, 5, 76, T_DIM);
     cv_line(18, 8, 232, 8, T_DIM);
     cv_line(18, 75, 232, 75, T_DIM);
@@ -1159,121 +1151,65 @@ static void world_manuscript(void)
     cv_text(22, 1, &AF_S, folio_name[acoustic], T_THEME);
     cv_text_r(230, 1, &AF_S, "01", T_MID, T_BG);
 
-    /* GLYPH: seed-stable marginal script, invented for LIMINAL rather than transcribed. */
-    for (j = 0; j < 6u; j++) {
-        int32_t gx = 10 + (int32_t)((sys.seed >> (j * 2u)) & 3u);
-        int32_t gy = 17 + (int32_t)j * 9;
-        int32_t bend = 2 + (int32_t)((sys.seed >> (j * 4u + 1u)) & 3u);
-        cv_line(gx, gy + 3, gx + 1, gy - 5, T_MID);
-        cv_line(gx + 1, gy - 1, gx + bend + 2, gy - 4, glyph_ink);
-        cv_line(gx + 1, gy + 1, gx - 2, gy + 4, T_DIM);
-        cv_pset(gx + bend + 2, gy - 4, glyph_ink);
-        if ((j & 1u) == 0u) cv_frame(gx - 1, gy - 1, 3, 3, T_DIM);
+    switch (acoustic) {
+    case AC_COSMOGRAPH:
+        /* f85v–86r: a continuous map. Every path is verified by cosmo_passage(). */
+        draw_cosmograph();
+        break;
+    case AC_GLYPH:
+        /* f113r: only completed musical events are inscribed; silence is an empty page. */
+        draw_glyph_folio();
+        break;
+    case AC_ASTROLABE:
+        /* f71r: actual per-voice LFO phase, never a decorative clock. */
+        draw_astrolabe();
+        break;
+    case AC_BALNEA:
+        /* f79r: active envelopes flow through a bounded basin. */
+        draw_balnea();
+        break;
+    case AC_APOTHECA:
+        /* f93r: live envelope and transient energy are the ingredients. */
+        draw_apotheca();
+        break;
+    case AC_HERBARIUM:
+    case AC_LEGACY:
+    default:
+        /* f3r: each sounding voice grows as a specimen from its actual note and envelope. */
+        for (k = 0; k < NVOICE; k++) {
+            const voice_t *vo = &voice[k];
+            int32_t x, h, top, mid, spread, side, bud;
+            uint16_t stem, leaf;
+            if (vo->stage == ST_OFF) continue;
+            x = clamp(34 + note_x(vo->note) * 130 / 239, 34, 164);
+            h = 9 + (int32_t)(vo->env >> 16) * 35 / 256;
+            top = 69 - h;
+            mid = top + h / 2;
+            spread = 3 + vo->dim[D_TIMBRE] / 11;
+            side = (vo->note & 1u) ? 1 : -1;
+            bud = 2 + (int32_t)(vo->env >> 17) / 32;
+            stem = vo->stage == ST_REL ? T_MID : T_THEME;
+            leaf = vo->stage == ST_REL ? T_DIM : T_MID;
+            cv_line(x, 69, x, top, stem);
+            cv_line(x, 69, x + (int32_t)(vo->dim[D_SPACE] / 32) - 2, 73, T_DIM);
+            cv_line(x, mid, x + side * spread, mid - 5, leaf);
+            cv_line(x + side * spread, mid - 5, x + side * spread / 2, mid - 1, leaf);
+            cv_line(x, mid, x - side * spread, mid + 3, leaf);
+            cv_line(x - side * spread, mid + 3, x - side * spread / 2, mid + 1, leaf);
+            cv_line(x - 2, top + 5, x, top, T_THEME);
+            cv_line(x, top, x + 2, top + 5, T_THEME);
+            cv_line(x + 2, top + 5, x - 2, top + 5, T_THEME);
+            cv_frame(x - bud, top - bud - 1, 2 * bud + 1, 2 * bud + 1,
+                     vo->stage == ST_REL ? T_MID : T_ACCENT);
+            cv_pset(x, 69, T_DIM);
+        }
+        cv_text(38, 68, &AF_S, "ROOT / STEM / LEAF", T_THEME);
+        break;
     }
-
-    /* A single bounded snapshot feeds the two small diagrams. */
-    for (k = 0; k < NVOICE; k++)
-        if (voice[k].stage != ST_OFF) {
-            active++;
-            energy += voice[k].env >> 16;
-            pitch_sum += voice[k].note;
-        }
-
-    /* HERBARIUM: pitch locates each specimen, envelope grows it, timbre opens its leaves. */
-    for (k = 0; k < NVOICE; k++) {
-        const voice_t *vo = &voice[k];
-        int32_t x, h, top, mid, spread, side, bud;
-        uint16_t stem, leaf;
-        if (vo->stage == ST_OFF) continue;
-        x = clamp(34 + note_x(vo->note) * 130 / 239, 34, 164);
-        h = 9 + (int32_t)(vo->env >> 16) * 35 / 256;
-        top = 69 - h;
-        mid = top + h / 2;
-        spread = 3 + vo->dim[D_TIMBRE] / 11;
-        side = (vo->note & 1u) ? 1 : -1;
-        bud = 2 + (int32_t)(vo->env >> 17) / 32;
-        stem = vo->stage == ST_REL ? T_MID : herb_ink;
-        leaf = vo->stage == ST_REL ? T_DIM : (acoustic == AC_HERBARIUM ? T_MID : T_DIM);
-        cv_line(x, 69, x, top, stem);
-        cv_line(x, 69, x + (int32_t)(vo->dim[D_SPACE] / 32) - 2, 73, T_DIM);
-        cv_line(x, mid, x + side * spread, mid - 5, leaf);
-        cv_line(x + side * spread, mid - 5, x + side * spread / 2, mid - 1, leaf);
-        cv_line(x, mid, x - side * spread, mid + 3, leaf);
-        cv_line(x - side * spread, mid + 3, x - side * spread / 2, mid + 1, leaf);
-        cv_line(x + side * spread, mid - 5, x + side * spread / 2, mid - 1, T_DIM);
-        cv_line(x - side * spread, mid + 3, x - side * spread / 2, mid + 1, T_DIM);
-        cv_line(x - 2, top + 5, x, top, herb_ink);
-        cv_line(x, top, x + 2, top + 5, herb_ink);
-        cv_line(x + 2, top + 5, x - 2, top + 5, herb_ink);
-        cv_frame(x - bud, top - bud - 1, 2 * bud + 1, 2 * bud + 1,
-                 vo->stage == ST_REL ? T_MID : (acoustic == AC_HERBARIUM ? T_ACCENT : T_MID));
-        cv_pset(x, 69, T_DIM);
-    }
-
-    /* BALNEA: a shared channel with tributaries from sounding voices. */
-    cv_line(25, 73, 176, 73, flow_ink);
-    cv_line(25, 71, 25, 75, flow_ink);
-    cv_line(176, 71, 176, 75, flow_ink);
-    for (k = 0; k < NVOICE; k++)
-        if (voice[k].stage != ST_OFF) {
-            int32_t x = clamp(34 + note_x(voice[k].note) * 130 / 239, 34, 164);
-            cv_line(x, 70, x, 73, flow_ink);
-        }
-
-    if (!fx_layer) {                    /* FX owns this narrow margin while its live diagram is open */
-        /* ASTROLABE / COSMOGRAPH: nested circular relations and a mean-pitch pointer. */
-        {
-            int32_t ax = 207, ay = 27;
-            int32_t radius = 8 + (int32_t)(active > 7u ? 7u : active);
-            for (j = 0; j <= 12u; j++) {
-                uint32_t th = j * 0x15555555u;
-                int32_t x = ax + (int32_t)((int64_t)sine_at(th + 0x40000000u) * radius >> 23);
-                int32_t y = ay + (int32_t)((int64_t)sine_at(th) * radius >> 23);
-                if (j) {
-                    uint32_t pth = (j - 1u) * 0x15555555u;
-                    int32_t px = ax + (int32_t)((int64_t)sine_at(pth + 0x40000000u) * radius >> 23);
-                    int32_t py = ay + (int32_t)((int64_t)sine_at(pth) * radius >> 23);
-                    cv_line(px, py, x, y, cycle_ink);
-                }
-                if (j < 12u && j % 3u == 0u) cv_pset(x, y, cycle_ink);
-            }
-            for (j = 0; j <= 8u; j++) {
-                uint32_t th = j * 0x20000000u;
-                int32_t x = ax + (int32_t)((int64_t)sine_at(th + 0x40000000u) * (radius / 2) >> 23);
-                int32_t y = ay + (int32_t)((int64_t)sine_at(th) * (radius / 2) >> 23);
-                if (j) cv_line(prev_x, prev_y, x, y, cycle_ink);
-                prev_x = x; prev_y = y;
-            }
-            cv_rect(ax - 2, ay - 2, 5, 5, active ? (acoustic == AC_COSMOGRAPH ? T_ACCENT : T_MID) : T_DIM);
-            if (active) {
-                uint32_t th = (pitch_sum / active) * 0x0D000000u;
-                int32_t tx = ax + (int32_t)((int64_t)sine_at(th + 0x40000000u) * (radius - 2) >> 23);
-                int32_t ty = ay + (int32_t)((int64_t)sine_at(th) * (radius - 2) >> 23);
-                cv_line(ax, ay, tx, ty, cycle_ink);
-            }
-        }
-    
-        /* APOTHECA: vessel fill is the average live envelope, never an imaginary control. */
-        {
-            int32_t fill = active ? (int32_t)(energy / active) * 12 / 256 : 0;
-            int32_t water = 65 - clamp(fill, 0, 12);
-            cv_line(195, 47, 219, 47, T_MID);
-            cv_line(199, 47, 199, 51, T_MID);
-            cv_line(215, 47, 215, 51, T_MID);
-            cv_line(199, 51, 195, 56, T_MID);
-            cv_line(195, 56, 195, 68, T_MID);
-            cv_line(195, 68, 219, 68, T_MID);
-            cv_line(219, 68, 219, 56, T_MID);
-            cv_line(219, 56, 215, 51, T_MID);
-            cv_line(195, water, 219, water, active && acoustic == AC_APOTHECA ? T_THEME : T_DIM);
-            cv_line(196, water + 1, 196, 67, T_DIM);
-            cv_text(190, 70, &AF_S, "APOTHECA", vessel_ink);
-        }
-        cv_text(184, 1, &AF_S, "ASTROLABE", T_MID);
-    }
-
-
+    if (fx_layer)
+        cv_text(24, 68, &AF_S, "FX / THE FOLIO REMAINS OPEN", T_MID);
 }
+
 static void draw_fx_overlay(void)
 {
     /* Living Effects: the margin becomes an instrument diagram while FX is open.
