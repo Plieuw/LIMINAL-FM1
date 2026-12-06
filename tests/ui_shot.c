@@ -206,15 +206,15 @@ int main(int argc, char **argv)
     }
     run_ms(800);
     {   /* The Musical Memory Garden: the same saved phrase in each world grammar. */
-        static const uint8_t mn[4] = {48, 55, 60, 67};
-        static const uint16_t ml[4] = {120, 260, 480, 900}; /* short, medium, sustained, long */
+        static const uint8_t mn[6] = {48, 60, 55, 55, 67, 50}; /* up, down, repeat, leap, down */
+        static const uint16_t ml[6] = {120, 260, 480, 900, 360, 700};
         uint32_t i;
         char name[40];
         memset(&beh_mem, 0, sizeof beh_mem);
-        beh_mem.n = 4;
-        for (i = 0; i < 4u; i++) {
+        beh_mem.n = 6;
+        for (i = 0; i < 6u; i++) {
             beh_mem.note[i] = mn[i];
-            beh_mem.at[i] = (uint16_t)(i * 320u);
+            beh_mem.at[i] = (uint16_t)(i * 260u);
             beh_mem.len[i] = ml[i];
         }
         synth_kill();
