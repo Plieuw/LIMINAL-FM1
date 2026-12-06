@@ -983,7 +983,7 @@ static void draw_key_register(void)
     cv_text_r(238, 76, &AF_S, "F3 - G5", T_MID, T_BG);
     cv_line(25, 82, 176, 82, T_DIM);
     for (k = 0; k < NKEYS; k++) {
-        int32_t x = 26 + (int32_t)k * 5;
+        int32_t x = 26 + (int32_t)(k * 150u) / (NKEYS - 1u);
         uint16_t ink = (fm1_in.notes >> k) & 1u ? T_ACCENT :
                        totem_on[k] ? T_THEME : T_DIM;
         int32_t h = (k % 12u == 0u || k == NKEYS - 1u) ? 5 : 3;
