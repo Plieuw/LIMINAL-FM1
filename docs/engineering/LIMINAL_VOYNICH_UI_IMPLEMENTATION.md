@@ -35,4 +35,5 @@ A source-audited physical-control inventory is documented in `LIMINAL_PHYSICAL_C
 - A persistent 27-position key-register has been added to the lower edge of all four visual lenses.
 - It reflects only actual held-key state and persistent TOTEM objects; it does not invent velocity, pressure or aftertouch.
 - It is a note-index folio, not a virtual/touch keyboard. Existing key ordering and physical control mappings remain unchanged.
+- Held-key feedback is rendered once by the shared register in every lens; TERRAIN no longer draws a competing second key strip. The 27 marks use the full register span with octave boundaries.
 - The audit records the 14 physical buttons, seven rotary encoders, MASTER pot and LED matrix, and distinguishes implemented actions from physically present but currently unassigned buttons.
