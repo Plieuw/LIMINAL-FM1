@@ -1,0 +1,130 @@
+# LIMINAL-FM1 — UI & Agent Collaboration Contract
+
+**Status:** working design and implementation agreement  
+**Base branch:** `ui/living-manuscript-world`  
+**UI foundation commit:** `035f3c4145742f2349564eeda4837c6214a828e2`
+
+This document is the shared source of truth for AI agents and human contributors working on the LIMINAL-FM1 user interface. It describes the intended experience and the rules for safely extending it. It does not claim that the current UI branch is already a tested or flashable beta.
+
+## 1. Product principle
+
+**The Instrument Is an Unfinished World.**
+
+LIMINAL-FM1 should feel like a musical world that is continually revealed through playing. The player and instrument have equal initiative: the player shapes the instrument, while the instrument responds musically and visually.
+
+Core rule:
+
+> Everything visual should have musical meaning. Musical events may create visual events.
+
+The experience should be playful, immersive, curious, liminal, artistic and joyful—not a conventional synth interface with decorative animations.
+
+## 2. Four connected UI worlds
+
+Treat these as complementary views of one instrument, not four unrelated skins.
+
+### HERBARIUM / MANUSCRIPT
+A living musical folio. Voices appear as botanical specimens; pitch influences position, envelope influences growth and height, timbre influences branching or leaf spread, and release changes emphasis. Musical phrases may leave restrained marginal traces. Use original, deterministic glyphs inspired by the *feeling* of historical manuscripts and the Voynich manuscript; do not copy its pages or present invented glyphs as translations.
+
+### COSMOGRAPH
+A musical map of cycles and relationships. Rhythm, pitch, modulation and phase may be represented as orbits, paths, constellations and changing alignments. Motion must reflect actual musical state.
+
+### BALNEA
+A fluid view of resonance and interaction. Waveguides, resonators and modulation may be expressed as currents, pools, ripples and connected flows. Visual coupling must correspond to real signal or control relationships.
+
+### APOTHECA
+A sound laboratory of ingredients and transformations. Parameters, timbral components and effects may be represented as recipes or combinations. A visual recipe must correspond to real, available sound parameters—not imaginary controls.
+
+## 3. Cross-world interaction
+
+The worlds may influence one another when there is a real musical relationship. Examples:
+- A phrase or branching pattern in HERBARIUM can become a current or root-like path in BALNEA.
+- A COSMOGRAPH cycle can influence the timing or growth of a HERBARIUM element.
+- An APOTHECA timbral transformation can alter a resonance representation in BALNEA.
+
+Do not implement these as arbitrary visual effects. Each connection must map to an existing or deliberately implemented musical parameter, event, modulation route or state transition. Document that mapping.
+
+## 4. Interaction and navigation
+
+- Physical FM1 controls remain the primary and dependable way to operate the instrument.
+- Every essential sound and performance function must remain reachable; no feature may exist only as a hidden gesture or visual affordance.
+- Preserve established encoder, button, LED, MIDI and performance-control behavior unless a change is explicitly documented and agreed.
+- Make the current focus, selected parameter and available action legible on the small display.
+- Use LEDs as meaningful cues for musical events, focus, transitions or touch/interaction—not as constant decoration.
+- Prefer progressive disclosure and a small number of clear navigation layers over deep menus.
+- A user must be able to understand what a control changes before committing to a change.
+
+## 5. Hardware and rendering constraints
+
+Target the actual Mvave FM1 hardware and the dimensions and APIs of the existing firmware—not a desktop mock-up.
+
+- Respect the existing display/canvas dimensions and drawing API.
+- Keep memory use bounded; prefer fixed-size data and avoid unnecessary allocation.
+- Bound loops and drawing work. Avoid expensive per-pixel or unbounded animation.
+- Use deterministic, low-cost visual generation where possible.
+- Keep rendering subordinate to audio processing. Audio timing and stability always win.
+- Avoid blocking operations, heavy math in frequent render paths, and unnecessary state copying.
+- Degrade gracefully: if visual detail is too expensive, simplify the animation rather than affecting audio or input responsiveness.
+
+## 6. Engineering rules for UI contributors
+
+1. Inspect the current code, types, constants, drawing helpers and build configuration before editing.
+2. Do not assume struct fields, enum values, function signatures or display dimensions. Verify them in source.
+3. Keep UI state separate from audio-critical state where practical. Read musical state safely; do not mutate synthesis state from rendering code.
+4. Use existing project conventions and APIs. Avoid introducing a new graphics framework or large dependency for a small display.
+5. Keep changes focused and reviewable. Explain any changed control mapping.
+6. Do not remove existing functionality to make a visual concept easier to implement.
+7. Add comments for non-obvious mappings and performance constraints.
+8. Test edge cases: no active voices, maximum polyphony, note-on/note-off transitions, rapid parameter changes, MIDI input and world switching.
+9. Never claim a build, hardware test or flash succeeded unless the relevant result was actually observed.
+10. Preserve recovery and rollback paths. Do not replace known-good firmware artifacts without an explicit decision.
+
+## 7. Required validation before calling something a beta
+
+A UI change is not a beta merely because the source file was committed.
+
+Before declaring a beta:
+- Build using the repository's documented toolchain and configuration.
+- Resolve compiler warnings/errors introduced by the change.
+- Verify the correct FM1 target/chipset configuration(s).
+- Confirm the expected firmware artifact is produced and record its filename and checksum.
+- Run available automated tests and report what they cover.
+- Test on hardware when possible, especially display bounds, controls, LEDs, MIDI and audio stability.
+- Clearly separate **compiled**, **emulator/simulated**, and **hardware-tested** status.
+- Publish installation and recovery instructions alongside the artifact.
+
+If hardware testing is not possible, say so plainly and do not describe the beta as hardware-verified.
+
+## 8. Collaboration rules for multiple AI agents
+
+- Treat this document and the current UI foundation branch as the shared design contract.
+- Start new work on a separate, clearly named branch based on the latest agreed UI branch.
+- Do not force-push, rewrite shared history, or overwrite another agent's branch.
+- Avoid simultaneous edits to the same file. If unavoidable, coordinate and integrate sequentially.
+- Before changing a shared file, fetch its latest version and use its current blob SHA.
+- Keep design decisions, control mappings, musical mappings and known limitations in version-controlled documentation.
+- Submit focused commits or pull requests with a summary, files changed, tests run and remaining risks.
+- Do not silently change the four-world concept or the core interaction philosophy. Propose substantial changes in documentation first.
+
+Suggested branch names:
+- `ui/cosmograph`
+- `ui/balnea`
+- `ui/apotheca`
+- `ui/world-interactions`
+- `integration/beta-validation`
+
+## 9. Definition of done for a UI feature
+
+A feature is ready for integration when:
+- Its musical purpose is explained.
+- Its visual behavior reflects real instrument state.
+- Its physical-control path is clear and discoverable.
+- It fits the FM1 display and performance budget.
+- It does not compromise audio, MIDI or existing functions.
+- Its code compiles in the target configuration.
+- Its tests and unverified assumptions are documented.
+
+## 10. Design north star
+
+Keep the instrument expressive, surprising and welcoming. Let the interface feel like exploring a world rather than configuring a machine. Use restraint: one meaningful visual event is better than many unrelated animations.
+
+**The world should unfold through music, not compete with it.**
