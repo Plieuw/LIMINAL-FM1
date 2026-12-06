@@ -845,11 +845,7 @@ static void world_terrain(void)                  /* the notes as places: the key
         cv_pset(x, 76 - h, T_THEME);
         cv_pset(x + 1, 76 - h, T_THEME);
     }
-    for (k = 0; k < NKEYS; k++)                  /* the keys held, below */
-        if (fm1_in.notes >> k & 1u) {
-            int32_t kx = (int32_t)k * 239 / (int32_t)(NKEYS - 1u);
-            cv_rect(kx - 1, 77, 3, 3, T_ACCENT);
-        }
+    /* Held-key state is rendered once by draw_key_register() across every visual lens. */
 }
 
 
