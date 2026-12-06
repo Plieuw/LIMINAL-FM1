@@ -31,7 +31,7 @@ and the **couplings** between dimensions (how pitch colours timbre, timbre moves
 | KNOB 1..4 | the levels of TIMBRE, MOTION, RHYTHM, SPACE |
 | ALGORITHM | the tempo (RHYTHM); with HOME held: the couplings' strength |
 | HOME + PRESETS | the play model: **KEYS**, **ORBIT** (neighbouring keys a fifth apart), **MYCELIUM** (each note grows branches of thirds and fifths), **FLUX** (one voice that glides), **TOTEM** (keys start objects that stay: drones, rhythm cells, chords) |
-| HOME + SELECT | the visual world: **CONSTELLATION**, **ORGANISM** (one living body, a lobe per voice), **TERRAIN** (the notes as places, each voice a hill) |
+| HOME + SELECT | the visual world: **CONSTELLATION**, **ORGANISM** (one living body, a lobe per voice), **TERRAIN** (the notes as places, each voice a hill), **MANUSCRIPT** (a Voynich-inspired illuminated folio: botanical specimens, astrolabe and invented musical glyphs; see [the UI creative direction](docs/engineering/LIMINAL_UI_CREATIVE_DIRECTION.md)) |
 | Keys, OCT- / OCT+ | 27 keys at the octave set; out on USB MIDI channel 1 |
 | MIDI in | USB and TRS: note on / off (any channel), CC 120 / 123 all off; MIDI notes drive all dimensions |
 | SAVE | keeps octave, character, mode, levels, tempo, coupling, play model, world, seed, node ID: one record with a version and a CRC (LIM3; v0.1 / v0.2 settings are taken over) |
