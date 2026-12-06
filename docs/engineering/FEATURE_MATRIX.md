@@ -26,5 +26,6 @@ Labels: **PROPOSED** (an idea), **IMPLEMENTED** (code present), **HOST-TESTED** 
 | CPU guard levels (visual detail, behaviour, fold, then voices) | HOST-TESTED | liminal_test, ui_shot | — |
 | Playable Canvas MVP: every note start leaves a fading mark in the world's grammar, coloured by its source (player / peer / the instrument); off under CPU pressure | HOST-TESTED | ui_shot: 13-15_canvas_* (three sources, three worlds); lossy 32-entry audio->main ring, at most 12 marks | redraw cost: UI MAX in DIAG |
 | Musical Memory: the last motif kept and saved (LIM3 v0.5, v0.4 records still read); one note + a beat's silence in ECOSYSTEM calls it up, transposed | HOST-TESTED | liminal_test memory_tests; ui_shot: saved, v0.4 record | — |
-| Musical Memory beyond one motif (lineage, garden) | PROPOSED | | — |
+| Crossbreeding (phase 7): HYBRID under PRESETS, bred from the last two species played (genes: coupling rows whole, envelope/levels halfway, the rest from one parent); parents saved (LIM3 v0.7) | HOST-TESTED | liminal_test breed_tests (deterministic, genes, all 90 pairs in range, two cores bit for bit); ui_shot (parents, PRESETS, SAVE) | no new DSP: costs what its parents cost |
+| Musical Memory beyond one motif (lineage garden, crossbreeding with a peer) | PROPOSED | | — |
 | Multiple BLE links, GATT control plane | PROPOSED | | — |

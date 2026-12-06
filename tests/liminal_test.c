@@ -556,6 +556,49 @@ static void behaviour_tests(void)
 }
 
 /* MATTER: the wavefolder (blueprint phase 2): in range, off at no cost, off under CPU pressure 3 */
+/* crossbreeding: the same parents give the same hybrid; every gene from a parent or between them; every pair plays */
+static void breed_tests(void)
+{
+    character_t h1, h2;
+    uint32_t a, b, j, i, genes_ok = 1, differ = 0, inrange = 1;
+    species_breed(7, 8);
+    h1 = CHARACTERS[CH_HYBRID];
+    species_breed(2, 9);
+    species_breed(7, 8);
+    h2 = CHARACTERS[CH_HYBRID];
+    check("Crossbreeding: the same parents, the same hybrid", memcmp(&h1, &h2, sizeof h1) == 0);
+    for (a = 0; a < CH_HYBRID; a++)
+        for (b = 0; b < CH_HYBRID; b++) {
+            const character_t *pa = &CHARACTERS[a], *pb = &CHARACTERS[b], *h = &CHARACTERS[CH_HYBRID];
+            if (a == b)
+                continue;
+            species_breed(a, b);
+            genes_ok &= (h->mode == pa->mode || h->mode == pb->mode) &&
+                        (h->ratio_q4 == pa->ratio_q4 || h->ratio_q4 == pb->ratio_q4) &&
+                        (h->fold == pa->fold || h->fold == pb->fold) && h->behave < 4u &&
+                        h->atk >= (pa->atk < pb->atk ? pa->atk : pb->atk) &&
+                        h->atk <= (pa->atk > pb->atk ? pa->atk : pb->atk) + 1u;
+            for (i = 0; i < ND; i++)
+                genes_ok &= memcmp(h->cpl[i], pa->cpl[i], ND) == 0 || memcmp(h->cpl[i], pb->cpl[i], ND) == 0;
+            differ += memcmp(h->cpl, pa->cpl, sizeof h->cpl) != 0 && memcmp(h->cpl, pb->cpl, sizeof h->cpl) != 0;
+            peak = 0;
+            reset();
+            character_load_test(CH_HYBRID);
+            for (j = 0; j < 4u; j++)
+                midi_in(1, 0x90, 48 + 7 * j, 127);
+            run_ms(300);
+            midi_in(1, 0xB0, 123, 0);
+            run_ms(400);
+            inrange &= peak <= 32767;
+            for (j = 0; j < NVOICE; j++)
+                inrange &= voice[j].stage == ST_OFF || voice[j].stage == ST_REL;   /* (released) */
+        }
+    check("Crossbreeding: every gene from one parent or between them", genes_ok);
+    check("... and some hybrids mix both parents' couplings", differ > 0u);
+    check("... every pair (90) plays in range and lets go", inrange);
+    reset();
+}
+
 static void primitive_tests(void)
 {
     uint32_t i, b, z0 = 0, z1 = 0;
@@ -951,6 +994,7 @@ int main(int argc, char **argv)
     midi_in(1, 0xB0, 123, 0);
     run_ms(1000);
 
+    species_breed(5, 8);                         /* (HYBRID as CHAOS x TESLA: the loudest, most restless genes) */
     {
         uint32_t ch, md, same = 1, same_thr = 1, same_gone = 1, inrange = 1;
         for (ch = 0; ch < NCHAR; ch++)
@@ -978,6 +1022,7 @@ int main(int argc, char **argv)
     lifecycle_fuzz();
     behaviour_tests();
     memory_tests();
+    breed_tests();
     primitive_tests();
     synaptic_tests();
     c1_jobs = 0;

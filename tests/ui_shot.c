@@ -117,6 +117,7 @@ static void midi_out_event(uint32_t pkt) { (void)pkt; }
 #include "../firmware/src/synaptic.c"
 #include "../firmware/src/synnet.c"
 #include "../firmware/src/behave.c"
+#include "../firmware/src/breed.c"
 #include "../firmware/src/ui.c"
 
 static void k_check(const char *w, int ok, int *bad) { printf("%-70s %s\n", w, ok ? "ok" : "FAIL"); *bad += !ok; }
@@ -325,6 +326,39 @@ int main(int argc, char **argv)
                     sys.character == 6u && beh_mem.n == 0u, &bad);
             memset(&beh_mem, 0, sizeof beh_mem);
         }
+    }
+    {   /* crossbreeding: the last two species played are HYBRID's parents; passing one by is not playing it */
+        static const uint8_t played[2] = {2, 4};             /* ORGANISM, DREAM */
+        character_t want;
+        uint32_t i;
+        lm_ev_t e = {EV_NOTE_ON, SRC_KEY, 60, 100, 7, ZONE_ALL};
+        for (i = 0; i < 2u; i++) {
+            character_load(played[i]);
+            ui_input();
+            ev_dispatch(&e);
+            ui_input();
+            e.type = EV_NOTE_OFF; ev_dispatch(&e); e.type = EV_NOTE_ON;
+        }
+        character_load(CH_HYBRID - 1u);                     /* (MYCELIUM: turned past, nothing played) */
+        ui_input();
+        enc_steps[panel.enc[EN_PRESET]] = 1;
+        ui_input();
+        want = CHARACTERS[CH_HYBRID];
+        species_breed(2, 4);
+        k_check("crossbreeding: PRESETS to HYBRID breeds the last two played (ORGANISM x DREAM)",
+                sys.character == CH_HYBRID && strcmp(ui_event, "ORGANISM x DREAM") == 0 &&
+                memcmp(&want, &CHARACTERS[CH_HYBRID], sizeof want) == 0, &bad);
+        shot(dir, "16_hybrid", 1);
+        edges = btn_bit(B_SAVE);
+        ui_input();
+        hyb_pair[0] = 7; hyb_pair[1] = 8; hyb_bred = 0xFFFFu;
+        character_load(0);
+        settings_boot();
+        k_check("crossbreeding: SAVE keeps the parents; power-on breeds them again", settings_from == 3u &&
+                sys.character == CH_HYBRID && hyb_pair[0] == 2u && hyb_pair[1] == 4u &&
+                memcmp(&want, &CHARACTERS[CH_HYBRID], sizeof want) == 0, &bad);
+        character_load(0);
+        run_ms(800);                             /* (the canvas marks fade) */
     }
     {   /* a still screen sends next to nothing (two canvases, both remembered: gfx.c) */
         uint32_t f;

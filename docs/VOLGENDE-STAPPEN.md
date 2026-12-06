@@ -32,6 +32,12 @@ Daarbij Memory MVP (fase 5): het opgeslagen record met versie en CRC.
   in ECOSYSTEM roept het op. Oude LIM3-records (v0.3-v0.5) blijven leesbaar.
 - Volgende: hardwaremetingen (rij 1-9, de B3-flash), BLE DUET op twee FM-1's.
 
+## Stand v0.7.0 (6 dec.)
+
+- Fase 7 (deels), kruisen: HYBRID onder PRESETS, uit de laatste twee gespeelde soorten; geen nieuwe DSP. De logica
+  staat in `breed.c` en `synth.c` (species_breed), los van het scherm: de UI wordt door een andere agent gemaakt.
+- Volgende: kruisen met de soort van een peer (SYNAPTIC GRAFT), na de BLE-DUET-test op twee apparaten.
+
 
 Stand 5 december 2026. Dit document legt de LIMINAL-basis (deze repo) naast het werkdocument v2.0
 (`LIMINAL_WORKDOCUMENT_v2.0.md`) en het BLE-MIDI-werk in HAWK CHUA (`docs/ble/`, gekopieerd van de branch

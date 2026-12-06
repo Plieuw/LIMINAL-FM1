@@ -70,6 +70,7 @@ typedef struct {
     uint8_t motif_n, motif_note[8];      /* (v0.5: the Behaviour Engine's memory; older records end before it) */
     uint8_t pad2[3];
     uint16_t motif_at[8], motif_len[8];
+    uint8_t hyb[2], pad3[2];             /* (v0.7: HYBRID's parents) */
     uint32_t crc;                        /* CRC-32 of everything before it */
 } settings_t;
 #define SET3_MIN 32u                     /* the first LIM3 records (v0.3, v0.4): up to the seed and the CRC */
@@ -101,6 +102,8 @@ static void character_load(uint32_t ch)          /* its levels and mode (the kno
 {
     uint32_t j;
     ch %= NCHAR;
+    if (ch == CH_HYBRID)
+        hyb_ready();
     sys.character = (uint8_t)ch;
     sys.mode = CHARACTERS[ch].mode;
     for (j = 0; j < 4u; j++)
@@ -141,6 +144,11 @@ static void settings_boot(void)          /* power-on, before the audio */
             /* (a later, longer record: its first fields are these) */
             uint32_t j;
             settings_from = 3;
+            if (r.v3.size >= __builtin_offsetof(settings_t, pad3) + 4u && r.v3.hyb[0] < CH_HYBRID &&
+                r.v3.hyb[1] < CH_HYBRID && r.v3.hyb[0] != r.v3.hyb[1]) {   /* (v0.7 on: before the character) */
+                hyb_pair[0] = r.v3.hyb[0];
+                hyb_pair[1] = r.v3.hyb[1];
+            }
             sys.octave = (int8_t)clamp(r.v3.octave, OCT_MIN, OCT_MAX);
             character_load(r.v3.character % NCHAR);
             sys.mode = (uint8_t)(r.v3.mode % NMODES);
@@ -154,7 +162,7 @@ static void settings_boot(void)          /* power-on, before the audio */
             if (r.v3.seed)
                 sys.seed = r.v3.seed;
             beh_mem.n = 0;
-            if (r.v3.size >= sizeof(settings_t) && r.v3.motif_n >= 2u && r.v3.motif_n <= 8u) {   /* (v0.5 on) */
+            if (r.v3.size >= __builtin_offsetof(settings_t, hyb) + 4u && r.v3.motif_n >= 2u && r.v3.motif_n <= 8u) {   /* (v0.5 on) */
                 beh_mem.n = r.v3.motif_n;
                 for (j = 0; j < beh_mem.n; j++) {
                     beh_mem.note[j] = r.v3.motif_note[j] & 127u;
@@ -216,6 +224,8 @@ static int settings_save(void)           /* 0 = saved */
         s.motif_at[j] = beh_mem.at[j];
         s.motif_len[j] = beh_mem.len[j];
     }
+    s.hyb[0] = hyb_pair[0];
+    s.hyb[1] = hyb_pair[1];
     s.crc = crc32(&s, sizeof s - 4u);
     return st_save(OBJ_SETTINGS, &s, sizeof s);
 }
@@ -871,6 +881,7 @@ static void ui_input(void)
     int32_t d;
     int home = (fm1_in.buttons & btn_bit(B_HOME)) != 0u;
     rm_btn = 0;
+    hyb_listen();
     if (pressed & btn_bit(B_GLO)) {
         sys.page = sys.page == PAGE_MORPHIC ? PAGE_NETWORK : sys.page == PAGE_NETWORK ? PAGE_SYNAPTIC :
                    sys.page == PAGE_SYNAPTIC ? PAGE_DIAG : PAGE_MORPHIC;
@@ -947,7 +958,13 @@ static void ui_input(void)
     }
     if (sys.page == PAGE_MORPHIC && (d = panel_enc(EN_PRESET)) != 0) {
         character_load((uint32_t)((int32_t)sys.character + NCHAR * 8 + d) % NCHAR);
-        ui_say(CHARACTERS[sys.character].name);
+        if (sys.character == CH_HYBRID) {
+            char b[24];
+            hyb_name(b, sizeof b);
+            ui_say(b);
+        } else {
+            ui_say(CHARACTERS[sys.character].name);
+        }
     }
     if (sys.page != PAGE_NETWORK && (d = panel_enc(EN_SELECT)) != 0) {   /* (the mode: also from SYNAPTIC) */
         sys.mode = (uint8_t)((sys.mode + NMODES * 8 + d) % NMODES);

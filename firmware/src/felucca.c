@@ -121,5 +121,6 @@
 #endif
 
 /* -------------------------------------------------------- UI, main --- */
+#include "breed.c"               /* crossbreeding: HYBRID's parents, from what is played */
 #include "ui.c"
 #include "main.c"

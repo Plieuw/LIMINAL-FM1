@@ -71,6 +71,12 @@ motief; zodra jij speelt, stopt het meteen. Welke volgorde, hangt van de wereld 
 MYCELIUM antwoordt). Onderaan het scherm staat wat hij doet. In MATRIX en MORPH doet het instrument alleen wat je
 speelt.
 
+**Kruisen (HYBRID).** De laatste plek onder PRESETS is HYBRID: een nieuwe soort, gekruist uit de twee soorten waarop je
+het laatst speelde (alleen voorbijdraaien telt niet). Speel bijvoorbeeld op ORGANISM, dan op DREAM, en draai naar
+HYBRID: de statusregel toont "ORGANISM x DREAM". Elke dimensie neemt zijn koppelingen van één ouder mee, envelope en
+niveaus liggen ertussen, de rest (modus, operatorverhouding, beweging, speelmodel, wereld, wavefolder, gedrag) komt
+van de een of de ander. Dezelfde ouders geven altijd dezelfde hybride. SAVE bewaart de ouders.
+
 **Geheugen.** Het laatste motief van twee of meer noten wordt onthouden; SAVE bewaart het mee. Speel in ECOSYSTEM één
 noot en laat een tel stilte: het onthouden motief komt terug, verschoven zodat het op jouw noot begint, en de
 voorstellen werken daarmee verder. Zonder onthouden motief gebeurt er na één noot niets; het begint nooit vanzelf.

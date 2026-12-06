@@ -56,7 +56,7 @@ typedef struct {
 #define SPECIES_VERSION 1u                       /* (the table's version: a saved state names it) */
 
 /*                  P   T   M   R   S */
-static const character_t CHARACTERS[] = {
+static character_t CHARACTERS[] = {             /* (in RAM: the last one, HYBRID, is bred: species_breed) */
     {"BASIS", MODE_MATRIX, LAYOUT_ALL, 0, 16, 0, 20, {0, 0, 0, 64},
      {{0}}},
     {"MATRIX", MODE_MATRIX, LAYOUT_SPLIT, 0, 32, 0, 30, {60, 50, 60, 64},
@@ -84,8 +84,45 @@ static const character_t CHARACTERS[] = {
      * (play model ORBIT), place colours tone, tone sets the pulse; seen as TERRAIN */
     {"MYCELIUM", MODE_ECO, LAYOUT_ALL, 0, 24, 10, 70, {40, 20, 30, 64},
      {{0, 0, 0, 0, 40}, {0, 0, 0, 20, 0}, {0}, {0, -12, 0, 0, 0}, {0, 16, 0, 0, 0}}, 1 + 1, 2 + 1, 0x004D5943u, 0, 3},
+    /* HYBRID (blueprint phase 7, crossbreeding): two parents' genes, chosen by their seeds; filled by species_breed
+     * before it is ever selected, and only while it is not sounding (the audio reads it then) */
+    {"HYBRID", MODE_MORPH, LAYOUT_ALL, 0, 32, 20, 60, {40, 30, 0, 64}, {{0}}},
 };
 #define NCHAR (sizeof CHARACTERS / sizeof CHARACTERS[0])
+#define CH_HYBRID (NCHAR - 1u)
+
+/* crossbreeding: a new species from two (blueprint §3.3, §13 phase 7). No new DSP: genes of the parents only, so it
+ * costs what they cost. Deterministic: the same parents in the same order give the same hybrid. Each dimension's
+ * row of couplings comes whole from one parent (its way of acting on the others); envelope and levels meet halfway;
+ * the rest (mode, operator ratio, motion, play model, world, fold, behaviour) from one or the other */
+static void species_breed(uint32_t a, uint32_t b)
+{
+    const character_t *pa = &CHARACTERS[a % CH_HYBRID], *pb = &CHARACTERS[b % CH_HYBRID];
+    character_t *h = &CHARACTERS[CH_HYBRID];
+    uint32_t r = (pa->seed ? pa->seed : 0x9E3779B9u * (a % CH_HYBRID + 1u)) * 0x85EBCA6Bu ^
+                 (pb->seed ? pb->seed : 0x9E3779B9u * (b % CH_HYBRID + 1u)) * 0xC2B2AE35u ^ (a << 8 | b);
+    uint32_t i, j;
+#define GENE(f) (r ^= r << 13, r ^= r >> 17, r ^= r << 5, (r >> 7 & 1u) ? pb->f : pa->f)
+    h->mode = GENE(mode);
+    h->layout = pa->layout == LAYOUT_SPLIT && pb->layout == LAYOUT_SPLIT ? LAYOUT_SPLIT : LAYOUT_ALL;
+    h->motion_chaos = GENE(motion_chaos);
+    h->ratio_q4 = GENE(ratio_q4);
+    h->atk = (uint8_t)((pa->atk + pb->atk + 1u) / 2u);
+    h->rel = (uint8_t)((pa->rel + pb->rel + 1u) / 2u);
+    for (j = 0; j < 4u; j++)
+        h->lvl[j] = (uint8_t)((pa->lvl[j] + pb->lvl[j] + 1u) / 2u);
+    for (i = 0; i < ND; i++) {
+        const int8_t *row = GENE(cpl[i]);
+        for (j = 0; j < ND; j++)
+            h->cpl[i][j] = row[j];
+    }
+    h->model_p1 = GENE(model_p1);
+    h->world_p1 = GENE(world_p1);
+    h->fold = GENE(fold);
+    h->behave = GENE(behave);
+#undef GENE
+    h->seed = r ? r : 1u;
+}
 
 /* phase increments per MIDI note at the I2S clock (~44,117.6 Hz): 2^32 x f / fs */
 static const uint32_t NOTE_INC[128] = {
