@@ -1,5 +1,7 @@
 # LIMINAL — ORBIT/ECHO × Voynich UI integration record
 
+> Shared folio source of truth: [LIMINAL — Voynich Folio Atlas](../architecture/LIMINAL_VOYNICH_FOLIO_ATLAS.md).
+
 **Date:** 2026-12-06  
 **Integration base:** `main` at `0bd64114a9b82850b56318dfe9ea3c1d6640d2d2`  
 **UI design branch:** `ui/voynich-codex` (15 commits behind main, one unique source-audit commit)  
