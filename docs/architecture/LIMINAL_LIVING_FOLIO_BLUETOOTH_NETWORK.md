@@ -210,3 +210,65 @@ No Bluetooth audio input is implied by any of these layers.
 - Band transitions use hysteresis and cannot chatter.
 - A selected source can be excluded immediately; no persistent passive tracking.
 - Connected-link RSSI remains disabled until the exact TXW82x SDK call path is verified on both FM-1 chipsets / builds.
+
+## User-approved direction — ORBITAL NETWORK (time + place)
+
+The network is an expressive influence layer, not a second keyboard.
+
+### Hard musical boundary
+
+External Bluetooth peers may influence:
+- **TONE:** explicitly mapped timbral controls only (for example spectral balance, resonator character, modulation depth, or FX send). The mapping must be opt-in, bounded, smoothed, and visible.
+- **TIME:** external MIDI Clock and Start/Continue/Stop only when an explicit clock source is selected. Derive musical divisions and phase relationships from the selected clock.
+- **PLACE:** relative proximity and a user-assigned musical orbit position may influence stereo placement, width, diffusion, reflection balance, and spatial FX.
+
+External Bluetooth peers must **never** generate, suppress, replace, transpose, retrigger, or hold a note; generate or suppress a gate; change pitch, note identity, duration, velocity or voice allocation; or take over the local keyboard/sequencer note stream.
+
+This rule applies even when the connected device is a BLE-MIDI keyboard. Its permitted CC/clock data is separated from note data at the BLE ingress boundary. The local FM-1 note/gate path remains authoritative. Do not silently pass incoming BLE note messages into the common note queue under this mode.
+
+### TIME — clock constellation
+
+Each selected peer can have a role: **MASTER** (the one explicitly selected external clock authority), **DIVIDER** (derives a selected division/multiplication), **PHASE** (contributes a bounded phase offset or slow phase drift, never a new note trigger), or **OBSERVER** (displays clock presence/quality without musical influence).
+
+Suggested divisions are musical ratios: 1/2, 1/3, 1/4, 2/3, 3/2, 2/1 and dotted/triplet variants. A divider changes modulation-cycle timing, sequencer clock subdivisions or FX motion timing only where those destinations explicitly opt in. It does not create note/gate events. Clock loss enters brief HOLDOVER, then returns smoothly to internal time; it never freezes the local instrument.
+
+### PLACE — orbital field
+
+Each explicitly selected advertising peer gets a session-local orbit identity: orbit lane/angle is deterministic visual placement, not physical bearing; radius is filtered relative RSSI, not metres; clarity reflects confidence and freshness; optional slow orbit motion follows clock phase, not radio packet timing; remembered traces expire after a bounded interval.
+
+The first version uses the existing Central scan path and its ble_ll_scan_take() → ble_scan_add() flow. It must not start another scanner. Keep a fixed small set (4–8) of selected peers, median/trimmed filtering, a time-aware low-pass filter, hysteresis and stale timeout. Unselected advertisements are not retained as influence sources. Do not persist addresses or infer direction.
+
+### Multi-connectivity: honest capability model
+
+The current ble_app.c refuses a second ble_app_connect() while ble_connected() is true and stores one ba_peer. Therefore current firmware supports **many discovered advertisements but only one active BLE-MIDI connection** in HOST mode. Do not label this multi-connection.
+
+Implement in layers:
+1. **Multi-presence:** several selected advertisers tracked simultaneously during the existing scan. This can drive PLACE without opening multiple GATT connections.
+2. **Single connected BLE-MIDI peer + multi-presence:** one connected MIDI peer supplies allowed TONE/TIME data while other selected advertisers supply PLACE only.
+3. **True concurrent connections:** only after the WL82 controller/host stack is proven to support multiple connection handles, notification routing, MTU/buffer budgets, reconnect ownership and disconnect cleanup. Add a connection table keyed by controller handle/session; never fake concurrency by repeatedly switching peers.
+4. **Cross-transport network:** USB/TRS remain independent; SYNAPTIC routing is source-aware and loop-protected. Each transport may contribute only explicitly enabled influence classes.
+
+### Ingress and scheduling contract
+
+- Parse BLE-MIDI realtime bytes separately from channel voice messages.
+- Drop BLE Note On/Off, poly-aftertouch, channel pressure, pitch-bend and program-change from the influence path. They must not reach note/gate or pitch controls.
+- Accept only an explicit CC whitelist for TONE/PLACE mappings. Unknown CCs are ignored. No generic all-CCs-control-the-synth mode.
+- Clock is accepted only from the selected MASTER peer. Ignore competing clocks and show them as observers until selected.
+- Convert incoming clock to a bounded clock estimator in the main loop; use a fixed-point period/phase estimate, outlier rejection, timeout and lock confidence. ISR callbacks only enqueue fixed-size packets.
+- A clock divider produces control ticks/modulation phase updates, not MIDI note or gate events.
+- Apply TONE/PLACE destinations through bounded smoothing and clamps. A disconnected or stale peer releases its influence to neutral over a short ramp.
+- RSSI, scan parsing, GATT notifications and UI rendering must never block audio rendering.
+
+### Implementation checkpoints and tests
+
+**Checkpoint 1 — ingress safety:** prove BLE Note On/Off, pitch-bend and program-change cannot reach the local note/gate queue; allowed CC mappings cannot affect pitch, note identity, gate, velocity or voice allocation; BLE Clock is ignored unless its peer/session is selected MASTER; USB/TRS/local-key note behavior remains unchanged.
+
+**Checkpoint 2 — clock and divisions:** test clock estimation with jitter, missing pulses, outliers, tempo changes and wraparound; test divisions and phase continuity; test clock loss/reacquisition while internal time continues; assert divider output never creates note/gate events.
+
+**Checkpoint 3 — multi-presence and place:** track at least four selected advertisers with independent filtered RSSI, confidence and last-seen age; test noisy RSSI, address rotation, stale expiry, selection changes and disconnect; label orbit as musical layout, not physical bearing or measured distance.
+
+**Checkpoint 4 — real concurrent GATT:** verify controller connection capacity and API support against the exact FM-1 SDK/build; only then implement multi-handle connection management and test simultaneous notifications, per-peer clock identity, reconnect, resource exhaustion and disconnect isolation.
+
+### Current implementation status
+
+This document records the approved behavior and acceptance contract. The existing firmware has not yet been changed to enforce the new note/gate isolation, accept external clock, or track proximity as live UI telemetry. Those code changes must be made and tested as separate checkpoints; this design must not be mistaken for an already-working feature.
