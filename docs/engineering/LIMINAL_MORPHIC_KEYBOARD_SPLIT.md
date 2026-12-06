@@ -186,3 +186,12 @@ The LED and CC layers share a clear concept of "active step", but not a numeric 
 - The display may show both the gesture name and transmitted CC/value, but should remain musical and compact.
 
 The present source has a shared USB-MIDI output event path that fans packets to USB and BLE-MIDI. It does not expose a public high-level CC helper in the audited files, and TRS is currently an input path. Implementation must add a small, bounded MIDI-CC enqueue API at the shared output layer and test USB/BLE delivery, queue saturation, release ordering, and no MIDI feedback loop before describing the feature as active.
+
+
+## 9. Network architecture
+
+The Morphic Keyboard's external expression and multi-device collaboration are developed in the separate architecture concept:
+
+- [LIMINAL — The Open Instrument Network](../architecture/LIMINAL_OPEN_INSTRUMENT_NETWORK.md)
+
+That document defines the transport-independent event layer, USB-device / USB-host / BLE-MIDI routes, the input-only TRS boundary, peer collaboration, musical memory rules, and implementation phases. The Morphic Keyboard remains fully functional locally when no output transport is connected.
