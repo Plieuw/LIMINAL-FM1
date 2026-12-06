@@ -92,7 +92,8 @@ def main(pkg, version, out):
         shutil.copy(HERE.parent / doc, fw / doc)
     (out / "index.html").write_text(
         '<!doctype html><meta charset="utf-8"><title>LIMINAL</title>'
-        '<meta http-equiv="refresh" content="0; url=webapp/installer/">'
+        '<script>location.replace("webapp/installer/" + location.search + location.hash)</script>'
+        '<meta http-equiv="refresh" content="1; url=webapp/installer/">'
         '<a href="webapp/installer/">LIMINAL installer</a>\n', encoding="utf-8")
     print(f"site: {out}: webapp/installer ({len(html)} B), " +
           (f"firmware/{name} ({len(raw)} B, {product})" if raw is not None else f"no release yet ({product}: own files only)"))

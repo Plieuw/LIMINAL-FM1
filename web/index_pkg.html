@@ -174,7 +174,8 @@ if (meta.source) $("src").innerHTML = `Source: <a href="${meta.source}" target="
 let writing = false, stock = null, own = null;
 const lock = (on) => { writing = on; $("go").disabled = on || !image; $("stock-go").disabled = on || !stock; $("stock-file").disabled = on;
                        $("own-go").disabled = on || !own; $("own-file").disabled = on; };
-if (new URLSearchParams(location.search).has("beta")) $("own").hidden = false;   /* (?beta: a file of your own) */
+$("own").hidden = false;                             /* a file of your own (a beta): always there, closed */
+if (new URLSearchParams(location.search).has("beta")) $("own").open = true;   /* (?beta: opened) */
 window.addEventListener("beforeunload", (e) => { if (writing) { e.preventDefault(); e.returnValue = t("leave"); } });
 
 (async () => {
