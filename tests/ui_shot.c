@@ -134,6 +134,15 @@ static void run_ms(uint32_t ms)
         }
     }
 }
+static uint32_t region_hash(uint32_t x, uint32_t y, uint32_t w, uint32_t h)
+{
+    uint32_t i, j, hash = 2166136261u;
+    for (j = y; j < y + h; j++)
+        for (i = x; i < x + w; i++)
+            hash = (hash ^ fb[j * 240u + i]) * 16777619u;
+    return hash;
+}
+
 static void shot(const char *dir, const char *name, int draw)
 {
     char path[512];
@@ -244,16 +253,32 @@ int main(int argc, char **argv)
         k_check("... closed: they are the synth's again (the FX values stay)",
                 !fx_layer && fx_lvl[0] == (uint8_t)(f0 + 10u) && sys.lvl[0] != l0 && sys.mode != m0, &bad);
         sys.mode = m0; sys.lvl[0] = l0; fx_lvl[0] = f0; fx_org = o0;
-        sys.world = 3;                           /* MANUSCRIPT with the layer open: ECHO's and ORBIT's glyphs */
-        fx_layer = 1;
-        fx_org = FX_ECHO;
-        synth_kill();
-        synth_note_on(60, 100, ZONE_ALL);
-        run_ms(300);
-        shot(dir, "19_fx_manuscript_echo", 1);
-        fx_org = FX_ORBIT;
-        run_ms(300);
-        shot(dir, "19_fx_manuscript_orbit", 1);
+        {
+            static const char *const lens[4] = {"constellation", "organism", "terrain", "manuscript"};
+            uint32_t world, org;
+            uint32_t all_lenses = 1u;
+            for (world = 0; world < 4u; world++) {
+                sys.world = (uint8_t)world;
+                for (org = FX_ORBIT; org <= FX_ECHO; org++) {
+                    uint32_t hidden, visible;
+                    char name[48];
+                    fx_layer = 0;                 /* the effect remains audible, but its instrument diagram is hidden */
+                    fx_org = (uint8_t)org;
+                    synth_kill();
+                    synth_note_on(60, 100, ZONE_ALL);
+                    run_ms(300);
+                    ui_force = 1; fm1_ms += 40u; ui_draw();
+                    hidden = region_hash(181u, 126u, 59u, 64u);
+                    fx_layer = 1;
+                    ui_force = 1; fm1_ms += 40u; ui_draw();
+                    visible = region_hash(181u, 126u, 59u, 64u);
+                    all_lenses &= hidden != visible;
+                    snprintf(name, sizeof name, "19_fx_%s_%s", FX_NAME[org], lens[world]);
+                    shot(dir, name, 1);
+                }
+            }
+            k_check("FX overlay: each of the four lenses renders the live effect state", all_lenses, &bad);
+        }
         synth_kill();
         fx_layer = 0;
         fx_org = o0;
