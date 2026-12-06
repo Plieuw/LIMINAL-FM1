@@ -468,7 +468,8 @@ int main(int argc, char **argv)
             "25_folio_herbarium", "26_folio_astrolabe", "27_folio_balnea",
             "28_folio_cosmograph", "29_folio_apotheca", "30_folio_glyph"
         };
-        uint32_t i, rendered = 0;
+        uint32_t i, rendered = 0, distinct = 0;
+        uint32_t hashes[6] = {0};
         glyph_ev_t ge = {GLYPH_NOTE, 64, 96, SRC_KEY, 100, 420, 4, 7, 0};
         glyph_push(&ge);                          /* a completed remembered event, not a sounding note */
         sys.world = 3; fx_layer = 0;
@@ -479,9 +480,17 @@ int main(int argc, char **argv)
             run_ms(240);
             ui_force = 1; fm1_ms += 40u; ui_draw();
             shot(dir, names[i], 1);
-            rendered += region_hash(24u, 12u, 150u, 60u) != 0u;
+            hashes[i] = region_hash(20u, 12u, 210u, 63u);
+            rendered += hashes[i] != 0u;
+        }
+        for (i = 0; i < 6u; i++) {
+            uint32_t j, unique = 1u;
+            for (j = 0; j < i; j++)
+                unique &= hashes[i] != hashes[j];
+            distinct += unique;
         }
         k_check("Voynich folios: six acoustic grammars render their own live page", rendered == 6u, &bad);
+        k_check("Voynich folios: the six pages have distinct live compositions", distinct == 6u, &bad);
         synth_kill();
         character_load(0);
         sys.world = 0;
