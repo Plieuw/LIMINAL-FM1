@@ -1,6 +1,7 @@
 # LIMINAL
 
 > Shared folio source of truth: [LIMINAL — Voynich Folio Atlas](docs/architecture/LIMINAL_VOYNICH_FOLIO_ATLAS.md).
+> Physical light language and charging-signal safety: [LIMINAL — Living Light Grammar](docs/architecture/LIMINAL_LIVING_LIGHT_GRAMMAR.md).
 
 > Shared folio source of truth: [LIMINAL — Voynich Folio Atlas](docs/architecture/LIMINAL_VOYNICH_FOLIO_ATLAS.md).
 
