@@ -97,7 +97,9 @@ lines) gets them back. Before anything goes onto an FM-1:
   -f 'inputs[release]=X.Y.Z' -f 'inputs[tested]=false'` → a pre-release with one `liminal.fwsc` (BLE MIDI built in).
   One digit per part (`0.9.5`, not `0.10.0`). `tested=true` (the install page's full release) only after the user
   confirms on hardware.
-- Dispatch only when the push run of that exact head is green; a newer push cancels a running dispatch, so check the
+- Dispatch only when that exact head is tested; a newer push to `main` cancels a running dispatch on `main`
+  (concurrency per ref). When the other agents are pushing, put the tested head on its own branch and dispatch from
+  there: `git push origin HEAD:refs/heads/release/X.Y.Z`, then the dispatch with `-f ref=release/X.Y.Z`. Check the
   release really exists before reporting it.
 - Hardware facts so far: only v0.3.0-ble was measured (`docs/engineering/FM1_HARDWARE_PROFILE.md`, row 0). Everything
   since is host-tested; say so, and name what to watch in DIAG (HALF MAX, LATE, UI MAX, CPU).
