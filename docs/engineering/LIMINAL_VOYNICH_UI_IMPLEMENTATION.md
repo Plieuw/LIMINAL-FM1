@@ -24,5 +24,6 @@ The MANUSCRIPT canvas now reads as a compact illustrated codex page rather than 
 
 - Source updated in `firmware/src/ui.c`.
 - The existing host screenshot harness `tests/ui_shot.c` already renders all four canvas worlds and checks off-screen drawing; it should be run by CI on this branch's pull request.
-- **Not yet verified:** compiler/build result, generated screenshots, actual FM1 rendering, frame cost and hardware LED behaviour.
+- The first CI attempt exposed two `cv_text_r` calls missing the required canvas-background argument; both are fixed in commit `8ae7941`.
+- **Not yet verified:** a fresh CI run for the fix, generated screenshots, actual FM1 rendering, frame cost and hardware LED behaviour.
 - This change is a UI source implementation, not a flashable or hardware-tested beta.
