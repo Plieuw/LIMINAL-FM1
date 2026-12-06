@@ -511,7 +511,7 @@ static void draw_top(void)                       /* rows 0 .. 115 */
     char b[24], v[8];
     cv_begin(240, 116, T_BG);
     if (sys.world == 3u) {                       /* MANUSCRIPT: controls become an illuminated folio index */
-        static const char *const FOLIO_ZONE[5] = {"PITCH", "MATERIE", "LEVEN", "PULSE", "WERELD"};
+        static const char *const FOLIO_ZONE[6] = {"PITCH", "MAT", "LEV", "PUL", "WER", "LINK"};
         int32_t j;
         cv_line(7, 15, 233, 15, T_DIM);
         cv_text(8, 2, &AF_S, "LIMINAL  /  CODEX", T_THEME);
@@ -589,21 +589,19 @@ static void draw_top(void)                       /* rows 0 .. 115 */
                 }
             }
         cv_line(7, 78, 233, 78, T_DIM);
-        for (j = 0; j < 5; j++) {
-            int32_t x = 9 + j * 46, cx = x + 17;
-            int32_t lv = j == 0 ? 127 : sys.lvl[j - 1];
+        for (j = 0; j < 6; j++) {
+            static const char *const KNOB_ID[6] = {"KEY", "K1", "K2", "K3", "K4", "ALGO"};
+            int32_t x = 7 + j * 38, cx = x + 17;
+            int32_t lv = j == 0 ? 127 : j == 5 ? sys.coupling : sys.lvl[j - 1];
             int32_t h = 4 + lv * 14 / 127;
             cv_line(cx, 82, cx, 98, T_LINE);
             cv_rect(cx - 1, 98 - h, 3, h, lv ? T_SEL : T_DIM);
             cv_line(cx - 5, 98 - h, cx, 94 - h, T_THEME);
             cv_line(cx, 94 - h, cx + 5, 98 - h, T_THEME);
             cv_text(x, 101, &AF_S, FOLIO_ZONE[j], lv ? T_TEXT : T_DIM);
-            if (j) {
-                static const char *const KNOB_ID[5] = {"", "K1", "K2", "K3", "K4"};
-                fmt_int(v, lv);
-                cv_text_r(x + 34, 82, &AF_S, v, T_MID, T_BG);
-                cv_text_r(x + 44, 101, &AF_S, KNOB_ID[j], T_MID, T_BG);
-            } else cv_text_r(x + 34, 82, &AF_S, "KEY", T_MID, T_BG);
+            fmt_int(v, lv);
+            cv_text_r(x + 34, 82, &AF_S, v, T_MID, T_BG);
+            cv_text_r(x + 36, 101, &AF_S, KNOB_ID[j], T_MID, T_BG);
         }
         cv_blit(0, 0);
         return;
@@ -1194,10 +1192,10 @@ static void ui_leds(void)
     for (i = 0; i < 14u; i++)
         if ((btns >> i) & 1u)
             led_on(nl, i);
-    if (sys.octave < 0)
-        led_on(nl, panel.btn[B_OCTDN]);
-    if (sys.octave > 0)
-        led_on(nl, panel.btn[B_OCTUP]);
+    if (sys.octave > -3)
+        led_on(fm1_led_mid, panel.btn[B_OCTDN]); /* an available direction: steady mid-level */
+    if (sys.octave < 3)
+        led_on(fm1_led_mid, panel.btn[B_OCTUP]);
     led_on(nl, panel.btn[sys.page != PAGE_MORPHIC ? B_GLO : B_HOME]);
     if (ble_app_status() == BLE_APP_ST_READY)            /* PLAY (red): a BLE MIDI peer is connected */
         led_on(nl, panel.btn[B_PLAY]);
