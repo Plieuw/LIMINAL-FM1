@@ -405,56 +405,88 @@ static void diag_clear(void)                     /* KNOB 1 in the DIAG view: the
 /* ----------------------------------------------------------- network --- */
 enum { PAGE_MORPHIC, PAGE_NETWORK, PAGE_SYNAPTIC, PAGE_DIAG };
 static uint8_t syn_sel;                          /* the peer the SYNAPTIC view points at (router slot) */
-static uint8_t net_cursor;                       /* the scanned device KNOB 3 points at (HAWK CHUA's ble_sel) */
+static uint8_t net_cursor, net_place_cursor;      /* K3 selects MIDI peer; PRESETS selects a PLACE orbit */
 static const char *const ROLE_NAME[3] = {"OFF", "DEVICE", "HOST"};
 static const char *const BLE_ST_NAME[7] = {"OFF", "ADVERTISING", "SCANNING", "CONNECTING", "CONNECTED", "MIDI READY",
                                            "ERROR"};
 
-static void draw_network(void)                   /* the top, in the NETWORK view: rows 0 .. 115 */
+static void draw_network(void)                   /* shared live folio: MIDI link plus selected PLACE presences */
 {
-    uint32_t st = ble_app_status(), n = ble_app_scan_count(), i;
-    char b[40];
+    uint32_t st = ble_app_status(), n = ble_app_scan_count();
+    uint32_t pn = ble_app_presence_count(), i;
+    char b[40], name[24], val[4][24];
+    uint8_t strength = 0, confidence = 0;
+    uint32_t age = 0;
+    int selected = 0;
     cv_begin(240, 116, T_BG);
-    cv_text(8, 4, &AF_S, "NETWORK", T_MID);
-    cv_text_r(232, 4, &AF_S, "BLE MIDI", T_THEME, T_BG);
+    cv_text(8, 4, &AF_S, "LIMINAL  /  NETWORK FOLIO", T_THEME);
+    cv_text_r(232, 4, &AF_S, "PLACE", T_ACCENT, T_BG);
 #if !FELUCCA_BLE_RUNTIME
     cv_text(ink_in(&AF_M, "NO BLE IN THIS BUILD", 240), 40, &AF_M, "NO BLE IN THIS BUILD", T_TEXT);
     cv_text(ink_in(&AF_S, "INSTALL LIMINAL-BLE.FWSC", 240), 64, &AF_S, "INSTALL LIMINAL-BLE.FWSC", T_MID);
-    (void)st; (void)n; (void)i; (void)b;
+    (void)st; (void)n; (void)pn; (void)i; (void)b; (void)name; (void)val;
 #else
-    {   /* the two nodes: this FM-1 and the peer, a line between them while connected (SYNAPTIC's map, at its start) */
-        int on = st == BLE_APP_ST_READY || st == BLE_APP_ST_CONNECTED;
-        const char *sn = BLE_ST_NAME[st < 7u ? st : 6u];
-        cv_rect(20, 22, 10, 10, T_ACCENT);
-        if (on)
-            cv_line(30, 27, 210, 27, st == BLE_APP_ST_READY ? T_THEME : T_MID);
-        if (on || st == BLE_APP_ST_CONNECTING)
-            cv_rect(210, 22, 10, 10, st == BLE_APP_ST_READY ? T_THEME : T_MID);
-        else
-            cv_frame(210, 22, 10, 10, T_DIM);
-        cv_text(ink_in(&AF_S, sn, 240), 36, &AF_S, sn, on ? T_THEME : T_TEXT);
-    }
-    {   /* HAWK CHUA's four cells: 1 BLE MODE, 2 SCAN, 3 DEVICE, 4 LINK (the knobs below them) */
-        static const char *const LBL[4] = {"1 BLE MODE", "2 SCAN", "3 DEVICE", "4 LINK"};
-        char val[4][24];
-        int rssi = 0;
-        str_cpy(val[0], ROLE_NAME[ble_app_mode() % 3u], 24);
-        str_cpy(val[1], st == BLE_APP_ST_SCANNING ? "SCANNING" : "START", 24);
-        if (n) {
-            if (net_cursor >= n)
-                net_cursor = 0;
-            if (ble_app_scan_device(net_cursor, val[2], &rssi) != 0 || !val[2][0])
-                str_cpy(val[2], "UNKNOWN", 24);
-        } else
-            str_cpy(val[2], "NO DEVICE", 24);
-        str_cpy(val[3], BLE_ST_NAME[st < 7u ? st : 6u], 24);
-        for (i = 0; i < 4u; i++) {
-            int32_t x = (int32_t)(i & 1u) * 120, y = 56 + (int32_t)(i >> 1) * 28;
-            cv_text(x + 6, y, &AF_S, LBL[i], T_MID);
-            cv_text(x + 6, y + 12, &AF_S, val[i], i == 3u && st == BLE_APP_ST_READY ? T_THEME : T_TEXT);
+    /* Six small orbit positions share the manuscript's central folio. Their radius is relative signal only,
+       never a claim about physical direction or metres. */
+    {
+        const int32_t cx = 120, cy = 40, radius = 27;
+        cv_frame(cx - 5, cy - 5, 11, 11, T_THEME);
+        cv_rect(cx - 1, cy - 1, 3, 3, T_ACCENT);
+        for (i = 0; i < BLE_SCAN_N; i++) {
+            uint32_t th = i * 0x2AAAAAAAu;
+            int32_t x = cx + (int32_t)((int64_t)sine_at(th + 0x40000000u) * radius >> 23);
+            int32_t y = cy + (int32_t)((int64_t)sine_at(th) * radius >> 23);
+            int32_t dx = x - cx, dy = y - cy;
+            int present = ble_app_presence_device((uint8_t)i, name, &strength, &confidence, &age, &selected) == 0;
+            if (present) {
+                uint16_t ink = selected ? T_ACCENT : confidence > 96u ? T_THEME : T_MID;
+                cv_line(cx + dx / 3, cy + dy / 3, x, y, selected ? T_THEME : T_DIM);
+                if (selected) cv_frame(x - 5, y - 5, 11, 11, T_SEL);
+                cv_rect(x - 2, y - 2, 5, 5, ink);
+                if (confidence < 64u)
+                    cv_pset(x + 4, y - 4, T_DIM);
+            } else {
+                cv_pset(x, y, T_LINE);
+            }
         }
-        (void)b;
+        if (pn && net_place_cursor >= pn)
+            net_place_cursor = 0;
+        if (pn) {
+            (void)ble_app_presence_device(net_place_cursor, name, &strength, &confidence, &age, &selected);
+            str_cpy(b, selected ? "ORBIT  " : "UNCLAIMED  ", sizeof b);
+            ui_cat(b, sizeof b, name[0] ? name : "ANONYMOUS");
+            cv_text(ink_in(&AF_S, b, 240), 72, &AF_S, b, selected ? T_ACCENT : T_TEXT);
+            str_cpy(b, "SIGNAL ", sizeof b);
+            fmt_int(val[0], (int32_t)(strength * 100u / 255u)); ui_cat(b, sizeof b, val[0]);
+            ui_cat(b, sizeof b, "%  CONF ");
+            fmt_int(val[0], confidence * 100 / 255); ui_cat(b, sizeof b, val[0]);
+            ui_cat(b, sizeof b, "%  AGE ");
+            fmt_int(val[0], (int32_t)(age / 100u) / 10); ui_cat(b, sizeof b, val[0]);
+            ui_cat(b, sizeof b, "s");
+            cv_text(ink_in(&AF_S, b, 240), 84, &AF_S, b, T_MID);
+        } else {
+            cv_text(ink_in(&AF_S, "NO PRESENCE YET  /  TURN K2 TO SCAN", 240), 72, &AF_S,
+                    "NO PRESENCE YET  /  TURN K2 TO SCAN", T_MID);
+        }
     }
+    {
+        uint32_t k;
+        static const char *const LBL[4] = {"K1 MODE", "K2 SCAN", "K3 MIDI PEER", "K4 LINK"};
+        str_cpy(val[0], ROLE_NAME[ble_app_mode() % 3u], sizeof val[0]);
+        str_cpy(val[1], st == BLE_APP_ST_SCANNING ? "SCANNING" : "START", sizeof val[1]);
+        if (n) {
+            if (net_cursor >= n) net_cursor = 0;
+            if (ble_app_scan_device(net_cursor, val[2], 0) != 0 || !val[2][0])
+                str_cpy(val[2], "UNKNOWN", sizeof val[2]);
+        } else str_cpy(val[2], "NONE", sizeof val[2]);
+        str_cpy(val[3], BLE_ST_NAME[st < 7u ? st : 6u], sizeof val[3]);
+        for (k = 0; k < 4u; k++) {
+            int32_t x = (int32_t)(k & 1u) * 120, y = 96 + (int32_t)(k >> 1) * 10;
+            cv_text(x + 6, y, &AF_S, LBL[k], T_MID);
+            cv_text(x + 65, y, &AF_S, val[k], k == 3u && st == BLE_APP_ST_READY ? T_THEME : T_TEXT);
+        }
+    }
+    cv_text_r(232, 114, &AF_S, "PRESETS=ORBIT  HOME+CLEAR", T_DIM, T_BG);
 #endif
     cv_blit(0, 0);
 }
@@ -1620,8 +1652,19 @@ static void ui_input(void)
                    sys.page == PAGE_SYNAPTIC ? PAGE_DIAG : PAGE_MORPHIC;
         ui_force = 1;
     }
-    if (sys.page == PAGE_NETWORK) {              /* the NETWORK view: SELECT, PRESETS, PLAY, REC are its own */
-        /* (as HAWK CHUA's BLE MIDI page, ui.c page 21: the same calls, the same answers) */
+    if (sys.page == PAGE_NETWORK) {              /* K1..K4 retain BLE roles; PRESETS chooses the PLACE orbit */
+        if ((d = panel_enc(EN_PRESET)) != 0) {
+            uint8_t count = ble_app_presence_count();
+            if (home) {
+                (void)ble_app_presence_select(-1);
+                ui_say("PLACE ORBIT RELEASED");
+            } else if (count) {
+                net_place_cursor = (uint8_t)(((int32_t)net_place_cursor + d + count) % count);
+                (void)ble_app_presence_select(net_place_cursor);
+                ui_say("PLACE ORBIT SELECTED");
+            } else
+                ui_say("PLACE: SCAN FIRST");
+        }
         if ((d = panel_enc(EN_K1)) != 0) {
             int32_t mode = clamp((int32_t)ble_app_mode() + d, BLE_APP_OFF, BLE_APP_HOST);
             int r = ble_app_set_mode((uint8_t)mode);
