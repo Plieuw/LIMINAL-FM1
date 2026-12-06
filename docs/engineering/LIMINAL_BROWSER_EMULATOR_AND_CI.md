@@ -1,10 +1,11 @@
 # LIMINAL — browser emulator, screen sheet and failed-check capture (tools and validation)
 
 **Branch base:** `main` (`f849895`). **Status:** the wasm builds against the current sources (`build/emu/emu.wasm`,
-608 435 B); the host test suite passes except the two sanitizer steps, which cannot start in this container (§4);
-nothing here has run on an FM-1, and the page has not been opened in a browser since `cosmo.c` joined the firmware
-sources. This is the third agent's area: `web/`, `.github/workflows/`, `tools/` and new test files. `firmware/src/`
-is not touched.
+608 435 B here); the host test suite passes (all steps on Actions, run
+[47678790098](https://github.com/Plieuw/LIMINAL-FM1/actions/runs/47678790098); here every step but the sanitizers,
+which cannot start in this container, §4); nothing here has run on an FM-1, and the page has not been opened in a
+browser since `cosmo.c` joined the firmware sources. This is the third agent's area: `web/`, `.github/workflows/`,
+`tools/` and new test files. `firmware/src/` is not touched.
 
 ## 1. The browser emulator — `web/emu/`
 
@@ -57,12 +58,12 @@ firmware's own stubs and one-core fallback are used, which is why `SYNAPTIC` sho
 * **The page was not re-opened after `cosmo.c` was added.** The earlier build (without it) was opened in a cloud
   browser and answered the keyboard (F3, a knob) with a changed LCD; this exact wasm was only built and its size
   checked. Open it on a computer before trusting the picture.
-* **The clang/`wasm-ld` path of `build.sh` was not run locally** (built with `zig cc`); CI installs `clang` and
-  `lld`, so the workflow run of this branch is its first real test.
+* **The clang/`wasm-ld` path of `build.sh` was not run on this machine** (built with `zig cc`): the CI step "Browser
+  emulator" builds it that way and passed (run 47678790098), so the path works there and is unproven here.
 * **The sanitizers cannot start in this container**: ASan/UBSan and the TSan probe die at start-up (no
   `vm.mmap_rnd_bits=28`, no root), so `CC=gcc sh tests/run_tests.sh` here ends in "SOME TESTS FAILED" with only
-  those two steps failing and their logs empty. Every other step is green (537 `ok`), and the workflow, which sets
-  `vm.mmap_rnd_bits=28`, runs them for real.
+  those two steps failing and their logs empty. Every other step is green (537 `ok`). In CI, which sets
+  `vm.mmap_rnd_bits=28`, both passed: the suite there is the real one.
 * **The fonts here were generated without Raqm** (Pillow without `libraqm`), so the local screen sheet is spaced a
   little differently from the CI one; the text-overlap question must be judged on the CI sheet.
 * **Nothing on an FM-1.** The emulator changes no firmware code, and the firmware still needs its hardware test
