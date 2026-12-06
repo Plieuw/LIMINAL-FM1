@@ -294,7 +294,8 @@ static void voice_block(voice_t *v, uint32_t *cinc, uint32_t *minc, int32_t *idx
     *minc = (uint32_t)(((uint64_t)*cinc * blk.ch->ratio_q4) >> 4);
     if (blk.acoustic == AC_ASTROLABE) {
         int32_t orbit = sine_at(v->lfo_ph);
-        *minc = (uint32_t)((int32_t)*minc + (((int32_t)(*minc >> 6) * orbit) >> 15));
+        int64_t shift = ((int64_t)*minc * orbit) >> 21; /* ratio modulation depth: +/- 1/64 */
+        *minc = (uint32_t)((int64_t)*minc + shift);
     } else if (blk.acoustic == AC_GLYPH) {
         uint32_t mark = (v->note * 0x9E3779B9u) ^ blk.ch->seed;
         int32_t step = (int32_t)((mark >> 29) & 7u) - 3;
