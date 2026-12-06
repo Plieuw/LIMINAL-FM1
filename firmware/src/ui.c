@@ -1021,6 +1021,10 @@ static void world_manuscript(void)
     }
     cv_text(184, 1, &AF_S, "ASTROLABE", T_MID);
 
+
+}
+static void draw_fx_overlay(void)
+{
     /* Living Effects: the margin becomes an instrument diagram while FX is open.
      * Moving/bright state comes from the coherent audio snapshot; signal ink never invents energy. */
     if (fx_layer) {
@@ -1132,6 +1136,7 @@ static void world_manuscript(void)
         }
     }
 }
+
 /* The physical Morphic Keyboard is the instrument's primary surface: twelve pitch keys and fifteen parameter keys.
  * This is a control folio, not a virtual/touch keyboard. Only real key-down, gesture and TOTEM states light it. */
 static void draw_key_register(void)
@@ -1232,6 +1237,7 @@ static void draw_bottom(void)                    /* rows 116 .. 239 */
         world_manuscript();
     else
         world_constellation();
+    draw_fx_overlay();                         /* the same FX truth overlays every visual lens */
     draw_acoustic_signature();
     canvas_memory();                           /* the remembered phrase: a quiet trace in the current world */
     canvas_take();
