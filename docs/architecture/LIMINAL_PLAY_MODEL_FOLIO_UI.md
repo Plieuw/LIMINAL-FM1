@@ -92,3 +92,19 @@ Assert that each model produces a distinct full-screen composition and that the 
 - For the UI agent: `folio.c` is yours to refine (it is screen code); the contract is `model_view_t` /
   `model_snapshot()` in `models.c` (DSP/input side). The hook in `ui.c` is `folio_on()` plus four lines in `ui_draw`.
   Ask for more fields there rather than reading `later[]`, `flux_*` or `totem_*` directly.
+
+## 9. Feedback on branch `integration/bluetooth-folio-network` 7c83558/5fa3352 (not merged)
+
+1. `ui.c` `draw_play_model` — `cv_begin(240, 240)` — the canvas holds 240 × 124 (`gfx.c` `CV_MAX`); `cv_begin`
+   clips h to 124, so only rows 0–123 are drawn and rows 124–239 keep stale pixels — fix: draw twice with `cv_oy`
+   (as `folio.c` `folio_draw`) — test: ui_shot 31–35 hash the whole 240 × 240.
+2. `ui_draw` — every page and lens is replaced, and the FX layer is never drawn — CI fails "FX overlay: each of the
+   four lenses renders the live effect state"; the FX layer and the other lenses lose their view — fix: only in
+   MANUSCRIPT with the FX layer closed (`folio_on()`) — test: ui_shot 36 (FX round trip) and the FX overlay test.
+3. `totem_on`, `totem_n`, `voice[]` read directly — audio-owned state read half-written from the main loop (CLAUDE.md:
+   rings or a sequence-counted snapshot) — fix: `model_snapshot()` (`models.c`) — test: ui_shot "the snapshot carries
+   the model's real state".
+4. MYCELIUM draws every sounding voice as a branch — the spec (§2) wants branches only from the real `later[]` queue,
+   PREPARED distinct from ACTUAL — fix: `model_view_t.b_wait/b_sound` — test: ui_shot 33 (a branch pending).
+
+v1.0.1 (main) carries the implementation in §8; refinements of `folio.c` are welcome on top of it.
