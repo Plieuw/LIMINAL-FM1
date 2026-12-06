@@ -76,6 +76,90 @@ static void model_controls_reset(void)
     fx_controls_reset();
 }
 static uint32_t myc_rnd = 0x2468ACEu;
+static uint8_t flux_from = KB_SILENT, myc_root = KB_SILENT;   /* (for the model snapshot) */
+
+/* The play models' state for the screen (docs/architecture/LIMINAL_PLAY_MODEL_FOLIO_UI.md §4, §7.1): written by the
+ * audio side once a block (model_publish, keys_block), read by the main loop only through model_snapshot()
+ * (a sequence count: a whole block's copy or nothing). Branches are MYCELIUM's real delayed events (later[] with
+ * peer 0xFF): `wait` the scheduled ones (PREPARED: not sounding yet) with ms to go, `sound` those whose note on has
+ * played and whose note off is still pending (ACTUAL). */
+typedef struct {
+    uint8_t model, held_n;
+    uint8_t flux_sounding, flux_from, flux_n, flux_gliding;   /* KB_SILENT (0xFF): none */
+    uint8_t flux_stack[8];
+    uint8_t myc_root, nb_wait, nb_sound, pad;
+    uint8_t b_wait[8], b_sound[8];
+    uint16_t b_wait_ms[8];
+    uint16_t totem_on;                                       /* a bit a key (0..11) */
+    uint8_t totem_n[12], totem_note[12][3];
+    uint32_t held;                                           /* the lower keys held (bits 0..11) */
+} model_view_t;
+static model_view_t model_view_buf;
+static volatile uint32_t model_view_seq;
+
+static void model_publish(void)                  /* audio, once a block: the snapshot */
+{
+    model_view_t *v = &model_view_buf;
+    uint32_t k, j;
+    model_view_seq++;
+    RING_PUBLISH();
+    v->model = sys.model;
+    v->held = fm1_in.notes & 0xFFFu;
+    v->held_n = 0;
+    for (k = 0; k < 12u; k++)
+        v->held_n += (uint8_t)(v->held >> k & 1u);
+    v->flux_sounding = flux_sounding;
+    v->flux_from = flux_from;
+    v->flux_n = flux_n;
+    for (k = 0; k < 8u; k++)
+        v->flux_stack[k] = k < flux_n ? flux_stack[k] : KB_SILENT;
+    v->flux_gliding = 0;
+    for (k = 0; k < NVOICE; k++)
+        if (voice[k].stage != ST_OFF && voice[k].note == flux_sounding && voice[k].glide != voice[k].inc)
+            v->flux_gliding = 1;
+    v->myc_root = myc_root;
+    v->nb_wait = v->nb_sound = 0;
+    for (k = 0; k < LATER_N; k++) {
+        const net_ev_t *e = &later[k].e;
+        if (!later[k].used || e->peer != 0xFFu)
+            continue;
+        if (e->type == EV_NOTE_ON && v->nb_wait < 8u) {
+            uint32_t left = later[k].due - net_clock;
+            v->b_wait_ms[v->nb_wait] = (uint16_t)(left / (FS / 1000u) > 65535u ? 65535u : left / (FS / 1000u));
+            v->b_wait[v->nb_wait++] = e->note;
+        } else if (e->type == EV_NOTE_OFF && v->nb_sound < 8u) {
+            int pending_on = 0;                  /* (its on still waiting: it is not sounding yet) */
+            for (j = 0; j < LATER_N; j++)
+                pending_on |= later[j].used && later[j].e.peer == 0xFFu && later[j].e.type == EV_NOTE_ON &&
+                              later[j].e.note == e->note;
+            if (!pending_on)
+                v->b_sound[v->nb_sound++] = e->note;
+        }
+    }
+    v->totem_on = 0;
+    for (k = 0; k < 12u; k++) {
+        v->totem_on |= (uint16_t)((totem_on[k] ? 1u : 0u) << k);
+        v->totem_n[k] = totem_n[k];
+        for (j = 0; j < 3u; j++)
+            v->totem_note[k][j] = totem_note[k][j];
+    }
+    RING_PUBLISH();
+    model_view_seq++;
+}
+
+static int model_snapshot(model_view_t *out)     /* main loop: 0 a coherent copy, 1 none this time (keep the last) */
+{
+    uint32_t t, s;
+    for (t = 0; t < 4u; t++) {
+        s = model_view_seq;
+        RING_PUBLISH();
+        *out = model_view_buf;
+        RING_PUBLISH();
+        if (!(s & 1u) && s == model_view_seq)
+            return 0;
+    }
+    return 1;
+}
 
 static void key_out(uint32_t on, uint32_t note, uint32_t ch)   /* the keys' notes to USB (and BLE) MIDI */
 {
@@ -156,7 +240,7 @@ static void model_reset(void)                    /* everything the models hold e
         key_out(0, flux_sounding, sys.midi_tx & 15u);
     }
     flux_n = 0;
-    flux_sounding = KB_SILENT;
+    flux_sounding = flux_from = myc_root = KB_SILENT;
 }
 
 static void model_down(uint32_t k)
@@ -183,6 +267,7 @@ static void model_down(uint32_t k)
             }
             note_on_key((uint32_t)n, KEY_VEL, k, 0);
         }
+        flux_from = flux_sounding;               /* (the screen: where the stream came from) */
         flux_sounding = (uint8_t)n;
         key_out(1, (uint32_t)n, ch);
         break;
@@ -219,6 +304,7 @@ static void model_down(uint32_t k)
         note_on_key((uint32_t)n, KEY_VEL, k, 0);
         key_out(1, (uint32_t)n, ch);
         if (sys.model == PM_MYCELIUM) {          /* branches: thirds and fifths, a step of the beat apart */
+            myc_root = (uint8_t)n;               /* (the screen: the root its branches grow from) */
             uint32_t step = 15000u / (sys.bpm ? sys.bpm : 120u), d, at = 0, v = KEY_VEL;   /* (1/16 of a beat x 4: 1/8) */
             int32_t m = n;
             for (d = 0; d < 3u; d++) {
@@ -254,6 +340,7 @@ static void model_up(uint32_t k)
                 key_out(0, flux_sounding, ch);
                 ev_held[flux_sounding] = 0;
                 ev_held[n] = 1;
+                flux_from = flux_sounding;
                 flux_sounding = (uint8_t)n;
                 key_out(1, (uint32_t)n, ch);
             }

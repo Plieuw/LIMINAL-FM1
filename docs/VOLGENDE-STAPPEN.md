@@ -146,3 +146,10 @@ Bluetooth volgens het netwerkdocument: SELECT op het NETWORK-scherm kiest wat Bl
 CC's), TIME (de BLE-klok: tempo en tel), PLACE (het gekozen apparaat in de buurt maakt het stereobeeld breder). Nooit
 noten. Op de computer getest; op de FM-1 te testen met een BLE MIDI-apparaat dat CC's en klok stuurt.
 
+
+## v1.0.1 (6 dec., nacht)
+
+De nieuwe UI uit het speelmodel-document: in MANUSCRIPT is het hele scherm één folio per speelmodel (KEYS, ORBIT,
+MYCELIUM, FLUX, TOTEM), alleen getekend uit wat echt klinkt of klaarstaat. Op de computer getest (schermafbeeldingen
+31–36). Op de FM-1 te bekijken: leesbaarheid, en in DIAG of UI MAX niet stijgt (het hele scherm wordt ~15× per seconde
+getekend).

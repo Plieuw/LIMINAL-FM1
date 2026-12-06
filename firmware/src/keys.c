@@ -118,6 +118,7 @@ static void keys_block(void)
     }
     keyboard_block();
     kiem_block();                                /* (the Morphic field's seed: kiem.c) */
+    model_publish();                             /* (the play models' state for the screen: models.c) */
     midi_in_block();
     net_block(CTL);                              /* SYNAPTIC: the peers' notes (events.c) */
 }

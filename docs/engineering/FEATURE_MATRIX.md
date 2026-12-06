@@ -41,6 +41,7 @@ Labels: **PROPOSED** (an idea), **IMPLEMENTED** (code present), **HOST-TESTED** 
 | The screen's sources by kind (ACTUAL / PREPARED / REMEMBERED / HYPOTHETICAL): docs/engineering/LIMINAL_SCREEN_TRUTH.md | DOCUMENTED | — | — |
 | BLE presence (PLACE): scanner keeps non-MIDI advertisers apart, filtered strength and confidence, ageing, one RAM-only selection; NETWORK orbit (PRESETS selects, HOME+PRESETS clears); no sound mapping yet | HOST-TESTED | ble_scan_test, ble_influence_test, ui_shot BLE | radio behaviour on the FM-1 |
 | Screen layout by measured font widths (register one row, status lines inside, K-cells, MANUSCRIPT columns, captions, NETWORK rows) | HOST-TESTED | ui_shot screenshots | readability on the FM-1 |
+| Play-model folios (LIMINAL_PLAY_MODEL_FOLIO_UI.md): MANUSCRIPT full screen, one composition a play model from model_snapshot (models.c, seqlock), acoustic grammar as a seal | HOST-TESTED | ui_shot 31-36 (five models, play/release, FX round trip) | draw cost (UI MAX) and legibility on the FM-1 |
 | Browser emulator (web/emu, wasm) and the CI screen sheet | IMPLEMENTED | docs/engineering/LIMINAL_BROWSER_EMULATOR_AND_CI.md | not the FM-1 |
 | fx_snapshot coherence test | HOST-TESTED | tests/fx_snapshot_test.c | — |
 | Living light grammar (LEDs, battery indicator) | PROPOSED | docs/architecture/LIMINAL_LIVING_LIGHT_GRAMMAR.md | needs the board's schematic first |

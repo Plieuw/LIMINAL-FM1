@@ -74,3 +74,21 @@ Assert that each model produces a distinct full-screen composition and that the 
 3. Reuse shared drawing primitives and fixed-point geometry; no heap allocation.
 4. Add five-model screenshot and state-transition tests in `tests/ui_shot.c`.
 5. Run host tests and firmware builds; report hardware validation separately.
+
+## 8. Implementation status (v1.0.1, host-tested only)
+
+- Step 1: `models.c` `model_publish()` (audio, end of `keys_block`) / `model_snapshot()` (main loop, sequence count):
+  model, held keys, FLUX sounding/from/stack/gliding (voice glide really running), MYCELIUM root plus up to 8 branches
+  from `later[]` (peer 0xFF: waiting = PREPARED with ms to go, sounding = ACTUAL), TOTEM objects and their notes.
+- Step 2–3: `firmware/src/folio.c` (included by `ui.c` before `ui_draw`): the five compositions, fixed point, no heap,
+  both canvases at ~15 frames/s, only in MANUSCRIPT on the Morphic page with the FX layer closed. Text: only the
+  status message (2 s) or the HOME hint, at the foot. K1 hatching, K2 sway, K3 the rhythm marks, K4 the orbit's reach.
+  The acoustic grammar is a seal top left (a tint), so the six grammar pages differ without owning the layout.
+- Step 4: `tests/ui_shot.c` 31–36: per model silence vs. a three-key chord (MYCELIUM with a branch pending), distinct
+  compositions, snapshot contents, silence after release, FX round trip.
+- Not done: KEYS draws held keys plus `glyph_read` (no separate phrase segmentation beyond `phrase`); FLUX shows no
+  trajectory between endpoints (none is published); the other lenses keep the persistent register (a compromise with
+  the usability spec). Not measured: draw cost on the FM-1 (watch UI MAX in DIAG).
+- For the UI agent: `folio.c` is yours to refine (it is screen code); the contract is `model_view_t` /
+  `model_snapshot()` in `models.c` (DSP/input side). The hook in `ui.c` is `folio_on()` plus four lines in `ui_draw`.
+  Ask for more fields there rather than reading `later[]`, `flux_*` or `totem_*` directly.

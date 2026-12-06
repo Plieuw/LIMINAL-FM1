@@ -1539,6 +1539,13 @@ static void draw_bottom(void)                    /* rows 116 .. 239 */
     cv_blit(0, 116);
 }
 
+#include "folio.c"                               /* (the play-model folios: MANUSCRIPT's full screen) */
+
+static int folio_on(void)                        /* MANUSCRIPT on the Morphic page, the FX layer closed */
+{
+    return sys.page == PAGE_MORPHIC && sys.world == 3u && !fx_layer;
+}
+
 static void ui_draw(void)
 {
     static uint32_t last, shown_top = 0xFFFFFFFFu;
@@ -1551,6 +1558,15 @@ static void ui_draw(void)
     if (fm1_ms - last < 33u)                     /* (~30 frames/s) */
         return;
     last = fm1_ms;
+    if (folio_on()) {                            /* the whole screen is the play model's folio */
+        static uint32_t fol_ms;
+        if (fm1_ms - fol_ms < 66u)               /* (~15 frames/s: both canvases each time) */
+            return;
+        fol_ms = fm1_ms;
+        folio_draw();
+        shown_top = 0xFFFFFF00u;                 /* (leaving: the top is drawn again) */
+        return;
+    }
     if (sys.page == PAGE_NETWORK || sys.page == PAGE_SYNAPTIC || sys.page == PAGE_DIAG) {
         static uint32_t net_ms;
         if (shown_top != 0xFFFFFFFEu - sys.page || fm1_ms - net_ms > 100u) {   /* (it changes by itself) */

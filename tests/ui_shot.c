@@ -496,7 +496,7 @@ int main(int argc, char **argv)
             run_ms(240);
             ui_force = 1; fm1_ms += 40u; ui_draw();
             shot(dir, names[i], 1);
-            hashes[i] = region_hash(20u, 12u, 210u, 63u);
+            hashes[i] = region_hash(10u, 8u, 220u, 70u);   /* (the play-model folio: the grammar's seal tints it) */
             rendered += hashes[i] != 0u;
         }
         for (i = 0; i < 6u; i++) {
@@ -538,6 +538,71 @@ int main(int argc, char **argv)
         }
         k_check("... the same in the DIAG view (its top redrawn, unchanged)", rows_sent < 100u, &bad);
         sys.page = 0;
+    }
+    {   /* The play-model folios (LIMINAL_PLAY_MODEL_FOLIO_UI.md): MANUSCRIPT is one full-screen composition a model,
+         * drawn from the model snapshot only; a held key changes it, releasing returns it, FX open gives the old view. */
+        static const char *const nm[5] = {"31_model_keys", "32_model_orbit", "33_model_mycelium", "34_model_flux",
+                                           "35_model_totem"};
+        uint32_t m, i, hidle[5], hplay[5], distinct = 0, changed = 0, snap_ok = 1, after = 0;
+        model_view_t mv;
+        uint32_t prev = 0;
+#define FOL_KEYS(mask) do { uint32_t c_ = (mask) ^ prev, k_; for (k_ = 0; k_ < 12u; k_++) if (c_ >> k_ & 1u) { \
+            if ((mask) >> k_ & 1u) model_down(k_); else model_up(k_); } prev = (mask); fm1_in.notes = (mask); } while (0)
+#define FOL_STEP(ms) do { model_follow(); model_publish(); run_ms(ms); } while (0)
+        character_load(0);
+        synth_kill();
+        sys.page = PAGE_MORPHIC; sys.world = 3; fx_layer = 0;
+        for (m = 0; m < 5u; m++) {
+            sys.model = (uint8_t)m;
+            FOL_KEYS(0u); model_reset();
+            for (i = 0; i < 4u; i++) FOL_STEP(3);
+            ui_force = 1; fm1_ms += 100u; ui_draw();
+            hidle[m] = region_hash(0u, 0u, 240u, 240u);
+            FOL_KEYS((1u << 0) | (1u << 4) | (1u << 9));   /* (a chord: C, E, A in KEYS) */
+            for (i = 0; i < 60u; i++) FOL_STEP(3);
+            if (m == PM_MYCELIUM) {              /* a branch pending right now: PREPARED shows */
+                FOL_KEYS(0u); FOL_STEP(3); FOL_KEYS(1u << 2); FOL_STEP(3);
+            }
+            fm1_ms += 100u; ui_draw();
+            shot(dir, nm[m], 0);
+            hplay[m] = region_hash(0u, 0u, 240u, 240u);
+            changed += hplay[m] != hidle[m];
+            snap_ok &= model_snapshot(&mv) == 0 && mv.model == m;
+            if (m == PM_MYCELIUM)
+                snap_ok &= mv.myc_root != KB_SILENT && mv.nb_wait + mv.nb_sound > 0u;
+            if (m == PM_FLUX)
+                snap_ok &= mv.flux_sounding != KB_SILENT && mv.flux_n == 3u;
+            if (m == PM_TOTEM)
+                snap_ok &= mv.totem_on == ((1u << 0) | (1u << 4) | (1u << 9)) && mv.totem_n[9] == 3u;
+            FOL_KEYS(0u);
+            for (i = 0; i < 4u; i++) FOL_STEP(3);
+            model_reset();
+            for (i = 0; i < 400u; i++) FOL_STEP(5);   /* (the release ends) */
+        }
+        for (m = 0; m < 5u; m++) {
+            uint32_t j, unique = 1u;
+            for (j = 0; j < m; j++)
+                unique &= hplay[m] != hplay[j];
+            distinct += unique;
+        }
+        k_check("play-model folios: playing changes each model's page", changed == 5u, &bad);
+        k_check("play-model folios: the five models draw five distinct compositions", distinct == 5u, &bad);
+        k_check("play-model folios: the snapshot carries the model's real state", snap_ok, &bad);
+        sys.model = PM_KEYS;
+        FOL_STEP(3);
+        fm1_ms += 100u; ui_draw();
+        k_check("play-model folios: silent again, no sounding marks (model snapshot reset)",
+                model_snapshot(&mv) == 0 && mv.held == 0u && mv.nb_wait == 0u && mv.totem_on == 0u, &bad);
+        fx_layer = 1; ui_force = 1; fm1_ms += 100u; ui_draw();
+        after = region_hash(0u, 0u, 240u, 240u);
+        fx_layer = 0; ui_force = 1; fm1_ms += 100u; ui_draw();
+        k_check("play-model folios: FX open shows the FX view, closing returns the folio",
+                after != region_hash(0u, 0u, 240u, 240u), &bad);
+        shot(dir, "36_model_after_fx", 0);
+        sys.world = 0; sys.model = PM_KEYS;
+        synth_kill();
+#undef FOL_KEYS
+#undef FOL_STEP
     }
     printf("nothing off the screen %s\n", off_screen ? "FAIL" : "ok");
     bad += off_screen != 0;

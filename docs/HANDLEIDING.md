@@ -130,6 +130,12 @@ voorstellen werken daarmee verder. Zonder onthouden motief gebeurt er na één n
 - **ORGANISM**: één levend lichaam: elke stem een lob, TIMBRE de diepte, MOTION het ademen, SPACE de leuning.
 - **TERRAIN**: de noten als plaatsen: elke stem een heuvel (hoogte: het niveau, breedte: TIMBRE); de ingedrukte
   toetsen onderaan.
+- **MANUSCRIPT**: het hele scherm is één folio van het speelmodel (geen knoppen of labels op het scherm; alleen een
+  korte melding onderaan als je aan een knop draait): KEYS schrijft gespeelde noten als tekens (GLYPH), ORBIT toont de
+  twaalf toetsen op de kwintencirkel met de klinkende intervallen (ASTROLABE), MYCELIUM de wortel en de takken:
+  gestippeld zolang ze nog komen, doorgetrokken als ze klinken (HERBARIUM), FLUX de ene stroom met waar hij vandaan
+  kwam (BALNEA), TOTEM twaalf vaten die gevuld zijn zolang hun object aan staat (APOTHECA). Het teken linksboven is
+  de akoestische grammatica van het karakter. Met FX open zie je het gewone scherm met de effecten.
 
 ## BLE MIDI (GLO 1×)
 
