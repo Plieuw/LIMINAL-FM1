@@ -213,3 +213,19 @@ The canvas now carries note length as well as pitch and onset:
 The screenshot harness now uses deliberately different note lengths, so the three worlds are exercised with varied articulation rather than a uniform placeholder motif.
 
 The mapping is intentionally coarse and bounded: it communicates articulation at 240×240 without pretending to be a detailed piano roll. No new audio-thread work, dynamic allocation, or hardware LED behaviour was added.
+
+
+## 13. Intervals become visible relationships
+
+**Status:** IMPLEMENTED in source; CI verification pending.
+
+CONSTELLATION now interprets the pitch relationship between consecutive remembered notes:
+
+- An ascending interval bends its bridge upward; a descending interval bends it downward.
+- Larger intervals create a slightly wider visual arch, within a small fixed bound.
+- Repeated pitches remain a flat connection and receive a quiet centre marker.
+- The phrase remains in chronological order, and note duration still controls each note-star's orbit.
+
+This is a visual reading of melodic movement, not a claim that the firmware has inferred harmony. ORGANISM and TERRAIN keep their own existing grammars. The screenshot fixture now includes ascending, descending, repeated and wider-leap motion, alongside varied note lengths.
+
+The work is bounded to the existing maximum of eight remembered notes. It adds no audio-thread work, allocation, BLE activity or LED behaviour.
