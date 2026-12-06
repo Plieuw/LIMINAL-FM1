@@ -462,6 +462,31 @@ int main(int argc, char **argv)
                 cosmo_passage(4, 4) == 0u, &bad);
         character_load(0);
     }
+    {   /* Folio renders: each acoustic grammar opens its own live page, not a decorative shared dashboard. */
+        static const uint8_t chars[6] = {7, 8, 4, 9, 3, 5};
+        static const char *const names[6] = {
+            "25_folio_herbarium", "26_folio_astrolabe", "27_folio_balnea",
+            "28_folio_cosmograph", "29_folio_apotheca", "30_folio_glyph"
+        };
+        uint32_t i, rendered = 0;
+        glyph_ev_t ge = {GLYPH_NOTE, 64, 96, SRC_KEY, 100, 420, 4, 7, 0};
+        glyph_push(&ge);                          /* a completed remembered event, not a sounding note */
+        sys.world = 3; fx_layer = 0;
+        for (i = 0; i < 6u; i++) {
+            character_load(chars[i]);
+            synth_kill();
+            synth_note_on(60u + i * 2u, 96, ZONE_ALL);
+            run_ms(240);
+            ui_force = 1; fm1_ms += 40u; ui_draw();
+            shot(dir, names[i], 1);
+            rendered += region_hash(24u, 12u, 150u, 60u) != 0u;
+        }
+        k_check("Voynich folios: six acoustic grammars render their own live page", rendered == 6u, &bad);
+        synth_kill();
+        character_load(0);
+        sys.world = 0;
+        run_ms(100);
+    }
     {   /* a still screen sends next to nothing (two canvases, both remembered: gfx.c) */
         uint32_t f;
         synth_kill();
