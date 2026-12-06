@@ -54,6 +54,26 @@ If the charge LED is charger-owned, preserve its autonomous red/green behaviour.
 4. **After verified signal:** add read-only charging telemetry and let the display/ambient keybed express charging progress while the physical charger LED remains authoritative.
 5. **Validation:** test charging, unplugged operation, full charge, low battery, BLE connected, CPU2 on/off, and boot/update states on hardware. Check that the existing PLAY meanings remain legible.
 
+## Battery indicator as a second instrument light — proposed
+
+The physical battery indicator may become a dual-purpose LIMINAL light **only while external power is positively known to be absent**. This lets the instrument's own energy become part of the living manuscript without competing with normal charging feedback.
+
+### State contract
+
+| Power state | Battery indicator | Firmware behaviour |
+|---|---|---|
+| External power present | Original battery/charging indication | Do not override; charger remains authoritative |
+| External power positively absent | LIMINAL MATERIA / energy-state language may be shown | Only after the board exposes a verified, read-only power-present signal and the indicator is confirmed firmware-controllable |
+| Power state unknown / signal invalid | Original hardware behaviour, or leave indicator untouched | Never guess from battery voltage, USB enumeration alone, or a changing ADC value |
+
+When safely available, the no-external-power mode can use a restrained pulse/breath to express **available energy as a slow ambient state**, not as a precise percentage unless battery calibration is verified. Low-energy warning remains distinct and must not be confused with BLE, CPU, clock or note activity. It must not flash in response to individual notes.
+
+### Hardware gate — still required
+
+The checked-in HAL currently samples PB1 as FM1_ADC_BATT only; it does not define a VBUS/external-power input or a firmware API for the physical battery LED. Therefore this is a design decision, **not an implemented GPIO feature**. Before implementation, identify the exact FM-1 board revision and verify from its schematic/continuity measurements: (1) the charger IC status outputs and whether the LED is charger-owned, (2) a documented AC79-safe external-power-present signal, and (3) whether the indicator can be switched without electrically fighting the charger. USB connected/enumerated is not a universal substitute for external power detection.
+
+Until those facts are verified, preserve the battery indicator's existing autonomous behaviour. Do not probe undocumented pins, change their direction, or infer unplugged state from sys.batt_raw.
+
 ## Acceptance criteria
 
 - No unverified charger pin or GPIO output is added.
