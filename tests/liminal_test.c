@@ -1173,41 +1173,40 @@ static void fake_held_send(const uint8_t *on)   /* the peer's HELD: the notes it
 }
 static int fake_says_held(uint32_t n) { return n >= HELD_LO && (fake_held[(n - HELD_LO) / 7u] >> ((n - HELD_LO) % 7u) & 1u); }
 
-static void held_tests(void)                     /* (inside synaptic_tests: the two nodes linked) */
+static void held_tests(void)                     /* remote note lifecycle is deliberately not a local gate source */
 {
     static uint8_t on[128];
-    uint32_t i, e0, rnd = 12345u, stuck = 0, wrong = 0;
+    uint32_t i, e0, rnd = 12345u, wrong = 0;
     memset(on, 0, sizeof on);
     synth_kill();
     memset(ev_held, 0, sizeof ev_held);
-    fake_play(SN_NOTE_ON, 70, 100);              /* its note off never comes */
-    run_ms(20);
     e0 = syn_held_ends;
+    fake_play(SN_NOTE_ON, 70, 100);              /* a peer's note must not open a local gate */
+    run_ms(20);
+    fake_held_send(on);                          /* nor can a remote HELD create/release one */
+    run_ms(20);
     fake_held_send(on);
     run_ms(20);
-    check("HELD: a note heard on, missing once from the peer's HELD, still sounds", held() == 1u);
-    fake_held_send(on);
-    run_ms(20);
-    check("... missing twice: it ends, as if its note off had come", held() == 0u && syn_held_ends == e0 + 1u);
+    check("BLE note and HELD ingress never creates a local voice", held() == 0u &&
+          syn_held_ends == e0 && !ev_held[70]);
     on[72] = 1;
     fake_play(SN_NOTE_ON, 72, 100);
     for (i = 0; i < 4u; i++) {
         fake_held_send(on);
         run_ms(20);
     }
-    check("... a note in every HELD keeps sounding", held() == 1u);
+    check("a remote HELD snapshot cannot hold or retrigger a local note", held() == 0u && !ev_held[72]);
     fake_play(SN_NOTE_OFF, 72, 0);
     on[72] = 0;
     run_ms(20);
-    memset(fake_held, 0, sizeof fake_held);      /* this node's HELD: its key while held, then not */
+    memset(fake_held, 0, sizeof fake_held);
     fm1_in.notes = 1u << key_of_c4();
     run_ms(600);
-    check("... this node's HELD names its held key (C4)", fake_says_held(60));
+    check("local keyboard HELD still reports its held key (C4)", fake_says_held(60));
     fm1_in.notes = 0;
     run_ms(600);
-    check("... and not once it is let go", !fake_says_held(60));
-    e0 = syn_held_ends;
-    for (i = 0; i < 400u; i++) {                 /* a lossy link: a fifth of the note offs lost, HELD as it is */
+    check("local keyboard HELD clears when the key is released", !fake_says_held(60));
+    for (i = 0; i < 400u; i++) {                 /* lossy remote note/HELD traffic remains inert */
         uint32_t n = 40u + (rnd >> 8) % 40u;
         rnd = rnd * 1103515245u + 12345u;
         if (!on[n]) {
@@ -1222,7 +1221,7 @@ static void held_tests(void)                     /* (inside synaptic_tests: the 
         if (i % 64u == 63u)
             fake_held_send(on);
     }
-    for (i = 0; i < 128u; i++)                   /* (the peer lets go of the rest; some of these offs lost too) */
+    for (i = 0; i < 128u; i++)
         if (on[i]) {
             on[i] = 0;
             rnd = rnd * 1103515245u + 12345u;
@@ -1233,19 +1232,18 @@ static void held_tests(void)                     /* (inside synaptic_tests: the 
         fake_held_send(on);
         run_ms(500);
     }
-    stuck = held();
     for (i = 0; i < 128u; i++)
         wrong += ev_held[i] != 0u;
-    check("... a lossy link (a fifth of the note offs lost): nothing hangs after HELD", stuck == 0u && wrong == 0u &&
-          syn_held_ends - e0 >= 10u);
+    check("lossy remote note lifecycle traffic never leaves a hanging local voice",
+          held() == 0u && wrong == 0u && syn_held_ends == e0);
     memset(fake_got, 0, sizeof fake_got);
     fm1_in.notes = 1u << key_of_c4();
     run_ms(20);
-    keys_panic_req = 1;                          /* (everything here ends) */
+    keys_panic_req = 1;
     run_ms(20);
     fm1_in.notes = 0;
     run_ms(20);
-    check("ALL OFF here: the peer is told (its copies of our notes end)", fake_got[SN_ALL_OFF] == 1);
+    check("local ALL OFF is still sent to the peer", fake_got[SN_ALL_OFF] == 1);
     synth_kill();
     memset(ev_held, 0, sizeof ev_held);
 }
@@ -1276,19 +1274,19 @@ static void synaptic_tests(void)
 
     fake_play(SN_NOTE_ON, 72, 100);
     run_ms(10);
-    check("the peer's note sounds here (PLAY)", held() == 1u && sys.last_note == 72u);
+    check("BLE peer NOTE_ON is observed but never opens a local gate", held() == 0u && sys.last_note != 72u);
     memset(fake_got, 0, sizeof fake_got);
     run_ms(10);
-    check("... and is never sent back to it (no loop)", fake_got[SN_NOTE_ON] == 0);
+    check("blocked peer note is never echoed back", fake_got[SN_NOTE_ON] == 0);
     fake_play(SN_NOTE_OFF, 72, 0);
     run_ms(10);
-    check("its note off ends it", held() == 0u);
+    check("BLE peer NOTE_OFF cannot alter local note state", held() == 0u);
 
     fake_play(SN_NOTE_ON, 74, 100);
-    run_ms(10);
     fake.send = 0;                               /* the peer goes silent (no HELLO, nothing) */
     run_ms(4000);
-    check("the peer gone (no HELLO for 3.5 s): forgotten, its note released", sn_peers(&syn) == 0u && held() == 0u);
+    check("peer expiry cleans network state without releasing local notes", sn_peers(&syn) == 0u && held() == 0u);
+    fake.send = fake_tx;
     fake.send = fake_tx;
     run_ms(1500);
     k = sn_peer_find(&syn, fake.id);
@@ -1299,12 +1297,9 @@ static void synaptic_tests(void)
     synth_kill();
     fake_play(SN_NOTE_ON, 60, 100);
     run_ms(20);
-    check("ECHO: the peer's note sounds at once", sys.last_note == 60u);
-    run_ms(600);                                 /* (a beat at 120 BPM: 500 ms) */
-    check("... and again a beat later, a fifth up", sys.last_note == 67u && held() == 2u);
-    fake_play(SN_NOTE_OFF, 60, 0);
+    check("ECHO cannot turn a peer note into a local voice", held() == 0u);
     run_ms(600);
-    check("... both end when it lets go", held() == 0u);
+    check("ECHO timing may run, but its delayed fifth never becomes a gate", held() == 0u);
 
     c->mode = IM_CALL;
     synth_kill();
@@ -1314,12 +1309,12 @@ static void synaptic_tests(void)
     fake_play(SN_NOTE_ON, 64, 100); run_ms(150); fake_play(SN_NOTE_OFF, 64, 0); run_ms(50);
     fake_play(SN_NOTE_ON, 67, 100); run_ms(150); fake_play(SN_NOTE_OFF, 67, 0);
     run_ms(300);
-    check("CALL: the phrase is heard, not played as it comes", held() == 0u && !fake_got[SN_NOTE_ON]);
+    check("CALL observes no usable remote phrase and opens no gate", held() == 0u && !fake_got[SN_NOTE_ON]);
     run_ms(1200);
-    check("... then answered, mirrored round its first note (C E G -> C G# F)",
-          fake_notes[60] == 1 && fake_notes[56] == 1 && fake_notes[53] == 1);
+    check("CALL cannot synthesize a reply from blocked remote notes",
+          fake_notes[60] == 0 && fake_notes[56] == 0 && fake_notes[53] == 0);
     run_ms(500);
-    check("... the answer ends (no note left sounding)", held() == 0u);
+    check("no delayed CALL note remains sounding", held() == 0u);
 
     c->mode = IM_MUTATION;
     c->influence = 127;
@@ -1339,19 +1334,19 @@ static void synaptic_tests(void)
         check("... and ours back when GRAFT is off", sys.character == 0u && sys.lvl[0] != 110u);
     }
 
-    c->mode = IM_FUSION;                         /* FUSION: into the harmony held here */
+    c->mode = IM_FUSION;                         /* remote note frames are inert, local harmony is unchanged */
     synth_kill();
-    midi_in(1, 0x90, 60, 100);                   /* (C and G held here) */
+    midi_in(1, 0x90, 60, 100);
     midi_in(1, 0x90, 67, 100);
     run_ms(5);
-    fake_play(SN_NOTE_ON, 63, 100);              /* (the peer plays D#: nearest held pitch class C or G -> ...) */
+    fake_play(SN_NOTE_ON, 63, 100);
     run_ms(10);
-    check("FUSION: the peer's D#4 joins the C-G held here (moves to C)", sys.last_note == 60u || sys.last_note == 67u);
+    check("FUSION cannot insert a peer note into the locally held C-G harmony", held() == 2u);
     fake_play(SN_NOTE_OFF, 63, 0);
     run_ms(10);
     midi_in(1, 0xB0, 123, 0);
     run_ms(10);
-    check("... and its note off ends the note it was moved to", held() == 0u);
+    check("local ALL NOTES OFF still ends the local harmony", held() == 0u);
 
     c->mode = IM_COLLECTIVE;                     /* COLLECTIVE: this node has the higher ID? the lower leads */
     {

@@ -69,6 +69,15 @@ int main(void)
     check("ADV_IND with MIDI UUID is listed", count == 1u && tab.e[idx[0]].midi);
     check("advertiser address and RSSI are retained",
           !memcmp(tab.e[idx[0]].addr, addr, 6) && tab.e[idx[0]].rssi == 0x1210u);
+    check("first RSSI report seeds filtered strength and confidence",
+          tab.e[idx[0]].strength == ble_scan_strength(0x1210u) && tab.e[idx[0]].confidence == 32u);
+    {
+        uint8_t before = tab.e[idx[0]].strength;
+        ble_scan_add(&tab, pdu, pdu_n, 0x0010u, 1005u);
+        check("RSSI filter smooths later samples instead of jumping",
+              tab.e[idx[0]].strength != ble_scan_strength(0x0010u) &&
+              tab.e[idx[0]].confidence == 64u && tab.e[idx[0]].strength != before);
+    }
 
     n = make_name_ad(data, 0x08, "Key");
     pdu_n = make_pdu(pdu, 0x04, addr, data, n);
@@ -85,7 +94,7 @@ int main(void)
     ble_scan_add(&tab, pdu, pdu_n, 0x1210u, 1030u);
     check("shortened name cannot replace complete name", !strcmp(tab.e[idx[0]].name, "Keys Plus"));
 
-    /* A scan response alone cannot create a device, and non-connectable adverts are ignored. */
+    /* A scan response alone cannot create a device; non-connectable adverts are presence-only. */
     ble_scan_clear(&tab);
     n = make_name_ad(data, 0x09, "Orphan");
     pdu_n = make_pdu(pdu, 0x04, addr, data, n);
@@ -94,18 +103,28 @@ int main(void)
     n = make_midi_ad(data, 1);
     pdu_n = make_pdu(pdu, 0x02, addr, data, n); /* ADV_NONCONN_IND */
     ble_scan_add(&tab, pdu, pdu_n, 0x1000u, 2010u);
-    check("non-connectable advertisement is ignored", ble_scan_list(&tab, idx) == 0u && tab.ignored_type == 1u);
+    check("non-connectable advertiser is visible only in presence view",
+          ble_scan_list(&tab, idx) == 0u && ble_scan_presence_list(&tab, idx) == 1u &&
+          !tab.e[idx[0]].connectable && tab.ignored_type == 0u);
+    {
+        uint8_t other[6] = {6,5,4,3,2,1};
+        n = make_name_ad(data, 0x09, "Beacon");
+        pdu_n = make_pdu(pdu, 0x06, other, data, n); /* ADV_SCAN_IND */
+        ble_scan_add(&tab, pdu, pdu_n, 0x1110u, 2020u);
+        check("scannable advertiser joins the independent presence view",
+              ble_scan_presence_list(&tab, idx) == 2u && ble_scan_list(&tab, idx) == 0u);
+    }
 
     /* An unconfirmed connectable advertiser is upgraded when its scan response carries the service UUID. */
     ble_scan_clear(&tab);
     data[0] = 2; data[1] = 0x01; data[2] = 0x06;
     pdu_n = make_pdu(pdu, 0x00, addr, data, 3);
     ble_scan_add(&tab, pdu, pdu_n, 0x1010u, 3000u);
-    check("advertiser without UUID stays unconfirmed", ble_scan_list(&tab, idx) == 0u);
+    check("advertiser without UUID stays presence-only", ble_scan_list(&tab, idx) == 0u && ble_scan_presence_list(&tab, idx) == 1u);
     n = make_midi_ad(data, 0);
     pdu_n = make_pdu(pdu, 0x04, addr, data, n);
     ble_scan_add(&tab, pdu, pdu_n, 0x1010u, 3010u);
-    check("scan response upgrades advertiser to BLE-MIDI", ble_scan_list(&tab, idx) == 1u);
+    check("scan response upgrades connectable advertiser to BLE-MIDI", ble_scan_list(&tab, idx) == 1u && ble_scan_presence_list(&tab, idx) == 1u);
 
     /* The table is bounded, protects recently seen MIDI entries, then evicts the stalest after 2 s. */
     ble_scan_clear(&tab);

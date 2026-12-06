@@ -210,6 +210,12 @@ int ble_app_scan_start(void) { return -1; }
 uint8_t ble_app_scan_count(void) { return 0u; }
 int ble_app_scan_device(uint8_t index, char name[24], int *rssi)
 { (void)index; if (name) name[0] = 0; if (rssi) *rssi = 0; return -1; }
+uint8_t ble_app_presence_count(void) { return 0u; }
+int ble_app_presence_device(uint8_t index, char name[24], uint8_t *strength,
+                            uint8_t *confidence, uint32_t *age_ms, int *selected)
+{ (void)index; if (name) name[0] = 0; if (strength) *strength = 0u;
+  if (confidence) *confidence = 0u; if (age_ms) *age_ms = 0u; if (selected) *selected = 0; return -1; }
+int ble_app_presence_select(int index) { (void)index; return -1; }
 int ble_app_connect(uint8_t index) { (void)index; return -1; }
 void ble_app_disconnect(void) {}
 void ble_app_task(void) {}

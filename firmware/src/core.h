@@ -19,6 +19,10 @@ uint8_t ble_app_status(void);
 int ble_app_scan_start(void);
 uint8_t ble_app_scan_count(void);
 int ble_app_scan_device(uint8_t index, char name[24], int *rssi);
+uint8_t ble_app_presence_count(void);
+int ble_app_presence_device(uint8_t index, char name[24], uint8_t *strength,
+                           uint8_t *confidence, uint32_t *age_ms, int *selected);
+int ble_app_presence_select(int index);          /* -1 clears; otherwise selects a live presence slot */
 int ble_app_connect(uint8_t index);
 void ble_app_disconnect(void);
 void ble_app_task(void);
