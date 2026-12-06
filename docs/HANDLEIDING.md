@@ -19,6 +19,10 @@ stuurt toonhoogte, klank, beweging, ritme en ruimte tegelijk) en meerdere FM-1's
 Boven: het speelmodel (KEYS, ORBIT ...), het karakter, de modus en de vijf zones met hun niveau. De bogen tussen de
 zones zijn de koppelingen (een hoge boog: sterk; de kleur: versterkend of tegenwerkend). Onder: de **visuele wereld**
 met de klinkende stemmen, daaronder noot, octaaf, stemmen, tempo, de tweede core en de CPU-belasting.
+Elke noot die begint laat in de wereld een spoor na dat in ruim een halve seconde uitdooft (CONSTELLATION: een
+rimpeling, ORGANISM: een knop op het membraan, TERRAIN: een puls uit de grond). De kleur zegt wie de noot begon: jij
+(accent), een andere LIMINAL (wit) of het instrument zelf (echo, tak, voorstel van de Behaviour Engine: themakleur).
+Bij CPU-druk verdwijnen deze sporen als eerste.
 
 ## Bediening
 
@@ -33,7 +37,7 @@ met de klinkende stemmen, daaronder noot, octaaf, stemmen, tempo, de tweede core
 | HOME + ALGORITHM | hoe sterk de koppelingen werken |
 | HOME + PRESETS | het speelmodel |
 | HOME + SELECT | de visuele wereld |
-| SAVE | bewaart alles (octaaf, karakter, modus, niveaus, tempo, koppeling, speelmodel, wereld, node-ID) |
+| SAVE | bewaart alles (octaaf, karakter, modus, niveaus, tempo, koppeling, speelmodel, wereld, node-ID, het onthouden motief) |
 | GLO | 1× NETWORK (BLE MIDI), 2× SYNAPTIC, 3× DIAG (meetwaarden), 4× terug |
 | MASTER | volume |
 
@@ -66,6 +70,10 @@ het motief), VARIATE (ritmische variant), BRANCH (het motief een stap verder) of
 motief; zodra jij speelt, stopt het meteen. Welke volgorde, hangt van de wereld af (HERBARIUM groeit, TESLA vonkt,
 MYCELIUM antwoordt). Onderaan het scherm staat wat hij doet. In MATRIX en MORPH doet het instrument alleen wat je
 speelt.
+
+**Geheugen.** Het laatste motief van twee of meer noten wordt onthouden; SAVE bewaart het mee. Speel in ECOSYSTEM één
+noot en laat een tel stilte: het onthouden motief komt terug, verschoven zodat het op jouw noot begint, en de
+voorstellen werken daarmee verder. Zonder onthouden motief gebeurt er na één noot niets; het begint nooit vanzelf.
 
 ## Speelmodellen (HOME + PRESETS)
 

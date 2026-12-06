@@ -23,6 +23,15 @@ Daarbij Memory MVP (fase 5): het opgeslagen record met versie en CRC.
 - Volgende: de testmatrix rij 1-9 meten; fase 4 (Canvas MVP: visuele reactie op events, gemeten redraw); fase 6
   (BLE DUET op twee apparaten).
 
+## Stand v0.6.0 (6 dec.)
+
+- Eén firmwarebestand met BLE MIDI ingebouwd (sinds v0.5.0).
+- Fase 4, Canvas MVP: elke noot laat een uitdovend spoor in de wereld, gekleurd naar de bron (speler, peer,
+  instrument). Begrensd (12 sporen) en als eerste uit bij CPU-druk. Te meten: UI MAX in DIAG met veel noten.
+- Memory na de MVP (blauwdruk §6): het laatste motief wordt onthouden en met SAVE bewaard; één noot plus een tel stilte
+  in ECOSYSTEM roept het op. Oude LIM3-records (v0.3-v0.5) blijven leesbaar.
+- Volgende: hardwaremetingen (rij 1-9, de B3-flash), BLE DUET op twee FM-1's.
+
 
 Stand 5 december 2026. Dit document legt de LIMINAL-basis (deze repo) naast het werkdocument v2.0
 (`LIMINAL_WORKDOCUMENT_v2.0.md`) en het BLE-MIDI-werk in HAWK CHUA (`docs/ble/`, gekopieerd van de branch

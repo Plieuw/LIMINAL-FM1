@@ -24,5 +24,7 @@ Labels: **PROPOSED** (an idea), **IMPLEMENTED** (code present), **HOST-TESTED** 
 | Behaviour Engine REPEAT / ANSWER / VARIATE / BRANCH / REST (ECOSYSTEM; DRIFT = ECOSYSTEM's drift) | HOST-TESTED | liminal_test: proposes after a pause, at most 3, seeded, yields when played over, not in MATRIX, rests under pressure; in the fuzz | — |
 | DSP primitive 1: MATTER wavefolder (per species; off on high notes; off first under pressure) | HOST-TESTED | liminal_test: partials added, in range, off at pressure 3; every character x mode bit for bit on two cores | cost to measure (row 4: TESLA) |
 | CPU guard levels (visual detail, behaviour, fold, then voices) | HOST-TESTED | liminal_test, ui_shot | — |
-| Musical Memory beyond one state (motifs, lineage) | PROPOSED | | — |
+| Playable Canvas MVP: every note start leaves a fading mark in the world's grammar, coloured by its source (player / peer / the instrument); off under CPU pressure | HOST-TESTED | ui_shot: 13-15_canvas_* (three sources, three worlds); lossy 32-entry audio->main ring, at most 12 marks | redraw cost: UI MAX in DIAG |
+| Musical Memory: the last motif kept and saved (LIM3 v0.5, v0.4 records still read); one note + a beat's silence in ECOSYSTEM calls it up, transposed | HOST-TESTED | liminal_test memory_tests; ui_shot: saved, v0.4 record | — |
+| Musical Memory beyond one motif (lineage, garden) | PROPOSED | | — |
 | Multiple BLE links, GATT control plane | PROPOSED | | — |
