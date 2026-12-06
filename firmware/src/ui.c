@@ -233,6 +233,7 @@ static int settings_save(void)           /* 0 = saved */
 /* ------------------------------------------------------------ screen --- */
 static const char *const ZONE_NAME[ND] = {"PITCH", "MATERIE", "LEVEN", "PULSE", "WERELD"};
 static const char *const ZONE_CELL[ND] = {"PITCH", "MATERIE", "LEVEN", "PULSE", "WERELD"};
+static const char *const MODEL_GRAMMAR[NPM] = {"CHROMATIC", "FIFTHS", "BRANCH", "GLIDE", "OBJECT"};
 
 static void note_name(char *b, uint32_t n)
 {
@@ -518,25 +519,62 @@ static void draw_top(void)                       /* rows 0 .. 115 */
         cv_text(8, 17, &AF_S, "SPECIES", T_DIM);
         cv_text(8, 27, &AF_L, c->name, T_TEXT);
         cv_text(8, 51, &AF_S, PM_NAME[sys.model % NPM], T_THEME);
+        cv_text_r(178, 51, &AF_S, MODEL_GRAMMAR[sys.model % NPM], T_MID, T_BG);
         cv_text(8, 65, &AF_S, MODE_NAME[sys.mode % NMODES], T_MID);
 
-        /* The character's cosmographic seal. */
-        for (j = 0; j <= 12; j++) {
-            uint32_t th = (uint32_t)j * 0x15555555u;
-            int32_t x = 204 + (int32_t)((int64_t)sine_at(th + 0x40000000u) * 20 >> 23);
-            int32_t y = 43 + (int32_t)((int64_t)sine_at(th) * 20 >> 23);
-            if (j) {
-                uint32_t pth = (uint32_t)(j - 1) * 0x15555555u;
-                int32_t px = 204 + (int32_t)((int64_t)sine_at(pth + 0x40000000u) * 20 >> 23);
-                int32_t py = 43 + (int32_t)((int64_t)sine_at(pth) * 20 >> 23);
-                cv_line(px, py, x, y, T_DIM);
+        /* One of five model grammars: an emblem for the way physical keys relate.
+         * These are symbolic signatures, not extra controls or claims about hidden key sensors. */
+        if (sys.model == 0u) {                    /* KEYS: a measured chromatic ladder */
+            cv_line(188, 27, 220, 27, T_DIM);
+            cv_line(188, 43, 220, 43, T_DIM);
+            cv_line(188, 59, 220, 59, T_DIM);
+            for (j = 0; j < 9u; j++) {
+                int32_t x = 190 + (int32_t)j * 4;
+                cv_line(x, 27, x, 34 + (int32_t)(j & 1u) * 3, j % 3u ? T_MID : T_THEME);
+                cv_line(x, 52 - (int32_t)(j & 1u) * 3, x, 59, T_DIM);
             }
-            if (j < 12u && (j & 1u) == 0u) cv_pset(x, y, T_THEME);
+        } else if (sys.model == 1u) {             /* ORBIT: the fifth-cycle, 7 steps around 12 */
+            for (j = 0; j < 12u; j++) {
+                uint32_t t0 = j * 0x15555555u;
+                uint32_t t1 = ((j + 7u) % 12u) * 0x15555555u;
+                int32_t x0 = 204 + (int32_t)((int64_t)sine_at(t0 + 0x40000000u) * 18 >> 23);
+                int32_t y0 = 43 + (int32_t)((int64_t)sine_at(t0) * 18 >> 23);
+                int32_t x1 = 204 + (int32_t)((int64_t)sine_at(t1 + 0x40000000u) * 18 >> 23);
+                int32_t y1 = 43 + (int32_t)((int64_t)sine_at(t1) * 18 >> 23);
+                cv_line(x0, y0, x1, y1, j & 1u ? T_DIM : T_THEME);
+            }
+            cv_frame(201, 40, 7, 7, T_ACCENT);
+        } else if (sys.model == 2u) {             /* MYCELIUM: one root, three branching generations */
+            cv_line(204, 59, 204, 43, T_THEME);
+            cv_line(204, 43, 194, 33, T_MID);
+            cv_line(204, 43, 214, 33, T_MID);
+            cv_line(194, 33, 190, 25, T_DIM);
+            cv_line(194, 33, 198, 24, T_DIM);
+            cv_line(214, 33, 210, 24, T_DIM);
+            cv_line(214, 33, 220, 26, T_DIM);
+            cv_rect(201, 56, 7, 7, T_ACCENT);
+            cv_rect(187, 22, 6, 6, T_THEME);
+            cv_rect(217, 23, 6, 6, T_THEME);
+        } else if (sys.model == 3u) {             /* FLUX: a continuous path with a return */
+            int32_t px = 186, py = 43;
+            for (j = 1; j <= 12u; j++) {
+                int32_t x = 186 + (int32_t)j * 3;
+                int32_t y = 43 + (int32_t)(sine_at(j * 0x15555555u) * 17 >> 23);
+                cv_line(px, py, x, y, j & 1u ? T_THEME : T_MID);
+                px = x; py = y;
+            }
+            cv_line(218, 37, 224, 43, T_ACCENT);
+            cv_line(224, 43, 218, 49, T_ACCENT);
+        } else {                                  /* TOTEM: three persistent object seals */
+            for (j = 0; j < 3u; j++) {
+                int32_t y = 27 + (int32_t)j * 16;
+                cv_line(204, y - 6, 212, y, T_MID);
+                cv_line(212, y, 204, y + 6, T_THEME);
+                cv_line(204, y + 6, 196, y, T_MID);
+                cv_line(196, y, 204, y - 6, T_DIM);
+                cv_pset(204, y, T_ACCENT);
+            }
         }
-        cv_frame(201, 40, 7, 7, T_ACCENT);
-        cv_line(204, 23, 204, 63, T_DIM);
-        cv_line(184, 43, 224, 43, T_DIM);
-        cv_line(204, 43, 214, 32, T_THEME);
 
         /* The existing coupling matrix is rendered as fine marginal connections. */
         for (i = 0; i < ND; i++)
