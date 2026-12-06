@@ -1,4 +1,6 @@
 # LIMINAL — The Living Effects
+
+> Shared folio source of truth: [LIMINAL — Voynich Folio Atlas](LIMINAL_VOYNICH_FOLIO_ATLAS.md).
 ## Ensoniq-inspired FX architecture and Morphic keyboard interaction
 
 **Branch:** `ui/voynich-codex`  
