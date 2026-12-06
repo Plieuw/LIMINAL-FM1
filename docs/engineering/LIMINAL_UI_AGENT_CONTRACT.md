@@ -51,6 +51,8 @@ Do not implement these as arbitrary visual effects. Each connection must map to 
 ## 4. Interaction and navigation
 
 - Physical FM1 controls remain the primary and dependable way to operate the instrument.
+- The Morphic Keyboard is the primary creative surface. The UI must reveal the real 27-key field, current key roles and live key events before adding ornamental manuscript detail. Follow `LIMINAL_PHYSICAL_CONTROL_AUDIT.md` for the source-backed hardware inventory and active/unassigned control status.
+- Never imply key velocity, pressure, aftertouch or encoder push actions: they are not exposed by the current input implementation.
 - Every essential sound and performance function must remain reachable; no feature may exist only as a hidden gesture or visual affordance.
 - Preserve established encoder, button, LED, MIDI and performance-control behavior unless a change is explicitly documented and agreed.
 - Make the current focus, selected parameter and available action legible on the small display.

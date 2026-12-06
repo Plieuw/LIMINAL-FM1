@@ -231,8 +231,8 @@ static int settings_save(void)           /* 0 = saved */
 }
 
 /* ------------------------------------------------------------ screen --- */
-static const char *const ZONE_NAME[ND] = {"PITCH", "TIMBRE", "MOTION", "RHYTHM", "SPACE"};
-static const char *const ZONE_CELL[ND] = {"PITCH", "TIMBRE", "MOTION", "RHYTM", "SPACE"};   /* (what fits a cell) */
+static const char *const ZONE_NAME[ND] = {"PITCH", "MATERIE", "LEVEN", "PULSE", "WERELD"};
+static const char *const ZONE_CELL[ND] = {"PITCH", "MATERIE", "LEVEN", "PULSE", "WERELD"};
 
 static void note_name(char *b, uint32_t n)
 {
@@ -510,7 +510,7 @@ static void draw_top(void)                       /* rows 0 .. 115 */
     char b[24], v[8];
     cv_begin(240, 116, T_BG);
     if (sys.world == 3u) {                       /* MANUSCRIPT: controls become an illuminated folio index */
-        static const char *const FOLIO_ZONE[5] = {"PITCH", "TIMBR", "MOTION", "RHYTHM", "SPACE"};
+        static const char *const FOLIO_ZONE[5] = {"PITCH", "MATERIE", "LEVEN", "PULSE", "WERELD"};
         int32_t j;
         cv_line(7, 15, 233, 15, T_DIM);
         cv_text(8, 2, &AF_S, "LIMINAL  /  CODEX", T_THEME);
@@ -561,8 +561,10 @@ static void draw_top(void)                       /* rows 0 .. 115 */
             cv_line(cx, 94 - h, cx + 5, 98 - h, T_THEME);
             cv_text(x, 101, &AF_S, FOLIO_ZONE[j], lv ? T_TEXT : T_DIM);
             if (j) {
+                static const char *const KNOB_ID[5] = {"", "K1", "K2", "K3", "K4"};
                 fmt_int(v, lv);
                 cv_text_r(x + 34, 82, &AF_S, v, T_MID, T_BG);
+                cv_text_r(x + 44, 101, &AF_S, KNOB_ID[j], T_MID, T_BG);
             } else cv_text_r(x + 34, 82, &AF_S, "KEY", T_MID, T_BG);
         }
         cv_blit(0, 0);
@@ -845,11 +847,7 @@ static void world_terrain(void)                  /* the notes as places: the key
         cv_pset(x, 76 - h, T_THEME);
         cv_pset(x + 1, 76 - h, T_THEME);
     }
-    for (k = 0; k < NKEYS; k++)                  /* the keys held, below */
-        if (fm1_in.notes >> k & 1u) {
-            int32_t kx = (int32_t)k * 239 / (int32_t)(NKEYS - 1u);
-            cv_rect(kx - 1, 77, 3, 3, T_ACCENT);
-        }
+    /* Held-key state is rendered once by draw_key_register() across every visual lens. */
 }
 
 
@@ -978,9 +976,38 @@ static void world_manuscript(void)
     }
     cv_text(184, 1, &AF_S, "ASTROLABE", T_MID);
 }
+/* A persistent 27-key register: the physical keyboard is the instrument's primary surface.
+ * This is a note-index folio, not a virtual/touch keyboard. Only real key-down and TOTEM states light it. */
+static void draw_key_register(void)
+{
+    uint32_t k;
+    char lo_name[8], hi_name[8], range[20];
+    int32_t lo = KEY_BASE_NOTE + 12 * sys.octave;
+    note_name(lo_name, (uint32_t)lo);
+    note_name(hi_name, (uint32_t)(lo + (int32_t)NKEYS - 1));
+    str_cpy(range, lo_name, sizeof range);
+    ui_cat(range, sizeof range, " - ");
+    ui_cat(range, sizeof range, hi_name);
+    cv_text(2, 76, &AF_S, "KEYS", T_THEME);
+    cv_text_r(238, 76, &AF_S, range, T_MID, T_BG);
+    cv_line(25, 82, 176, 82, T_DIM);
+    for (k = 0; k < NKEYS; k++) {
+        int32_t x = 26 + (int32_t)(k * 150u) / (NKEYS - 1u);
+        uint16_t ink = (fm1_in.notes >> k) & 1u ? T_ACCENT :
+                       totem_on[k] ? T_THEME : T_DIM;
+        int32_t h = (k % 12u == 0u || k == NKEYS - 1u) ? 5 : 3;
+        cv_line(x, 82 - h, x, 82, ink);
+        if ((fm1_in.notes >> k) & 1u)
+            cv_rect(x - 1, 77, 3, 3, T_ACCENT);
+        else if (totem_on[k])
+            cv_rect(x - 1, 78, 3, 2, T_THEME);
+    }
+}
+
 static void draw_bottom(void)                    /* rows 116 .. 239 */
 {
-    char b[40], v[12];
+    char b[56], v[12];
+    int home = (fm1_in.buttons & btn_bit(B_HOME)) != 0u;
     cv_begin(240, 124, T_BG);
     cv_rect(0, 0, 240, 1, T_LINE);
     if (sys.world == 1u)
@@ -994,6 +1021,7 @@ static void draw_bottom(void)                    /* rows 116 .. 239 */
     canvas_memory();                           /* the remembered phrase: a quiet trace in the current world */
     canvas_take();
     canvas_marks();
+    draw_key_register();                        /* persistent reference to the real Morphic Keyboard */
     if (sys.last_note < 128u)
         note_name(b, sys.last_note);
     else
@@ -1010,7 +1038,9 @@ static void draw_bottom(void)                    /* rows 116 .. 239 */
     fmt_int(v, sys.bpm); ui_cat(b, sizeof b, v);
     ui_cat(b, sizeof b, " BPM");
     cv_text(ink_in(&AF_S, b, 240), 84, &AF_S, b, T_TEXT);
-    if (ui_event_ms && fm1_ms - ui_event_ms < 2000u)
+    if (home && sys.page == PAGE_MORPHIC)
+        str_cpy(b, "HOME: PRESETS=MODEL SELECT=WORLD ALGO=COUPLING", sizeof b);
+    else if (ui_event_ms && fm1_ms - ui_event_ms < 2000u)
         str_cpy(b, ui_event, sizeof b);
     else if (beh.acting != NBH) {                /* the Behaviour Engine proposes */
         str_cpy(b, "LIMINAL: ", sizeof b);
@@ -1027,7 +1057,7 @@ static void draw_bottom(void)                    /* rows 116 .. 239 */
         ui_cat(b, sizeof b, "%   ");
         ui_cat(b, sizeof b, UI_VERSION);
     }
-    cv_text(ink_in(&AF_S, b, 240), 104, &AF_S, b, ui_event_ms || beh.acting != NBH ? T_THEME : T_DIM);
+    cv_text(ink_in(&AF_S, b, 240), 104, &AF_S, b, home || ui_event_ms || beh.acting != NBH ? T_THEME : T_DIM);
     cv_blit(0, 116);
 }
 

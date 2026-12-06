@@ -27,3 +27,17 @@ The MANUSCRIPT canvas now reads as a compact illustrated codex page rather than 
 - The first CI attempt exposed two `cv_text_r` calls missing the required canvas-background argument; both are fixed in commit `8ae7941`.
 - **Not yet verified:** a fresh CI run for the fix, generated screenshots, actual FM1 rendering, frame cost and hardware LED behaviour.
 - This change is a UI source implementation, not a flashable or hardware-tested beta.
+
+## Physical-first reframe
+
+A source-audited physical-control inventory is documented in `LIMINAL_PHYSICAL_CONTROL_AUDIT.md`. The Morphic Keyboard is now treated as the primary visual anchor rather than a secondary input beneath the manuscript art.
+
+- A persistent 27-position key-register has been added to the lower edge of all four visual lenses.
+- It reflects only actual held-key state and persistent TOTEM objects; it does not invent velocity, pressure or aftertouch.
+- It is a note-index folio, not a virtual/touch keyboard. Existing key ordering and physical control mappings remain unchanged.
+- Held-key feedback is rendered once by the shared register in every lens; TERRAIN no longer draws a competing second key strip. The 27 marks use the full register span with octave boundaries.
+- The audit records the 14 physical buttons, seven rotary encoders, MASTER pot and LED matrix, and distinguishes implemented actions from physically present but currently unassigned buttons.
+
+- The displayed lower and upper note names are calculated from `KEY_BASE_NOTE`, `NKEYS` and the current octave offset, so the register label follows OCT− / OCT+ truthfully.
+- Performance macro labels now use MATERIE, LEVEN, PULSE and WERELD, with K1–K4 identifiers in the MANUSCRIPT folio. Their technical mappings remain TIMBRE, MOTION, RHYTHM and SPACE; no control behaviour changed.
+- While HOME is physically held in performance context, the status line reveals its three real modifier actions: PRESETS = play model, SELECT = visual lens, ALGORITHM = Morphic Coupling. This is a temporary hint only; no gesture or mapping was added.
