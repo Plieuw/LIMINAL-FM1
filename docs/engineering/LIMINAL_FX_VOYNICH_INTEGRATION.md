@@ -7,7 +7,7 @@
 **Date:** 2026-12-06  
 **Integration base:** `main` at `0bd64114a9b82850b56318dfe9ea3c1d6640d2d2`  
 **UI design branch:** `ui/voynich-codex` (15 commits behind main, one unique source-audit commit)  
-**Status:** host-tested DSP/input milestone is present on main; encoder collision fixed; visual telemetry API and four-lens rendering remain open; no FM-1 hardware validation is claimed.
+**Status:** integrated in `main`: the DSP/input milestone, the public snapshot (`fx.h`), the four-lens FX rendering and the layout pass (§13) are done and host-tested; no FM-1 hardware validation yet.
 
 ## 1. Branch reconciliation
 

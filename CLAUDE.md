@@ -42,13 +42,18 @@ lines) gets them back. Before anything goes onto an FM-1:
   Dutch status log for the user: `docs/VOLGENDE-STAPPEN.md`; BLE: `docs/ble/`. Check what the FM-1 really has before
   assuming it.
 
-## The instrument as it is (v0.9.5)
+## The instrument as it is (v0.9.9)
 
 - Keys 0–11: one chromatic octave (OCT−/OCT+). Keys 12–26: five momentary triads (MATERIE, LEVEN, PULSE, WERELD,
   VERBINDING; ROOT/GROW/BLOOM), eased; two triads at once couple their dimensions (PAIRS); REC records a bar of them
   (KIEM). FX opens the effects layer (SELECT: OFF/ORBIT/ECHO; KNOB 1–4: MATTER MOTION TIME SPACE; the 15 keys are FX
   gestures there). PRESETS ends in HYBRID (bred from the last two species played). Physical controls and combinations
-  change only by an explicit, documented decision (§14); unassigned buttons stay unassigned until then.
+  change only by an explicit, documented decision (§14); SCL, ENV, LFO, EDIT stay unassigned until then.
+- Bluetooth since v0.9.9: incoming BLE channel-voice messages and SYNAPTIC note frames are dropped
+  (`ble_influence.h`, `synnet.c`): Bluetooth influences (PLACE, later TONE/TIME), it does not play notes. This turned
+  off the hardware-tested "BLE notes play" and DUET's note modes; it awaits the user's confirmation.
+- The screen's data: `fx.h`, `glyph.h`, `cosmo.h`, `beh_prepared()`; what may be drawn from what:
+  `docs/engineering/LIMINAL_SCREEN_TRUTH.md`. Lay text out with `text_w()` (AF_S: 15-px line, ink rows 3..11).
 - Every note goes through `firmware/src/events.c`; nothing else calls the synth.
 - The second core is always on (`sys.cpu2`); its fallback to one core must keep working: the two-core tests in
   `tests/liminal_test.c` compare every character × mode bit for bit and must stay green.
@@ -95,7 +100,7 @@ lines) gets them back. Before anything goes onto an FM-1:
 
 - Betas: `gh api -X POST repos/Plieuw/LIMINAL-FM1/actions/workflows/firmware.yml/dispatches -f ref=main
   -f 'inputs[release]=X.Y.Z' -f 'inputs[tested]=false'` → a pre-release with one `liminal.fwsc` (BLE MIDI built in).
-  One digit per part (`0.9.5`, not `0.10.0`). `tested=true` (the install page's full release) only after the user
+  One digit per part (`0.9.9`, then `1.0.0`; never `0.10.0`). `tested=true` (the install page's full release) only after the user
   confirms on hardware.
 - Dispatch only when that exact head is tested; a newer push to `main` cancels a running dispatch on `main`
   (concurrency per ref). When the other agents are pushing, put the tested head on its own branch and dispatch from

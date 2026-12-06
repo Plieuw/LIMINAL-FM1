@@ -1,7 +1,7 @@
 # LIMINAL — Morphic Keyboard Split: One Octave + Living Control Field
 
 **Branch:** `ui/voynich-codex`  
-**Status:** first firmware implementation committed; hardware/build validation is pending. The acceptance checks below remain the verification contract.  
+**Status:** implemented in `main` (v0.9.1 on); the firmware builds in CI and is host-tested; hardware validation is pending. The acceptance checks below remain the verification contract.  
 **Decision:** the 27 physical keys become a 12-key chromatic instrument plus a 15-key organic parameter field.
 
 ## 1. The new instrument

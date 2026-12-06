@@ -24,7 +24,15 @@ rimpeling, ORGANISM: een knop op het membraan, TERRAIN: een puls uit de grond). 
 (accent), een andere LIMINAL (wit) of het instrument zelf (echo, tak, voorstel van de Behaviour Engine: themakleur).
 Bij CPU-druk verdwijnen deze sporen als eerste.
 
-## Het klavier: één octaaf + het Morphic-veld (v0.10)
+## Het scherm (v0.9.8)
+
+Boven: het karakter, de modus en vijf vakjes: P (de toets zelf) en K1–K4 met naam en waarde. Midden: de visuele
+wereld. Onder: één rij met het octaafbereik, de 12 nottoetsen (vastgehouden: oplichtend) en de vijf groepjes als
+letter (M L P W V) met hun drie standen; welke stand je vasthoudt staat even in woorden op de statusregel. Helemaal
+onder: noot, octaaf, stemmen en tempo, en een regel voor meldingen, CPU en versie. HOME vasthouden toont
+"PRESETS MODEL  SELECT LENS  ALGO LINK".
+
+## Het klavier: één octaaf + het Morphic-veld (v0.9.1)
 
 - **De onderste 12 toetsen** spelen noten: één chromatisch octaaf (F tot E), te verschuiven met OCT− / OCT+.
 - **De bovenste 15 toetsen** spelen geen noten: het zijn vijf groepjes van drie die zolang je ze vasthoudt een dimensie
@@ -134,8 +142,13 @@ Aansluiten zoals op HAWK CHUA's BLE MIDI-pagina:
 | KNOB 3 DEVICE | een gevonden apparaat kiezen |
 | KNOB 4 LINK | verbinden of verbreken |
 
-Rood PLAY-lampje: er is een BLE-peer verbonden. Noten van BLE spelen zoals USB en TRS; de toetsen gaan ook via BLE
-uit. Valt de verbinding weg, dan worden de noten van de peer losgelaten.
+Rood PLAY-lampje: er is een BLE-peer verbonden. De toetsen gaan via BLE uit. **Sinds v0.9.9 spelen noten die via
+BLE binnenkomen hier niet meer** (ontwerpkeuze uit `LIMINAL_LIVING_FOLIO_BLUETOOTH_NETWORK.md`: Bluetooth beïnvloedt,
+maar speelt geen noten); USB en TRS spelen wel gewoon. Valt de verbinding weg, dan wordt alles van de peer losgelaten.
+
+**PLACE (sinds v0.9.9):** het NETWORK-scherm toont Bluetooth-apparaten in de buurt als een baan (sterkte en
+betrouwbaarheid van het signaal; geen afstand of richting). PRESETS kiest er één als PLACE, HOME + PRESETS laat los.
+Het verandert nu alleen het scherm, nog niet de klank.
 
 ## SYNAPTIC (GLO 2×)
 
@@ -149,7 +162,11 @@ nodes en hoe ze bereikt worden (lijn: direct, stippellijn: via een andere node).
 | KNOB 3 RECEIVE | wat van de peer wordt aangenomen |
 | KNOB 4 INFL. | hoe sterk de peer hier invloed heeft |
 
-- **PLAY**: zijn noten klinken hier.
+**Sinds v0.9.9 komen noten van een peer hier niet meer binnen** (zie BLE MIDI hierboven): PLAY, ECHO, CALL, FUSION en
+CASCADE sturen nog wel jouw noten weg, maar spelen die van de ander niet. MUTATION, GRAFT en COLLECTIVE (niveaus,
+karakter, tel) werken wel.
+
+- **PLAY**: zijn noten klinken hier (uit sinds v0.9.9).
 - **ECHO**: zijn noten klinken, en een tel later nog eens een kwint hoger en zachter.
 - **CALL**: call & response: zijn frase wordt gehoord en na een pauze hier beantwoord, gespiegeld rond de eerste noot;
   het antwoord gaat ook naar hem.

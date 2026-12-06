@@ -84,9 +84,11 @@ The four performance encoders retain their fixed meanings in the main performanc
 | OCT− / OCT+ | Shift octave; both held for five seconds enters update mode |
 | PLAY | Its LEDs report BLE peer / second-core status; the current UI input handler does not assign a press action |
 | ARP / SEQ | Their LEDs are used for beat / collective status; the current UI input handler does not assign a press action |
-| FX, SCL, ENV, LFO, EDIT, REC | Present in the physical panel map, but no action is assigned to their press events in the current UI input handler |
+| FX | Opens / closes the FX layer on the MORPHIC page (since v0.9.3, `ui.c`; `fx.c`) |
+| REC | KIEM: records a bar of Morphic gestures, again clears it (since v0.9.2, `kiem.c`) |
+| SCL, ENV, LFO, EDIT | Present in the physical panel map, but no action is assigned to their press events in the current UI input handler |
 
-**Important:** do not silently invent functions for the currently unassigned buttons. They are valuable physical affordances, but their future roles require an explicit firmware interaction design and hardware validation. Until then, the UI must not draw them as active controls or imply that they operate a feature. The FX button's proposed role is now specified in [The Living Effects](../architecture/LIMINAL_LIVING_EFFECTS.md): it opens a contextual FX layer; this remains a proposal until Stage A is implemented and tested.
+**Important:** do not silently invent functions for the currently unassigned buttons. They are valuable physical affordances, but their future roles require an explicit firmware interaction design and hardware validation. Until then, the UI must not draw them as active controls or imply that they operate a feature. The FX button's role from [The Living Effects](../architecture/LIMINAL_LIVING_EFFECTS.md) is implemented (host-tested).
 
 ### MASTER potentiometer
 

@@ -1,7 +1,7 @@
 # LIMINAL — Morphic Keyboard: Visual Implementation Blueprint
 
 **Branch:** `ui/voynich-codex`  
-**Status:** graphical implementation contract; no claim that the 12+15 key split or its LED state is implemented yet.  
+**Status:** graphical implementation contract. The 12+15 split, its LEDs and the screen register are implemented in `main` (host-tested; the register laid out in one row in v0.9.8); not hardware-validated.  
 **Purpose:** make the physical keyboard legible at a glance while preserving the living, manuscript-like character of LIMINAL.
 
 ## 1. Design decision: one instrument, two kinds of action

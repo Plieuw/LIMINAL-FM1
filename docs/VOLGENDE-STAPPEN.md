@@ -126,3 +126,17 @@ Gebouwd en op de host getest: Morphic-engine (5 dimensies, koppelingen, 3 modi, 
 ORBIT, MYCELIUM, FLUX, TOTEM), visuele werelden (CONSTELLATION, ORGANISM, TERRAIN), CPU-bewaking, BLE MIDI (HAWK
 CHUA's code), SYNAPTIC (router, DUET, PLAY/ECHO/CALL/MUTATION/GRAFT/FUSION/COLLECTIVE/CASCADE). Op de FM-1 te testen:
 alles behalve de basis v0.1.0. Open: Collective Memory, externe MIDI-klok, meerdere BLE-verbindingen.
+
+## Stand v0.9.9 (6 dec., 19:00)
+
+Alles van alle branches zit in `main` (ui/voynich-codex, ui/living-manuscript-world, integration/bluetooth-folio-network,
+tools/browser-emulator-ci, tools/fx-snapshot-test). Sinds v0.7.0 erbij:
+- Klavier 12 + 15 (Morphic-veld), PAIRS, KIEM (REC), HYBRID, FX-laag met ORBIT en ECHO (ECHO op kwart-rate, tot 1,5 s).
+- Zes klankfamilies; PHASE ARCHAEOLOGY in HERBARIUM; GLYPH-geheugen, COSMOGRAPH- en PREPARED-gegevens voor het scherm.
+- Het Voynich-scherm in vier lenzen, de folio's per klankfamilie, de schermindeling op echte letterbreedtes (v0.9.8).
+- Bluetooth: PLACE (apparaten in de buurt als baan op het NETWORK-scherm). **Noten via BLE (een BLE MIDI-apparaat of
+  een SYNAPTIC-peer) spelen sinds v0.9.9 niet meer**: een ontwerpkeuze van het netwerkdocument, die het eerder
+  geteste "BLE-noten spelen" en de noot-modi van DUET uitzet. Wacht op de beslissing van de gebruiker.
+- Browser-emulator (web/emu) en een schermoverzicht in CI.
+- Op hardware gemeten: alleen v0.3.0-ble. Alles daarna: alleen op de computer getest.
+

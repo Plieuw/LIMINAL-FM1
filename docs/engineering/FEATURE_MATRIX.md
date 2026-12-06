@@ -18,10 +18,10 @@ Labels: **PROPOSED** (an idea), **IMPLEMENTED** (code present), **HOST-TESTED** 
 | Saved state LIM3 (CRC, versions, migration from LIM2) | HOST-TESTED | ui_shot: round trip, damaged, cut off, LIM2, longer | — |
 | DIAG view (audit numbers) | HARDWARE-TESTED | ui_shot (drawn) | v0.3.0-ble (6 Dec): row 0 of the profile |
 | Screen: two canvases remembered (band cache) | HOST-TESTED | ui_shot: a still screen and the DIAG view send < 100 rows in 10 frames | re-measure UI MAX |
-| BLE MIDI Device / Host, in the one firmware file since v0.5 | HARDWARE-TESTED | ble_midi_test, ble_scan_test | v0.3.0-ble: BLE MIDI works (the user, 6 Dec) |
+| BLE MIDI Device / Host, in the one firmware file since v0.5 | HARDWARE-TESTED (v0.3.0); **incoming BLE notes OFF since v0.9.9** | ble_midi_test, ble_scan_test; `be4ebbe`/`7f23e1d` drop BLE channel-voice packets (ble_influence.h) | v0.3.0-ble: BLE MIDI works (the user, 6 Dec); v0.9.9 not tested |
 | SYNAPTIC router (IDs, dedup, TTL, relay, peer expiry) | HOST-TESTED | synaptic_test: chain, ring, 9-chain, drop-out, failover | one BLE link only |
-| DUET interactions PLAY, ECHO, CALL, MUTATION, GRAFT, FUSION, COLLECTIVE, CASCADE | HOST-TESTED | liminal_test against a fake peer | — |
-| DUET note lifecycle over a lossy link: HELD (type 8) twice a second, a note missing twice ends; local ALL OFF sent | HOST-TESTED | liminal_test held_tests: lost offs end, held notes stay, a fifth of offs lost (400 events) leaves nothing hanging | phase 6 gate: two FM-1s |
+| DUET interactions PLAY, ECHO, CALL, MUTATION, GRAFT, FUSION, COLLECTIVE, CASCADE | HOST-TESTED; **peer notes OFF since v0.9.9** (`e0f3722`): PLAY/ECHO/CALL/FUSION/CASCADE only send; MUTATION, GRAFT, COLLECTIVE work | liminal_test against a fake peer (rewritten for isolation) | — |
+| DUET note lifecycle over a lossy link: HELD (type 8) twice a second, a note missing twice ends; local ALL OFF sent | HOST-TESTED (sent; received HELD ignored since v0.9.9 with the peer notes) | liminal_test held_tests: lost offs end, held notes stay, a fifth of offs lost (400 events) leaves nothing hanging | phase 6 gate: two FM-1s |
 | Behaviour Engine REPEAT / ANSWER / VARIATE / BRANCH / REST (ECOSYSTEM; DRIFT = ECOSYSTEM's drift) | HOST-TESTED | liminal_test: proposes after a pause, at most 3, seeded, yields when played over, not in MATRIX, rests under pressure; in the fuzz | — |
 | DSP primitive 1: MATTER wavefolder (per species; off on high notes; off first under pressure) | HOST-TESTED | liminal_test: partials added, in range, off at pressure 3; every character x mode bit for bit on two cores | cost to measure (row 4: TESLA) |
 | CPU guard levels (visual detail, behaviour, fold, then voices) | HOST-TESTED | liminal_test, ui_shot | — |
@@ -39,3 +39,8 @@ Labels: **PROPOSED** (an idea), **IMPLEMENTED** (code present), **HOST-TESTED** 
 | COSMOGRAPH truth (cosmo.h / cosmo.c): every world with flags (sounding, PRESETS neighbours, HYBRID, its parents, species) and the real passages (PRESETS step, breeding) | HOST-TESTED | ui_shot COSMOGRAPH checks | drawing: UI agent |
 | PREPARED (behave.c beh_prepared): the Behaviour Engine's next proposal and when, only while it really would come | HOST-TESTED | liminal_test prepared_tests | drawing: UI agent |
 | The screen's sources by kind (ACTUAL / PREPARED / REMEMBERED / HYPOTHETICAL): docs/engineering/LIMINAL_SCREEN_TRUTH.md | DOCUMENTED | — | — |
+| BLE presence (PLACE): scanner keeps non-MIDI advertisers apart, filtered strength and confidence, ageing, one RAM-only selection; NETWORK orbit (PRESETS selects, HOME+PRESETS clears); no sound mapping yet | HOST-TESTED | ble_scan_test, ble_influence_test, ui_shot BLE | radio behaviour on the FM-1 |
+| Screen layout by measured font widths (register one row, status lines inside, K-cells, MANUSCRIPT columns, captions, NETWORK rows) | HOST-TESTED | ui_shot screenshots | readability on the FM-1 |
+| Browser emulator (web/emu, wasm) and the CI screen sheet | IMPLEMENTED | docs/engineering/LIMINAL_BROWSER_EMULATOR_AND_CI.md | not the FM-1 |
+| fx_snapshot coherence test | HOST-TESTED | tests/fx_snapshot_test.c | — |
+| Living light grammar (LEDs, battery indicator) | PROPOSED | docs/architecture/LIMINAL_LIVING_LIGHT_GRAMMAR.md | needs the board's schematic first |

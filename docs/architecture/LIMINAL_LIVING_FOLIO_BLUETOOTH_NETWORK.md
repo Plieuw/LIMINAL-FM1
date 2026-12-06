@@ -65,7 +65,7 @@ A disconnect closes the live path immediately, releases notes owned by that sess
 
 ## Musical interaction rules
 
-1. **Listen before transforming.** The default BLE-MIDI path plays incoming notes as notes. Transformations are explicit choices in SYNAPTIC or a source profile.
+1. **Listen before transforming.** *(Superseded by "The network is an expressive influence layer" below and by the implementation since v0.9.9: incoming BLE channel-voice messages and SYNAPTIC note frames are dropped; see the status section. Kept here as the earlier rule.)* The default BLE-MIDI path plays incoming notes as notes. Transformations are explicit choices in SYNAPTIC or a source profile.
 2. **No hidden takeover.** A Bluetooth source cannot silently replace the current character, levels, tempo or local playing state.
 3. **Per-source ownership.** Note-on/off accounting must be session-aware. Disconnect releases only notes owned by that source/session.
 4. **No accidental MIDI feedback loop.** Distinguish received, locally generated, relayed and echoed events. A relayed event must not be re-sent to its ingress link; deduplicate network frames and bound hop count.

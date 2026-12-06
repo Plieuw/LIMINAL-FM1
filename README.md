@@ -41,7 +41,7 @@ and the **couplings** between dimensions (how pitch colours timbre, timbre moves
 | Keys 12–26 | Fifteen momentary parameter keys: MATERIE, LEVEN, PULSE, WERELD, VERBINDING; ROOT / GROW / BLOOM; two triads at once couple their dimensions |
 | REC | KIEM: records the next bar of parameter-key gestures, which then plays round; REC again clears it |
 | FX | the effects layer: SELECT OFF / ORBIT / ECHO, KNOB 1..4 MATTER MOTION TIME SPACE, the 15 keys as effect gestures; FX again closes it (the effect keeps sounding) |
-| MIDI notes | External USB / TRS / BLE / SYNAPTIC notes retain the full MIDI note range; local octave split does not restrict them |
+| MIDI notes | External USB / TRS notes retain the full MIDI note range; the local octave split does not restrict them. Since v0.9.9 notes arriving over BLE (a BLE MIDI device or a SYNAPTIC peer) do not play: Bluetooth may influence, not play notes |
 | MIDI in | USB and TRS: note on / off (any channel), CC 120 / 123 all off; MIDI notes drive all dimensions |
 | SAVE | keeps octave, character, mode, levels, tempo, coupling, play model, world, seed, node ID: one record with a version and a CRC (LIM3; v0.1 / v0.2 settings are taken over) |
 | OCT- + OCT+ 5 s | update mode (UBOOT) |
@@ -73,7 +73,11 @@ LIMINAL now also explores AI-inspired embedded musical intelligence: counterfact
 
 The new [Alchemy, Extraction & Recovered Synthesis atlas](docs/architecture/LIMINAL_ALCHEMY_EXTRACTION_RELIC_SYNTHESIS.md) extends the Voynich grammars with PALIMPSEST, RELIQUARY, EXTRACTA, GRAFT, MYCELIAL GRAPH, ALCHEMIA, ORACLE and STRATA GRAIN. It treats additive, PM/FM, ring modulation, wavefolding, phase distortion, waveguides, modal and granular methods as reusable acoustic organs rather than isolated traditional engines. This is a staged design proposal; each primitive must be measured and tested before enabling it on FM-1 hardware.
 
-## Voynich synthesis direction\n\nThe [Voynich Synthesis Grammars](docs/architecture/LIMINAL_VOYNICH_SYNTHESIS_GRAMMARS.md) now have a first functional implementation: six bounded acoustic behaviours inside the shared phase-modulation voice, including a fixed-point BALNEA resonator, HERBARIUM envelope-shaped spectrum, ASTROLABE ratio motion, COSMOGRAPH subharmonic layer, APOTHECA transient ingredient and seeded GLYPH ratio mutation. These are not six separate synth engines; CPU and hardware validation remain in progress.\n\n## BLE MIDI
+## Voynich synthesis direction
+
+The [Voynich Synthesis Grammars](docs/architecture/LIMINAL_VOYNICH_SYNTHESIS_GRAMMARS.md) now have a first functional implementation: six bounded acoustic behaviours inside the shared phase-modulation voice, including a fixed-point BALNEA resonator, HERBARIUM envelope-shaped spectrum, ASTROLABE ratio motion, COSMOGRAPH subharmonic layer, APOTHECA transient ingredient and seeded GLYPH ratio mutation. These are not six separate synth engines; CPU and hardware validation remain in progress.
+
+## BLE MIDI
 
 BLE MIDI is in the one `liminal.fwsc` (since v0.5; it works on the FM-1), the first step towards SYNAPTIC
 (`LIMINAL_WORKDOCUMENT_v2.0.md`). The stack, the WL82 radio driver and its HAL are HAWK CHUA's
@@ -87,7 +91,7 @@ The radio is **off at every power-on**. GLO opens the NETWORK view:
 | KNOB 3 DEVICE | pick a device from those found |
 | KNOB 4 LINK | connect to it, or disconnect |
 
-Notes in from BLE play through the event layer like USB and TRS; the keys' notes go out over BLE too; a lost link
+Since v0.9.9 notes in from BLE do not play (the Bluetooth network design: influence, not notes); the keys' notes go out over BLE; a lost link
 releases the peer's notes. Two FM-1s, one DEVICE and one HOST: a DUET. (BLE clock is not followed: LIMINAL has no
 external clock yet.)
 

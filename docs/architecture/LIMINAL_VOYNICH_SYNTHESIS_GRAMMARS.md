@@ -1,5 +1,5 @@
 # LIMINAL — Voynich Synthesis Grammars
-**Status:** first acoustic-grammar implementation is on `ui/voynich-codex`; firmware and hardware validation remain in progress.
+**Status:** first acoustic-grammar implementation in `main` (`synth.c`, `AC_*`; PHASE ARCHAEOLOGY in HERBARIUM since v0.9.6); host-tested, not hardware-validated.
 
 ## 1. The manuscript has no date
 
