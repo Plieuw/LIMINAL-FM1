@@ -14,6 +14,12 @@
  * Bounded: fixed buffers in .pool (2 x 16384 x 16 bit, 371 ms), feedback at most ~0.9, every write saturated, a dry path
  * always; off under CPU pressure 3 (with the wavefolder). No allocation, no locks, no I/O. */
 enum { FX_OFF, FX_ORBIT, FX_ECHO, FX_GLASS, FX_ASH, NFX };
+/* SELECT offers OFF, ORBIT, ECHO (the first milestone of docs/engineering/LIMINAL_FX_ORBIT_ECHO_AGENT_HANDOFF.md);
+ * GLASS and ASH stay in the code for later, under FX_LAB */
+#ifndef FX_LAB
+#define FX_LAB 0
+#endif
+#define FX_SELECTABLE (FX_LAB ? NFX : FX_GLASS)
 static const char *const FX_NAME[NFX] = {"OFF", "ORBIT", "ECHO", "GLASS", "ASH"};
 static const char *const FX_KNOB[4] = {"MATTER", "MOTION", "TIME", "SPACE"};
 #define FXN 16384u                               /* (a power of two: the index wraps with a mask) */
@@ -26,6 +32,59 @@ static uint16_t fx_growth[5];                    /* their eased response, Q8.8 0
 static uint8_t fx_was;                           /* (the organism last block: a change starts afresh) */
 static uint32_t fx_lfo, fx_hold;
 static int32_t fx_lp[2], fx_held[2], fx_d_q8;    /* feedback low-pass; ASH's held sample; the smoothed delay (Q8) */
+static int32_t fx_xf;                            /* the wet's crossfade, 0..256: an organism fades out before the next */
+
+/* what the screen may read (audio writes once a block; read it with fx_snapshot): the organism sounding, its four
+ * values as the DSP uses them now (knob + eased gesture, 0..127), the feedback and wet (Q7, after the crossfade), the
+ * delay it reads at (ms x 10), the LFO's phase (0..65535) and the wet signal's measured level (peak, decaying, Q15) */
+typedef struct {
+    uint8_t org, matter, motion, time, space, fb_q7, wet_q7, pad;
+    uint16_t delay_ms10, lfo_phase, wet_peak, pad2;
+} fx_tel_t;
+static fx_tel_t fx_tel_buf;
+static volatile uint32_t fx_tel_seq;             /* odd while being written */
+
+static int fx_snapshot(fx_tel_t *t)              /* main loop: a coherent copy (0), or 1 if the audio kept writing */
+{
+    uint32_t k, s;
+    for (k = 0; k < 4u; k++) {
+        s = fx_tel_seq;
+        RING_PUBLISH();
+        *t = fx_tel_buf;
+        RING_PUBLISH();
+        if (!(s & 1u) && s == fx_tel_seq)
+            return 0;
+    }
+    return 1;
+}
+
+static void fx_publish(uint32_t org, int32_t m, int32_t mo, int32_t tm, int32_t sp, int32_t fbq, int32_t wet,
+                       int32_t d_q8, int32_t pk)
+{
+    fx_tel_seq++;
+    RING_PUBLISH();
+    fx_tel_buf.org = (uint8_t)org;
+    fx_tel_buf.matter = (uint8_t)m;
+    fx_tel_buf.motion = (uint8_t)mo;
+    fx_tel_buf.time = (uint8_t)tm;
+    fx_tel_buf.space = (uint8_t)sp;
+    fx_tel_buf.fb_q7 = (uint8_t)clamp(fbq, 0, 127);
+    fx_tel_buf.wet_q7 = (uint8_t)clamp(wet, 0, 127);
+    fx_tel_buf.delay_ms10 = (uint16_t)clamp((d_q8 >> 8) * 10 / 44, 0, 65535);   /* (44.1 samples a ms) */
+    fx_tel_buf.lfo_phase = (uint16_t)(fx_lfo >> 16);
+    pk = clamp(pk >> 2, 0, 32767);               /* (the wet's level, a quarter of the voices' scale = Q15) */
+    fx_tel_buf.wet_peak = (uint16_t)(pk > fx_tel_buf.wet_peak ? pk : fx_tel_buf.wet_peak * 15u / 16u);
+    RING_PUBLISH();
+    fx_tel_seq++;
+}
+
+static void fx_reset(void)                       /* (silence at once: tests, synth_kill) */
+{
+    fx_was = FX_OFF;
+    fx_xf = 0;
+    fx_fill = 0;
+    fx_tel_buf.wet_peak = 0;
+}
 
 static int32_t fx_param(uint32_t k)              /* knob k (0..3) plus its gesture, 0..127 */
 {
@@ -57,24 +116,33 @@ static void fx_controls_reset(void)              /* (the layer closed, a panic: 
 
 static void fx_process(int32_t *l, int32_t *r, uint32_t n)   /* audio ISR, core 0: l, r in place */
 {
-    uint32_t org = fx_org < NFX ? fx_org : FX_OFF, i, g;
-    int32_t matter, motion, tm, space, fb, wet, dtarget;
+    uint32_t want = fx_org < NFX ? fx_org : FX_OFF, org, i, g;
+    int32_t matter, motion, tm, space, fb, wet, dtarget, pk = 0;
     for (g = 0; g < 5u; g++) {                   /* the gestures' easing, one step a block (as morph_growth_step) */
         int32_t d = (int32_t)fx_gesture[g] * 256 - fx_growth[g];
         if (d)
             fx_growth[g] = (uint16_t)(fx_growth[g] + (d / 8 ? d / 8 : d > 0 ? 1 : -1));
     }
     if (synth_pressure >= 3u)                    /* (CPU pressure: the FX go first, with the wavefolder) */
-        org = FX_OFF;
-    if (org != fx_was) {                         /* a new organism: no old memory comes back */
-        fx_was = (uint8_t)org;
-        fx_fill = 0;
-        fx_lfo = fx_hold = 0;                    /* (from the same phase each time: repeatable) */
-        fx_lp[0] = fx_lp[1] = fx_held[0] = fx_held[1] = 0;
-        fx_d_q8 = 0;
-    }
-    if (org == FX_OFF)
+        want = FX_OFF;
+    if (want != fx_was) {                        /* another organism (or none): the wet fades out in ~23 ms first */
+        if (fx_xf > 8)
+            fx_xf -= 8;
+        else {                                   /* then the new one, with no old memory: ORBIT never plays ECHO's */
+            fx_xf = 0;
+            fx_was = (uint8_t)want;
+            fx_fill = 0;
+            fx_lfo = fx_hold = 0;                /* (from the same phase each time: repeatable) */
+            fx_lp[0] = fx_lp[1] = fx_held[0] = fx_held[1] = 0;
+            fx_d_q8 = 0;
+        }
+    } else if (fx_xf < 256)
+        fx_xf += 8;                              /* (and fades in) */
+    org = fx_was;
+    if (org == FX_OFF || org >= NFX) {
+        fx_publish(FX_OFF, 0, 0, 0, 0, 0, 0, 0, 0);
         return;
+    }
     matter = fx_param(0);
     motion = fx_param(1);
     tm = fx_param(2);
@@ -84,7 +152,7 @@ static void fx_process(int32_t *l, int32_t *r, uint32_t n)   /* audio ISR, core 
         uint32_t x = fx_growth[4], w = x >> 8;
         fb = w >= 3u ? add[3] : add[w] + (((int32_t)add[w + 1u] - add[w]) * (int32_t)(x & 255u)) / 256;
     }
-    wet = 24 + space * 3 / 4;                    /* wet, Q7: ~0.2 .. 0.95 */
+    wet = (24 + space * 3 / 4) * fx_xf / 256;    /* wet, Q7: ~0.2 .. 0.95, through the crossfade */
     if (org == FX_ORBIT) {
         uint32_t rate = 200000u + (uint32_t)motion * 60000u;   /* ~0.1 .. 2 Hz */
         int32_t depth = 20 + motion * 2;         /* sweep, samples (at most 274: always behind the base) */
@@ -99,7 +167,9 @@ static void fx_process(int32_t *l, int32_t *r, uint32_t n)   /* audio ISR, core 
             if (fx_fill < FXN) fx_fill++;
             l[i] += (a * wet) >> 7;
             r[i] += (b * wet) >> 7;
+            pk = (a < 0 ? -a : a) > pk ? (a < 0 ? -a : a) : pk;
         }
+        fx_publish(org, matter, motion, tm, space, fbq, wet, (300 + tm) * 256, pk * wet >> 7);
         return;
     }
     if (org == FX_ECHO) {                        /* a division of the beat (2^32 a beat, blk.beat_inc a sample) */
@@ -123,7 +193,10 @@ static void fx_process(int32_t *l, int32_t *r, uint32_t n)   /* audio ISR, core 
             if (fx_fill < FXN) fx_fill++;
             l[i] += (a * wet) >> 7;
             r[i] += (b * wet) >> 7;
+            pk = (a < 0 ? -a : a) > pk ? (a < 0 ? -a : a) : pk;
+            pk = (b < 0 ? -b : b) > pk ? (b < 0 ? -b : b) : pk;
         }
+        fx_publish(org, matter, motion, tm, space, fbq, wet, fx_d_q8, pk * wet >> 7);
         return;
     }
     if (org == FX_GLASS) {                       /* a comb on the last note's period */
@@ -147,7 +220,9 @@ static void fx_process(int32_t *l, int32_t *r, uint32_t n)   /* audio ISR, core 
             if (fx_fill < FXN) fx_fill++;
             l[i] += (a * wet) >> 8;
             r[i] += (b * wet) >> 8;
+            pk = (a < 0 ? -a : a) > pk ? (a < 0 ? -a : a) : pk;
         }
+        fx_publish(org, matter, motion, tm, space, fbq, wet, fx_d_q8, pk * wet >> 8);
         return;
     }
     {   /* ASH: drive, a soft clip, fewer bits, a held sample */
@@ -167,8 +242,13 @@ static void fx_process(int32_t *l, int32_t *r, uint32_t n)   /* audio ISR, core 
                     fx_held[c] = v;
                 }
             }
+            {
+                int32_t e = fx_held[0] - l[i];
+                pk = (e < 0 ? -e : e) > pk ? (e < 0 ? -e : e) : pk;
+            }
             l[i] += (((fx_held[0] - l[i]) * wet) >> 7);
             r[i] += (((fx_held[1] - r[i]) * wet) >> 7);
         }
+        fx_publish(org, matter, motion, tm, space, 0, wet, (int32_t)hold << 8, pk * wet >> 7);
     }
 }

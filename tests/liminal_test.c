@@ -687,6 +687,67 @@ static void fx_tests(void)
         two = passage(1, 2, MODE_MORPH);
         check("... the same on two cores as on one (ECHO)", one == two);
     }
+    {   /* a switch of organism: the wet fades out and in, no jump; then: the DC, the mono sum, the screen's snapshot */
+        uint32_t nb, i, steady = 0, sw = 0;
+        int32_t prev = 0;
+        int64_t dc = 0, mono = 0;
+        fx_tel_t t;
+        reset();
+        sys.character = 0; sys.mode = MODE_MATRIX;   /* (BASIS, TIMBRE 0: a plain sine, A2: small steps) */
+        sys.lvl[0] = 0; sys.lvl[1] = 0; sys.lvl[2] = 0;
+        fx_lvl[0] = 48; fx_lvl[1] = 48; fx_lvl[2] = 64; fx_lvl[3] = 100;
+        fx_org = FX_ORBIT;
+        midi_in(1, 0x90, 45, 100);
+        run_ms(400);
+        prev = buf[2u * (CTL - 1u)];             /* (the last sample so far: steps from there) */
+        for (nb = 0; nb < 1378u; nb++) {         /* the largest step between samples, steady (1 s, every block) */
+            block();
+            for (i = 0; i < CTL; i++) {
+                int32_t d = buf[2 * i] - prev;
+                prev = buf[2 * i];
+                d = d < 0 ? -d : d;
+                if (d > (int32_t)steady) steady = (uint32_t)d;
+                dc += buf[2 * i] + buf[2 * i + 1];
+                mono = (buf[2 * i] + buf[2 * i + 1]) / 2 > mono ? (buf[2 * i] + buf[2 * i + 1]) / 2 : mono;
+            }
+        }
+        check("FX snapshot: the screen reads what the DSP uses (ORBIT, its values, a wet level)",
+              !fx_snapshot(&t) && t.org == FX_ORBIT && t.space == fx_lvl[3] && t.wet_q7 > 0u && t.wet_peak > 0u &&
+              t.delay_ms10 > 60u);
+        fx_org = FX_OFF;
+        for (nb = 0; nb < 64u; nb++) {           /* across the switch */
+            block();
+            for (i = 0; i < CTL; i++) {
+                int32_t d = buf[2 * i] - prev;
+                prev = buf[2 * i];
+                d = d < 0 ? -d : d;
+                if (d > (int32_t)sw) sw = (uint32_t)d;
+            }
+        }
+        check("... ORBIT to OFF: the wet fades out, no step larger than in steady play",
+              sw <= steady + steady / 2u && fx_was == FX_OFF);
+        check("... no DC from the effect (mean within 1 % of full scale), the mono sum in range",
+              llabs(dc / (1378 * CTL * 2)) < 328 && mono <= 32767);
+        midi_in(1, 0x80, 45, 0);
+        run_ms(10);
+    }
+    reset();
+    fx_org = FX_ORBIT;
+    fx_layer = 1;
+    run_ms(5);
+    fm1_in.notes = 1u << 18 | 1u << 20;          /* PULSE ROOT and BLOOM in the FX layer: BLOOM wins */
+    run_ms(10);
+    {
+        uint32_t b1 = fx_gesture[2];
+        fm1_in.notes = 1u << 18;                 /* BLOOM let go: ROOT, still held, shows again */
+        run_ms(10);
+        check("FX gestures: BLOOM over ROOT; letting go of BLOOM reveals ROOT", b1 == 3u && fx_gesture[2] == 1u);
+    }
+    fm1_in.notes = 0;
+    run_ms(200);
+    check("... let go: the eased growth returns to the knob's value", fx_gesture[2] == 0u && fx_growth[2] == 0u);
+    fx_layer = 0;
+    run_ms(5);
     reset();
     fx_org = FX_GLASS;
     synth_pressure = 3;

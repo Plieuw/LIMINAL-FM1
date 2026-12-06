@@ -1,7 +1,7 @@
 # LIMINAL — ORBIT & ECHO: cross-agent implementation brief
 
 **Branch:** `ui/voynich-codex`  
-**Status:** implementation brief; no ORBIT/ECHO FX DSP is claimed implemented  
+**Status:** DSP, input routing and integration answered in `LIMINAL_FX_ORBIT_ECHO_DSP_NOTE.md` (host-tested, not on hardware); the four lenses' drawing is open  
 **Design owner:** LIMINAL UI / musical interaction  
 **Audience:** DSP, firmware/input, UI/visual, test and integration agents
 

@@ -1368,7 +1368,7 @@ static void ui_input(void)
     }
     if (sys.page == PAGE_MORPHIC && fx_layer && !home) {   /* in it: SELECT the organism, KNOB 1..4 its four values */
         if ((d = panel_enc(EN_SELECT)) != 0) {
-            fx_org = (uint8_t)((fx_org + NFX * 8 + d) % NFX);
+            fx_org = (uint8_t)((fx_org + FX_SELECTABLE * 8 + d) % FX_SELECTABLE);
             ui_say(FX_NAME[fx_org]);
         }
         for (j = 0; j < 4u; j++)

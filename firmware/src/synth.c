@@ -571,7 +571,7 @@ static void synth_kill(void)                     /* (tests) silence at once */
     }
     for (k = 0; k < 5u; k++)                     /* (and the Morphic field's growth: each test starts from rest) */
         morph_growth[k] = 0;
-    fx_was = 0xFFu;                              /* (the effects' memory too: the next block starts it afresh) */
+    fx_reset();                                  /* (the effects' memory too) */
 }
 
 static void synth_render(int32_t *out, uint32_t n)
