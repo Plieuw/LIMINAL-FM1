@@ -69,6 +69,15 @@ int main(void)
     check("ADV_IND with MIDI UUID is listed", count == 1u && tab.e[idx[0]].midi);
     check("advertiser address and RSSI are retained",
           !memcmp(tab.e[idx[0]].addr, addr, 6) && tab.e[idx[0]].rssi == 0x1210u);
+    check("first RSSI report seeds filtered strength and confidence",
+          tab.e[idx[0]].strength == ble_scan_strength(0x1210u) && tab.e[idx[0]].confidence == 32u);
+    {
+        uint8_t before = tab.e[idx[0]].strength;
+        ble_scan_add(&tab, pdu, pdu_n, 0x1010u, 1005u);
+        check("RSSI filter smooths later samples instead of jumping",
+              tab.e[idx[0]].strength != ble_scan_strength(0x1010u) &&
+              tab.e[idx[0]].confidence == 64u && tab.e[idx[0]].strength != before);
+    }
 
     n = make_name_ad(data, 0x08, "Key");
     pdu_n = make_pdu(pdu, 0x04, addr, data, n);
