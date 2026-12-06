@@ -177,7 +177,7 @@ Each primitive gets an independent test and a bypass. No all-at-once DSP rewrite
 
 ## 10. First firmware implementation
 
-The first implementation now adds an acoustic-grammar field to each character/species, independent of play model and visual lens. The existing character set supplies initial acoustic DNA; HYBRID inherits the acoustic field through the same deterministic gene-selection mechanism as its other traits.
+The first implementation now adds an acoustic-grammar field to each character/species, independent of play model and visual lens. The PRESETS encoder selects the species and therefore its acoustic DNA; HOME+PRESETS still selects the play model, and HOME+SELECT still selects the visual lens. HYBRID inherits the acoustic field through the same deterministic gene-selection mechanism as its other traits. The active grammar is identified in every visual lens by a small family-specific mark. A free-standing acoustic override is deliberately not yet added, so preset identity and saved-state compatibility remain clear.
 
 The shared phase-modulation voice now has bounded, grammar-specific behaviour:
 
@@ -198,5 +198,5 @@ Host tests now compare all six grammars from the same base voice, check that the
 - Listen and measure loudness matching; the current grammar differences are functional first passes, not final voicing.
 - Add a small, bounded resonant-mode bank only if profiling supports it.
 - Expand HERBARIUM's partial shaping, COSMOGRAPH's nested ratios, APOTHECA's spectral ingredients and GLYPH's phrase-level grammar in independently testable increments.
-- Add explicit user selection and preset serialization for acoustic grammar without repurposing the visual-world selector or breaking old saved states.
+- Add an optional independent acoustic override and versioned save-state support without repurposing the visual-world selector or breaking old saved states.
 - Validate the sound on physical FM-1 hardware, including simultaneous notes, note-off tails and Morphic gestures.
