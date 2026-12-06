@@ -343,6 +343,23 @@ static void morphic_tests(void)
           morphic_depth[0] == 0u && ((out_log[3] >> 24) & 127u) == 0u && out_n == 4u);
     sys.midi_usb = midi_usb_saved;
 
+    /* A physical gesture guides a bounded, eased growth curve rather than jumping to its full depth. */
+    reset();
+    sys.mode = MODE_MATRIX;
+    sys.lvl[0] = 24u;
+    synth_morphic_set(0u, 3u);
+    synth_render(buf, CTL);
+    check("Morphic BLOOM begins as a gradual growth, not a parameter jump",
+          blk.lvl[D_TIMBRE] > 24 && blk.lvl[D_TIMBRE] < 60);
+    run_ms(500);
+    check("held BLOOM unfolds toward its full bounded influence", blk.lvl[D_TIMBRE] >= 58);
+    synth_morphic_set(0u, 0u);
+    synth_render(buf, CTL);
+    check("released BLOOM begins its organic return", blk.lvl[D_TIMBRE] > 24);
+    run_ms(500);
+    check("released growth returns to the unchanged base", blk.lvl[D_TIMBRE] == 24);
+    synth_kill();
+
     /* The gesture offsets sounding MATRIX voices without changing their saved base level. */
     reset();
     sys.character = 0;
