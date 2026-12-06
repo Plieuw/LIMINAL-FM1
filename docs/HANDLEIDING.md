@@ -8,9 +8,9 @@ stuurt toonhoogte, klank, beweging, ritme en ruimte tegelijk) en meerdere FM-1's
 
 - **https://plieuw.github.io/LIMINAL-FM1/** in Chrome of Edge, FM-1 via een USB-datakabel: Installeren. Dat is de
   laatste release die op een FM-1 getest is.
-- **Een beta** (zoals deze): download `liminal.fwsc` of `liminal-ble.fwsc` van de GitHub-release (pre-release) of uit
+- **Een beta** (zoals deze): download `liminal.fwsc` van de GitHub-release (pre-release) of uit
   een Actions-run, open de pagina met `?beta` erachter en kies het bestand bij "Een LIMINAL-bestand van jezelf".
-- `liminal.fwsc`: zonder Bluetooth. `liminal-ble.fwsc`: met BLE MIDI en SYNAPTIC (radio uit bij het aanzetten).
+- Eén bestand voor alles, sinds v0.5 met BLE MIDI en SYNAPTIC (de radio is uit bij het aanzetten).
 - Een beta eerst op één FM-1, met een FM-1 Transporter bij de hand voor het geval hij niet meer start.
 - Update-modus: OCT- en OCT+ samen 5 seconden vasthouden.
 
@@ -84,7 +84,7 @@ speelt.
 - **TERRAIN**: de noten als plaatsen: elke stem een heuvel (hoogte: het niveau, breedte: TIMBRE); de ingedrukte
   toetsen onderaan.
 
-## BLE MIDI (liminal-ble.fwsc, GLO 1×)
+## BLE MIDI (GLO 1×)
 
 Aansluiten zoals op HAWK CHUA's BLE MIDI-pagina:
 

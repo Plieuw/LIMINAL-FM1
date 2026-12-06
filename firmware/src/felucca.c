@@ -34,8 +34,16 @@
 #ifndef FELUCCA_BLE_HW_CHECK
 #define FELUCCA_BLE_HW_CHECK 0   /* compile-only WL82 backend check; never starts the radio */
 #endif
-#ifndef FELUCCA_BLE_RUNTIME
-#define FELUCCA_BLE_RUNTIME 0    /* BLE MIDI: Off / Device / Host from the NETWORK view; Off at every boot */
+#ifndef FELUCCA_BLE_RUNTIME     /* BLE MIDI: Off / Device / Host from the NETWORK view; Off at every boot. Built in by
+                                  * default since v0.5 (it works on the FM-1: one file for everyone); 0: without */
+#if FELUCCA_BLE_STUB || FELUCCA_BLE_HW_CHECK
+#define FELUCCA_BLE_RUNTIME 0
+#else
+#define FELUCCA_BLE_RUNTIME 1
+#endif
+#endif
+#if FELUCCA_BLE_RUNTIME && !defined(FELUCCA_BLE_CENTRAL)
+#define FELUCCA_BLE_CENTRAL 3    /* the Host role without pairing: what HAWK CHUA runs and the user confirmed */
 #endif
 #if (FELUCCA_BLE_STUB + FELUCCA_BLE_HW_CHECK + FELUCCA_BLE_RUNTIME) > 1
 #error "Choose only one BLE build mode"

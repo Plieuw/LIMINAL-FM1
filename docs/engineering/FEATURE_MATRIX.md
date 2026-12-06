@@ -18,7 +18,7 @@ Labels: **PROPOSED** (an idea), **IMPLEMENTED** (code present), **HOST-TESTED** 
 | Saved state LIM3 (CRC, versions, migration from LIM2) | HOST-TESTED | ui_shot: round trip, damaged, cut off, LIM2, longer | — |
 | DIAG view (audit numbers) | HARDWARE-TESTED | ui_shot (drawn) | v0.3.0-ble (6 Dec): row 0 of the profile |
 | Screen: two canvases remembered (band cache) | HOST-TESTED | ui_shot: a still screen and the DIAG view send < 100 rows in 10 frames | re-measure UI MAX |
-| BLE MIDI Device / Host | HARDWARE-TESTED in HAWK CHUA; the LIMINAL BLE build starts and runs | ble_midi_test, ble_scan_test | v0.3.0-ble runs (6 Dec); a link not yet reported |
+| BLE MIDI Device / Host, in the one firmware file since v0.5 | HARDWARE-TESTED | ble_midi_test, ble_scan_test | v0.3.0-ble: BLE MIDI works (the user, 6 Dec) |
 | SYNAPTIC router (IDs, dedup, TTL, relay, peer expiry) | HOST-TESTED | synaptic_test: chain, ring, 9-chain, drop-out, failover | one BLE link only |
 | DUET interactions PLAY, ECHO, CALL, MUTATION, GRAFT, FUSION, COLLECTIVE, CASCADE | HOST-TESTED | liminal_test against a fake peer | — |
 | Behaviour Engine REPEAT / ANSWER / VARIATE / BRANCH / REST (ECOSYSTEM; DRIFT = ECOSYSTEM's drift) | HOST-TESTED | liminal_test: proposes after a pause, at most 3, seeded, yields when played over, not in MATRIX, rests under pressure; in the fuzz | — |

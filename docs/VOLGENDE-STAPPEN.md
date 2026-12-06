@@ -39,7 +39,7 @@ Stand 5 december 2026. Dit document legt de LIMINAL-basis (deze repo) naast het 
 | Klank | 8 sinusstemmen (plaatshouder voor de MUSICAL ENGINE) |
 | Installatie | https://plieuw.github.io/LIMINAL-FM1/ — alleen volledige releases; zonder release alleen een eigen bestand (beta) |
 | Morphic | vijf dimensies per noot, koppelingen, MATRIX / MORPH / ECOSYSTEM, zeven karakters (`synth.c`) |
-| BLE | stack, WL82-driver en HAL van HAWK CHUA byte voor byte (daar werkt BLE MIDI op de FM-1, volgens de gebruiker, 5 dec.); aparte build `liminal-ble.fwsc`, radio uit bij opstarten; aansluiten zoals op HAWK CHUA's BLE MIDI-pagina (NETWORK-view, GLO: KNOB 1 modus, 2 scan, 3 apparaat, 4 link) |
+| BLE | stack, WL82-driver en HAL van HAWK CHUA byte voor byte (daar werkt BLE MIDI op de FM-1, volgens de gebruiker, 5 dec.); sinds v0.5 in het ene `liminal.fwsc` (werkt op de FM-1, 6 dec.), radio uit bij opstarten; aansluiten zoals op HAWK CHUA's BLE MIDI-pagina (NETWORK-view, GLO: KNOB 1 modus, 2 scan, 3 apparaat, 4 link) |
 
 ## 2. Fase 0 — hardware-audit: wat al bekend is
 

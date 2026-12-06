@@ -92,15 +92,14 @@ jobs:
             echo "label=v0.1-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: "BLE builds (stack without radio; WL82 + Host compile check; the BLE runtime image)"
+      - name: "BLE checks (stack without radio; WL82 + Host compile check; the firmware without BLE)"
         shell: bash
         run: |
           set -o pipefail
           FELUCCA_BLE_STUB=1 FELUCCA_VERSION="${{ steps.ver.outputs.label }}-stub" ./build.sh 2>&1 | tee ble-stub-log.txt
           FELUCCA_BLE_HW_CHECK=1 FELUCCA_BLE_CENTRAL=3 FELUCCA_VERSION="${{ steps.ver.outputs.label }}-hw" ./build.sh 2>&1 | tee ble-hw-log.txt
-          FELUCCA_BLE_RUNTIME=1 FELUCCA_BLE_CENTRAL=3 FELUCCA_VERSION="${{ steps.ver.outputs.label }}-ble" ./build.sh 2>&1 | tee ble-runtime-log.txt
-          grep -E "^  (ok|FAIL) |^package" ble-runtime-log.txt | sed 's/^/::notice title=BLE runtime build::/' || true
-          cp build/liminal.fwsc build/liminal-ble.fwsc     # (the ordinary build below writes liminal.fwsc again)
+          FELUCCA_BLE_RUNTIME=0 FELUCCA_VERSION="${{ steps.ver.outputs.label }}-nobt" ./build.sh 2>&1 | tee nobt-log.txt
+          # (BLE MIDI is in the one liminal.fwsc since v0.5; these only keep the other configurations building)
 
       - name: Build
         shell: bash
@@ -114,8 +113,6 @@ jobs:
           if [ -n "${{ steps.ver.outputs.release }}" ]; then
             ./build.sh --release "${{ steps.ver.outputs.release }}" 2>&1 | tee build-log.txt || report
             cp "build/liminal-${{ steps.ver.outputs.release }}.fwsc" build/liminal.fwsc
-            cp build/liminal-ble.fwsc "build/release-${{ steps.ver.outputs.release }}/liminal-ble.fwsc"   # (the BLE build too)
-            (cd "build/release-${{ steps.ver.outputs.release }}" && sha256sum liminal-ble.fwsc >> SHA256SUMS)
           else
             FELUCCA_VERSION="${{ steps.ver.outputs.label }}" ./build.sh 2>&1 | tee build-log.txt || report
           fi
@@ -159,12 +156,6 @@ jobs:
             build/liminal.fwsc
             build/felucca.bin
             build/felucca.sym
-
-      - name: "BLE firmware file (experimental: the radio is unproven on an FM-1)"
-        uses: actions/upload-artifact@v4
-        with:
-          name: liminal-ble-${{ steps.ver.outputs.label }}
-          path: build/liminal-ble.fwsc
 
       - name: Release files
         if: startsWith(github.ref, 'refs/tags/v') || github.event.inputs.release != ''

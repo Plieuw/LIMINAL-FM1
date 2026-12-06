@@ -50,12 +50,12 @@ visual detail, then rests the Behaviour Engine, then turns the wavefolder off, a
 [docs/HANDLEIDING.md](docs/HANDLEIDING.md). One `.fwsc` for both
 flash chips the FM-1 ships with.
 
-## BLE MIDI (separate file)
+## BLE MIDI
 
-`liminal-ble.fwsc` (every run's `liminal-ble-...` artifact) adds BLE MIDI, the first step towards SYNAPTIC
+BLE MIDI is in the one `liminal.fwsc` (since v0.5; it works on the FM-1), the first step towards SYNAPTIC
 (`LIMINAL_WORKDOCUMENT_v2.0.md`). The stack, the WL82 radio driver and its HAL are HAWK CHUA's
-(`feature/ble-midi-felucca`, [docs/ble/](docs/ble/)) byte for byte, where BLE MIDI works on an FM-1; connecting goes
-as on HAWK CHUA's BLE MIDI page. The radio is **off at every power-on**. GLO opens the NETWORK view:
+(`feature/ble-midi-felucca`, [docs/ble/](docs/ble/)) byte for byte; connecting goes as on HAWK CHUA's BLE MIDI page.
+The radio is **off at every power-on**. GLO opens the NETWORK view:
 
 | Knob | |
 | --- | --- |
@@ -66,7 +66,7 @@ as on HAWK CHUA's BLE MIDI page. The radio is **off at every power-on**. GLO ope
 
 Notes in from BLE play through the event layer like USB and TRS; the keys' notes go out over BLE too; a lost link
 releases the peer's notes. Two FM-1s, one DEVICE and one HOST: a DUET. (BLE clock is not followed: LIMINAL has no
-external clock yet.) Untested in LIMINAL itself: try it on one FM-1 first.
+external clock yet.)
 
 ## SYNAPTIC (two FM-1s, or more)
 
@@ -82,7 +82,7 @@ each is reached (a line: direct; dotted: through another node). PRESETS picks a 
 | KNOB 4 INFL. | how strongly it acts here |
 
 A peer's notes carry their key's DNA, so they get the same dimensions here. A peer that goes away has its notes
-released. Needs the BLE build; one FM-1 DEVICE, the other HOST (NETWORK view).
+released. One FM-1 DEVICE, the other HOST (NETWORK view).
 
 ## Install
 
