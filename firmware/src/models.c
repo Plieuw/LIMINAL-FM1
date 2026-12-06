@@ -9,8 +9,7 @@
  *             beat later, softer and shorter, up to three deep: a network of events from one touch
  *   FLUX      one continuous voice: a new key glides the sounding note there (no new attack); letting go glides back
  *             to the key still held, the last one ends it
- *   TOTEM     keys are objects that stay: a press starts one, the next press of that key ends it. Low keys (F3..C#4) a
- *             drone, middle keys (D4..A#4) a rhythm cell (the note pulses even at RHYTHM 0), top keys (B4..G5) a chord
+ *   TOTEM     keys are objects that stay: keys 0..3 are drones, 4..7 are rhythm cells, and 8..11 are chords
  *
  * Audio ISR only (keyboard_block). Every note started here is ended here: model_reset ends them all. */
 enum { PM_KEYS, PM_ORBIT, PM_MYCELIUM, PM_FLUX, PM_TOTEM, NPM };
