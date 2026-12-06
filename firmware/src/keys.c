@@ -20,6 +20,7 @@ static uint32_t kb_prev;                         /* fm1_in.notes at the last blo
 static void keys_all_off(void)
 {
     model_reset();                               /* (models.c: the keys' notes, objects, branches) */
+    model_controls_reset();
     ev_note(EV_ALL_OFF, SRC_KEY, 0, 0, 0xFFu);
 }
 
@@ -28,7 +29,6 @@ static void keyboard_block(void)                 /* the keys, through the play m
     uint32_t cur = fm1_in.notes, ch = cur ^ kb_prev, k;
     kb_prev = cur;
     model_follow();
-    model_controls_sync(cur);                  /* restore held gestures after a play-model reset */
     if (!ch)
         return;
     for (k = 0; k < NKEYS; k++) {
