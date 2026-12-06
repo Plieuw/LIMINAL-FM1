@@ -33,7 +33,9 @@ static void keyboard_block(void)                 /* the keys, through the play m
     for (k = 0; k < NKEYS; k++) {
         if (!((ch >> k) & 1u))
             continue;
-        if ((cur >> k) & 1u) {                   /* down */
+        if (k >= 12u) {                         /* the upper fifteen keys are momentary control gestures */
+            model_control_update(k, (cur >> k) & 1u);
+        } else if ((cur >> k) & 1u) {            /* the lower twelve keys are the local chromatic octave */
             if (!kb_boot_hold)
                 model_down(k);
         } else
