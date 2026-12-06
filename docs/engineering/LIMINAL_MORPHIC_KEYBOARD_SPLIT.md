@@ -121,3 +121,45 @@ The current branch has 27 physical key events and the five play models currently
 The current LED writer sets full-on bits for held keys and leaves the dim glow as the common idle state; it clears `fm1_led_mid` on each update and does not yet use per-key breath/mid states for this keyboard grammar. The richer mapping above therefore requires a coordinated LED-writer and UI update, not just changing colours or labels.
 
 Relevant source: `firmware/src/keys.c`, `firmware/src/models.c`, `firmware/src/events.c`, `firmware/src/ui.c`, `firmware/src/panel.c`, and `firmware/hal/fm1_input.h`.
+
+
+## 8. MIDI CC expression — Yamaha-inspired assignable controller layer
+
+The Morphic Field should be useful beyond the FM-1's internal engine. Its five roots therefore expose a MIDI Control Change layer, inspired by the assignable-controller approach found on Yamaha instruments. This is a compatibility-oriented design, not a claim that every Yamaha instrument assigns the same meaning to these CC numbers.
+
+### 8.1 Five root CCs
+
+Default assignable map (user-configurable later):
+
+| Root | CC | ROOT | GROW | BLOOM | Key release |
+|---|---:|---:|---:|---:|---:|
+| MATERIE | 16 | 32 | 80 | 127 | 0 |
+| LEVEN | 17 | 32 | 80 | 127 | 0 |
+| PULSE | 18 | 32 | 80 | 127 | 0 |
+| WERELD | 19 | 32 | 80 | 127 | 0 |
+| VERBINDING | 20 | 32 | 80 | 127 | 0 |
+
+CC 16–19 are General Purpose Controller MSB assignments in the MIDI convention; CC 20 is not universally assigned, so the fifth root must be remappable and must not be described as universally Yamaha-compatible. A preset/profile should be able to change all five CC numbers to avoid conflicts with a connected instrument.
+
+The three gesture depths are discrete values, not three different CCs. Key-down sends the winning depth's value. If a higher depth is pressed while another depth in the same root is held, send the new winning value. When the highest depth is released, send the next still-held depth's value. When the final key in that root is released, send 0. The active LED remains 127 for the winning physical step; it is not dimmed to mirror the outgoing CC value.
+
+### 8.2 Routing and safety
+
+- CC output is optional and must obey the existing MIDI transmit enable/channel settings; it must never be fed back into the local synth as incoming CC.
+- USB-MIDI and BLE-MIDI are the existing outbound transports in this firmware path. The current TRS MIDI implementation is input-only; do not claim CC output over TRS until a hardware TX path is implemented and tested.
+- CC packets must use the existing bounded MIDI output queue/transport path. Never write USB endpoints or call BLE radio code directly from the keyboard scan or audio ISR.
+- Coalesce repeated values per root; send only on winning-depth changes and release transitions. This keeps the event rate bounded.
+- On all-off, disconnect, transport disable, or a mode change that clears held parameter keys, send release value 0 for each root previously sent as active, where the transport is still available.
+- External MIDI note streams remain full-range and unaffected by the local 12-key note octave.
+- Do not use MIDI CC 0–31/32–63 pairs as if the keyboard's discrete 0/32/80/127 steps were 14-bit data. A future continuous encoder-output profile may optionally use standard MSB/LSB pairs, but only with explicit mapping and rate limiting.
+
+### 8.3 LED / MIDI distinction
+
+The LED and CC layers share a clear concept of "active step", but not a numeric brightness API:
+
+- The winning physical control key: LED fully lit (conceptual 127).
+- Its outgoing MIDI CC: 32 / 80 / 127 according to ROOT / GROW / BLOOM.
+- A released root: outgoing CC 0; its LED returns to the idle/returning visual state.
+- The display may show both the gesture name and transmitted CC/value, but should remain musical and compact.
+
+The present source has a shared USB-MIDI output event path that fans packets to USB and BLE-MIDI. It does not expose a public high-level CC helper in the audited files, and TRS is currently an input path. Implementation must add a small, bounded MIDI-CC enqueue API at the shared output layer and test USB/BLE delivery, queue saturation, release ordering, and no MIDI feedback loop before describing the feature as active.
