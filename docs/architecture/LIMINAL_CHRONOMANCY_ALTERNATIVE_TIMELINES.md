@@ -1,4 +1,6 @@
 # LIMINAL — CHRONOMANCY
+
+> Shared folio source of truth: [LIMINAL — Voynich Folio Atlas](LIMINAL_VOYNICH_FOLIO_ATLAS.md).
 ## Alternative timelines, counterfactual sound and embedded generative intelligence
 
 **Status:** architecture proposal and staged research brief. Not implemented DSP, not a trained neural network, and not hardware-validated.  
