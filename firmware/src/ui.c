@@ -961,13 +961,19 @@ static void world_terrain(void)                  /* the notes as places: the key
  * and APOTHECA the vessel. Changing marks derive only from live musical state. */
 static void world_manuscript(void)
 {
+    static const char *const folio_name[N_ACOUSTIC] = {
+        "BASIS / FOLIO", "HERBARIUM / f3r", "ASTROLABE / f71r",
+        "BALNEA / f79r", "COSMOGRAPH / ROS", "APOTHECA / f93r", "GLYPH / f113r"
+    };
     uint32_t k, j, active = 0, energy = 0, pitch_sum = 0;
+    uint32_t acoustic = CHARACTERS[sys.character % NCHAR].acoustic;
     int32_t prev_x = 0, prev_y = 0;
+    if (acoustic >= N_ACOUSTIC) acoustic = AC_LEGACY;
     cv_line(5, 5, 5, 76, T_DIM);
     cv_line(18, 8, 232, 8, T_DIM);
     cv_line(18, 75, 232, 75, T_DIM);
     cv_line(181, 10, 181, 73, T_DIM);
-    cv_text(22, 1, &AF_S, "HERBARIUM  /  FIELD PLATE", T_THEME);
+    cv_text(22, 1, &AF_S, folio_name[acoustic], T_THEME);
     cv_text_r(230, 1, &AF_S, "01", T_MID, T_BG);
 
     /* GLYPH: seed-stable marginal script, invented for LIMINAL rather than transcribed. */
