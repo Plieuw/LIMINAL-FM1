@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
+#include "fx.h"
 /* LIMINAL basis: the screen, the LEDs, the buttons and the saved settings. Main loop only.
  *
  * The screen is one canvas (the design documents: no virtual buttons or menus), in two parts:
