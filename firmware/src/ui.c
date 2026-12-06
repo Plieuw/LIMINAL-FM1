@@ -1030,38 +1030,88 @@ static void world_manuscript(void)
         }
         cv_line(181, 10, 181, 74, T_THEME);
         cv_text(185, 10, &AF_S, fx.org == FX_ECHO ? "ECHO" : fx.org == FX_ORBIT ? "ORBIT" : "FX", T_THEME);
-        if (fx.org == FX_ORBIT) {
-            int32_t cx = 207, cy = 43;
-            int32_t r0 = 8 + fx.space * 9 / 127;
-            int32_t r1 = r0 + 2 + fx.motion * 5 / 127;
-            int32_t px = 0, py = 0;
+        if (sys.world == 0u) {                 /* CONSTELLATION: effect as relationships */
+            int32_t cx = 208, cy = 42, radius = 8 + fx.space * 10 / 127;
+            int32_t prevx = 0, prevy = 0;
             uint16_t ink = fx.wet_peak > 48u ? T_THEME : T_DIM;
-            for (i = 0; i <= 24u; i++) {
-                uint32_t th = ((uint32_t)fx.lfo_phase << 16) + i * 0x0AAAAAAAu;
-                int32_t x = cx + (int32_t)((int64_t)sine_at(th + 0x40000000u) * r0 >> 23);
-                int32_t y = cy + (int32_t)((int64_t)sine_at(th) * r0 >> 23);
-                int32_t x2 = cx + (int32_t)((int64_t)sine_at(th + 0x40000000u) * r1 >> 23);
-                int32_t y2 = cy + (int32_t)((int64_t)sine_at(th) * r1 >> 23);
-                if (i) {
-                    cv_line(px, py, x, y, ink);
-                    if ((i & 3u) == 0u) cv_line(x, y, x2, y2, fx.wet_peak ? T_MID : T_DIM);
+            for (i = 0; i < 6u; i++) {
+                uint32_t th = (uint32_t)i * 0x2AAAAAAAu + ((uint32_t)fx.lfo_phase << 16);
+                int32_t x = cx + (int32_t)((int64_t)sine_at(th + 0x40000000u) * radius >> 23);
+                int32_t y = cy + (int32_t)((int64_t)sine_at(th) * radius >> 23);
+                if (i) cv_line(prevx, prevy, x, y, fx.org == 1u ? ink : T_DIM);
+                cv_rect(x - 1, y - 1, 3, 3, ink);
+                if (fx.org == 2u && i) {
+                    int32_t echo_x = x + (int32_t)(fx.delay_ms10 / 12u);
+                    if (echo_x < 238) cv_pset(echo_x, y, fx.wet_peak ? T_ACCENT : T_DIM);
                 }
-                px = x; py = y;
+                prevx = x; prevy = y;
             }
-            cv_text(185, 67, &AF_S, "CIRCULATION", T_MID);
-        } else if (fx.org == FX_ECHO) {
-            int32_t spacing = clamp((int32_t)fx.delay_ms10 / 90, 3, 12);
-            int32_t x = 188, y = 28;
-            uint16_t ink = fx.wet_peak > 48u && fx.wet_q7 ? T_THEME : T_DIM;
-            for (i = 0; i < 6u && x < 232; i++, x += spacing) {
-                int32_t h = 3 + (int32_t)fx.fb_q7 * 7 / 127;
-                cv_line(x, y - h, x, y + h, ink);
-                cv_line(x - 2, y - h / 2, x + 2, y - h / 2, T_MID);
-                cv_pset(x, y, fx.wet_peak ? T_ACCENT : T_DIM);
+            cv_text(185, 67, &AF_S, "RELATIONS", T_MID);
+        } else if (sys.world == 1u) {          /* ORGANISM: circulation / remembered folds */
+            int32_t cx = 208, cy = 41;
+            int32_t rx = 6 + fx.space * 10 / 127, ry = 5 + fx.motion * 8 / 127;
+            uint16_t ink = fx.wet_peak > 48u ? T_THEME : T_DIM;
+            for (i = 0; i < 3u; i++) {
+                uint32_t a = (uint32_t)i * 0x55555555u + ((uint32_t)fx.lfo_phase << 16);
+                uint32_t b = (uint32_t)(i + 1u) * 0x55555555u + ((uint32_t)fx.lfo_phase << 16);
+                int32_t x0 = cx + (int32_t)((int64_t)sine_at(a + 0x40000000u) * rx >> 23);
+                int32_t y0 = cy + (int32_t)((int64_t)sine_at(a) * ry >> 23);
+                int32_t x1 = cx + (int32_t)((int64_t)sine_at(b + 0x40000000u) * rx >> 23);
+                int32_t y1 = cy + (int32_t)((int64_t)sine_at(b) * ry >> 23);
+                cv_line(x0, y0, x1, y1, ink);
             }
-            cv_text(185, 67, &AF_S, "MEMORY", T_MID);
-        } else {
-            cv_text(185, 34, &AF_S, "SELECT", T_DIM);
+            cv_frame(cx - rx / 2, cy - ry / 2, rx, ry, fx.wet_peak ? T_ACCENT : T_DIM);
+            cv_text(185, 67, &AF_S, fx.org == 2u ? "FOLDS" : "CIRCULATION", T_MID);
+        } else if (sys.world == 2u) {          /* TERRAIN: temporal strata / moving currents */
+            int32_t prevy = 43;
+            uint16_t ink = fx.wet_peak > 48u ? T_THEME : T_DIM;
+            for (i = 0; i < 5u; i++) {
+                int32_t x = 184 + (int32_t)i * 11;
+                if (fx.org == 2u) {
+                    int32_t yy = 43 - (int32_t)i * (2 + fx.fb_q7 / 32);
+                    cv_line(x, yy - 3, x, yy + 3, ink);
+                    cv_line(x - 2, yy, x + 2, yy, fx.wet_peak ? T_ACCENT : T_DIM);
+                } else {
+                    uint32_t phase = ((uint32_t)fx.lfo_phase << 16) + i * 0x18000000u;
+                    int32_t yy = 43 + (int32_t)((int64_t)sine_at(phase) * (3 + fx.motion * 5 / 127) >> 23);
+                    if (i) cv_line(x - 11, prevy, x, yy, ink);
+                    prevy = yy;
+                }
+            }
+            cv_text(185, 67, &AF_S, fx.org == 2u ? "STRATA" : "CURRENTS", T_MID);
+        } else {                               /* MANUSCRIPT: phase / temporal notation */
+            if (fx.org == 1u) {
+                int32_t cx = 207, cy = 43;
+                int32_t r0 = 8 + fx.space * 9 / 127, r1 = r0 + 2 + fx.motion * 5 / 127;
+                int32_t px = 0, py = 0;
+                uint16_t ink = fx.wet_peak > 48u ? T_THEME : T_DIM;
+                for (i = 0; i <= 24u; i++) {
+                    uint32_t th = ((uint32_t)fx.lfo_phase << 16) + i * 0x0AAAAAAAu;
+                    int32_t x = cx + (int32_t)((int64_t)sine_at(th + 0x40000000u) * r0 >> 23);
+                    int32_t y = cy + (int32_t)((int64_t)sine_at(th) * r0 >> 23);
+                    int32_t x2 = cx + (int32_t)((int64_t)sine_at(th + 0x40000000u) * r1 >> 23);
+                    int32_t y2 = cy + (int32_t)((int64_t)sine_at(th) * r1 >> 23);
+                    if (i) {
+                        cv_line(px, py, x, y, ink);
+                        if ((i & 3u) == 0u) cv_line(x, y, x2, y2, fx.wet_peak ? T_MID : T_DIM);
+                    }
+                    px = x; py = y;
+                }
+                cv_text(185, 67, &AF_S, "CIRCULATION", T_MID);
+            } else if (fx.org == 2u) {
+                int32_t spacing = clamp((int32_t)fx.delay_ms10 / 90, 3, 12);
+                int32_t x = 188, y = 28;
+                uint16_t ink = fx.wet_peak > 48u && fx.wet_q7 ? T_THEME : T_DIM;
+                for (i = 0; i < 6u && x < 232; i++, x += spacing) {
+                    int32_t h = 3 + (int32_t)fx.fb_q7 * 7 / 127;
+                    cv_line(x, y - h, x, y + h, ink);
+                    cv_line(x - 2, y - h / 2, x + 2, y - h / 2, T_MID);
+                    cv_pset(x, y, fx.wet_peak ? T_ACCENT : T_DIM);
+                }
+                cv_text(185, 67, &AF_S, "MEMORY", T_MID);
+            } else {
+                cv_text(185, 34, &AF_S, "SELECT", T_DIM);
+            }
         }
         {
             char v[8];
