@@ -1006,7 +1006,8 @@ static void draw_key_register(void)
 
 static void draw_bottom(void)                    /* rows 116 .. 239 */
 {
-    char b[40], v[12];
+    char b[56], v[12];
+    int home = (fm1_in.buttons & btn_bit(B_HOME)) != 0u;
     cv_begin(240, 124, T_BG);
     cv_rect(0, 0, 240, 1, T_LINE);
     if (sys.world == 1u)
@@ -1037,7 +1038,9 @@ static void draw_bottom(void)                    /* rows 116 .. 239 */
     fmt_int(v, sys.bpm); ui_cat(b, sizeof b, v);
     ui_cat(b, sizeof b, " BPM");
     cv_text(ink_in(&AF_S, b, 240), 84, &AF_S, b, T_TEXT);
-    if (ui_event_ms && fm1_ms - ui_event_ms < 2000u)
+    if (home && sys.page == PAGE_MORPHIC)
+        str_cpy(b, "HOME: PRESETS=MODEL SELECT=WORLD ALGO=COUPLING", sizeof b);
+    else if (ui_event_ms && fm1_ms - ui_event_ms < 2000u)
         str_cpy(b, ui_event, sizeof b);
     else if (beh.acting != NBH) {                /* the Behaviour Engine proposes */
         str_cpy(b, "LIMINAL: ", sizeof b);
@@ -1054,7 +1057,7 @@ static void draw_bottom(void)                    /* rows 116 .. 239 */
         ui_cat(b, sizeof b, "%   ");
         ui_cat(b, sizeof b, UI_VERSION);
     }
-    cv_text(ink_in(&AF_S, b, 240), 104, &AF_S, b, ui_event_ms || beh.acting != NBH ? T_THEME : T_DIM);
+    cv_text(ink_in(&AF_S, b, 240), 104, &AF_S, b, home || ui_event_ms || beh.acting != NBH ? T_THEME : T_DIM);
     cv_blit(0, 116);
 }
 
