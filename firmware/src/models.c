@@ -27,6 +27,14 @@ static uint8_t pm_was = PM_KEYS;
 /* Physical Morphic Keyboard state: keys 12..26 are controls, never pitched notes. */
 volatile uint32_t morphic_held;
 volatile uint8_t morphic_depth[5];
+static void model_control_cc(uint32_t group, uint32_t depth)
+{
+    static const uint8_t cc[5] = {16u, 17u, 18u, 19u, 20u};
+    static const uint8_t value[4] = {0u, 32u, 80u, 127u};
+    if (group < 5u && (sys.midi_usb & 2u))
+        midi_out_event(0x0Bu | (0xB0u | (sys.midi_tx & 15u)) << 8 |
+                       (uint32_t)cc[group] << 16 | (uint32_t)value[depth > 3u ? 3u : depth] << 24);
+}
 static void model_control_update(uint32_t key, uint32_t down)
 {
     uint32_t rel = key - 12u, group = rel / 3u;
@@ -37,15 +45,22 @@ static void model_control_update(uint32_t key, uint32_t down)
         uint32_t d, win = 0;
         for (d = 3u; d > 0u; d--)
             if (morphic_held & (1u << (group * 3u + d - 1u))) { win = d; break; }
-        morphic_depth[group] = (uint8_t)win;
-        synth_morphic_set((uint8_t)group, (uint8_t)win);
+        if (morphic_depth[group] != win) {
+            morphic_depth[group] = (uint8_t)win;
+            synth_morphic_set((uint8_t)group, (uint8_t)win);
+            model_control_cc(group, win);
+        }
     }
 }
 static void model_controls_reset(void)
 {
     uint32_t g;
     morphic_held = 0;
-    for (g = 0; g < 5u; g++) { morphic_depth[g] = 0; synth_morphic_set((uint8_t)g, 0); }
+    for (g = 0; g < 5u; g++) {
+        if (morphic_depth[g]) model_control_cc(g, 0u);
+        morphic_depth[g] = 0;
+        synth_morphic_set((uint8_t)g, 0);
+    }
 }
 static void model_controls_sync(uint32_t physical)
 {
