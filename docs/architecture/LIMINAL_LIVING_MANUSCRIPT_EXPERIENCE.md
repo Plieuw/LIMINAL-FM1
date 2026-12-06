@@ -1,4 +1,6 @@
 # LIMINAL — The Living Voynich Instrument
+
+> Shared folio source of truth: [LIMINAL — Voynich Folio Atlas](LIMINAL_VOYNICH_FOLIO_ATLAS.md).
 ## One coherent experience across image, sound and physical control
 
 **Status:** experience architecture and implementation contract. This document consolidates the visual, sonic and control grammar; it does not claim that every described synthesis behaviour is implemented or hardware-validated.  
