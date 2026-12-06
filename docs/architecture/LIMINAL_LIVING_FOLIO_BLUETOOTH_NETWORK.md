@@ -289,6 +289,6 @@ Implement in layers:
 - No external BLE Clock / Start / Continue / Stop ingestion or clock divisions yet.
 - No TONE CC whitelist or destination mappings yet.
 - No concurrent GATT peer support; the current Host still supports one active connection.
-- Host regression coverage was extended. The prior CI build completed, but its integrated tests exposed expected legacy SYNAPTIC note-relay assertions that conflicted with the new no-remote-note contract; those tests are being rewritten to assert isolation. No successful test run or FM-1 hardware validation is claimed for this checkpoint.
+- Host regression coverage was extended for scanner filtering and presence-only advertisers. The prior CI firmware build completed, while the integrated tests exposed legacy SYNAPTIC note-relay expectations that conflicted with the no-remote-note contract; those assertions have now been rewritten to verify remote note/HELD isolation and preservation of local keyboard notes. The revised test suite is awaiting a fresh CI result. No FM-1 hardware validation is claimed.
 
 The presence list is a discovery substrate, not a distance meter: RSSI is noisy and only relative signal strength is exposed. It does not imply physical metres or bearing.
