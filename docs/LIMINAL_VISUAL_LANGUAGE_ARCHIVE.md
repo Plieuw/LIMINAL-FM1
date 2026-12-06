@@ -1,4 +1,6 @@
 # LIMINAL — VISUAL LANGUAGE ARCHIVE
+
+> Shared folio source of truth: [LIMINAL — Voynich Folio Atlas](architecture/LIMINAL_VOYNICH_FOLIO_ATLAS.md).
 ## The Playable Canvas
 
 **Status:** gedeelde artistieke ontwerpbron voor UI-, graphics-, firmware- en synthesis-agents  
