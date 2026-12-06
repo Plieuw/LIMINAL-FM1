@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
+#include "fx.h"
 /* LIMINAL basis: the screen, the LEDs, the buttons and the saved settings. Main loop only.
  *
  * The screen is one canvas (the design documents: no virtual buttons or menus), in two parts:
@@ -1011,6 +1012,67 @@ static void world_manuscript(void)
         cv_text(190, 70, &AF_S, "APOTHECA", T_MID);
     }
     cv_text(184, 1, &AF_S, "ASTROLABE", T_MID);
+
+    /* Living Effects: the margin becomes an instrument diagram while FX is open.
+     * Moving/bright state comes from the coherent audio snapshot; signal ink never invents energy. */
+    if (fx_layer) {
+        fx_snapshot_t fx;
+        static fx_snapshot_t last_fx;
+        static uint8_t have_fx;
+        uint32_t i;
+        if (fx_snapshot(&fx) == 0) {
+            last_fx = fx;
+            have_fx = 1;
+        } else if (have_fx) {
+            fx = last_fx;
+        } else {
+            memset(&fx, 0, sizeof fx);
+        }
+        cv_line(181, 10, 181, 74, T_THEME);
+        cv_text(185, 10, &AF_S, fx.org == FX_ECHO ? "ECHO" : fx.org == FX_ORBIT ? "ORBIT" : "FX", T_THEME);
+        if (fx.org == FX_ORBIT) {
+            int32_t cx = 207, cy = 43;
+            int32_t r0 = 8 + fx.space * 9 / 127;
+            int32_t r1 = r0 + 2 + fx.motion * 5 / 127;
+            int32_t px = 0, py = 0;
+            uint16_t ink = fx.wet_peak > 48u ? T_THEME : T_DIM;
+            for (i = 0; i <= 24u; i++) {
+                uint32_t th = ((uint32_t)fx.lfo_phase << 16) + i * 0x0AAAAAAAu;
+                int32_t x = cx + (int32_t)((int64_t)sine_at(th + 0x40000000u) * r0 >> 23);
+                int32_t y = cy + (int32_t)((int64_t)sine_at(th) * r0 >> 23);
+                int32_t x2 = cx + (int32_t)((int64_t)sine_at(th + 0x40000000u) * r1 >> 23);
+                int32_t y2 = cy + (int32_t)((int64_t)sine_at(th) * r1 >> 23);
+                if (i) {
+                    cv_line(px, py, x, y, ink);
+                    if ((i & 3u) == 0u) cv_line(x, y, x2, y2, fx.wet_peak ? T_MID : T_DIM);
+                }
+                px = x; py = y;
+            }
+            cv_text(185, 67, &AF_S, "CIRCULATION", T_MID);
+        } else if (fx.org == FX_ECHO) {
+            int32_t spacing = clamp((int32_t)fx.delay_ms10 / 90, 3, 12);
+            int32_t x = 188, y = 28;
+            uint16_t ink = fx.wet_peak > 48u && fx.wet_q7 ? T_THEME : T_DIM;
+            for (i = 0; i < 6u && x < 232; i++, x += spacing) {
+                int32_t h = 3 + (int32_t)fx.fb_q7 * 7 / 127;
+                cv_line(x, y - h, x, y + h, ink);
+                cv_line(x - 2, y - h / 2, x + 2, y - h / 2, T_MID);
+                cv_pset(x, y, fx.wet_peak ? T_ACCENT : T_DIM);
+            }
+            cv_text(185, 67, &AF_S, "MEMORY", T_MID);
+        } else {
+            cv_text(185, 34, &AF_S, "SELECT", T_DIM);
+        }
+        {
+            char v[8];
+            fmt_int(v, fx.time);
+            cv_text(185, 53, &AF_S, "T", T_MID);
+            cv_text(194, 53, &AF_S, v, T_TEXT);
+            fmt_int(v, fx.space);
+            cv_text(207, 53, &AF_S, "S", T_MID);
+            cv_text(216, 53, &AF_S, v, T_TEXT);
+        }
+    }
 }
 /* The physical Morphic Keyboard is the instrument's primary surface: twelve pitch keys and fifteen parameter keys.
  * This is a control folio, not a virtual/touch keyboard. Only real key-down, gesture and TOTEM states light it. */

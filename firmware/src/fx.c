@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
+#include "fx.h"
 /* fx.c: the Living Effects (docs/architecture/LIMINAL_LIVING_EFFECTS.md, stages A and B; GLASS and ASH as small first
  * versions). One stereo stage after the voices (core 0, in synth_render, before MASTER), four organisms:
  *
@@ -42,12 +43,11 @@ static volatile uint32_t fx_env_w;
 /* what the screen may read (audio writes once a block; read it with fx_snapshot): the organism sounding, its four
  * values as the DSP uses them now (knob + eased gesture, 0..127), the feedback and wet (Q7, after the crossfade), the
  * delay it reads at (ms x 10), the LFO's phase (0..65535) and the wet signal's measured level (peak, decaying, Q15) */
-#include "fx.h"                                  /* (fx_snapshot_t, the screen's view: the public part) */
 typedef fx_snapshot_t fx_tel_t;
 static fx_tel_t fx_tel_buf;
 static volatile uint32_t fx_tel_seq;             /* odd while being written */
 
-static int fx_snapshot(fx_tel_t *t)              /* main loop: a coherent copy (0), or 1 if the audio kept writing */
+int fx_snapshot(fx_snapshot_t *t)              /* main loop: a coherent copy (0), or 1 if the audio kept writing */
 {
     uint32_t k, s;
     for (k = 0; k < 4u; k++) {

@@ -137,3 +137,17 @@ Across all lenses, no animation may claim new sound energy while `wet_peak` is d
 - Four-lens FX drawing: not yet implemented/verified.
 - Physical FM-1 sound, CPU and RAM headroom: not yet validated.
 - FX settings persistence: not implemented; momentary gestures must not be saved.
+
+
+## 10. Public snapshot API and first MANUSCRIPT rendering
+
+Commits `e5cb266`, `4a66277`, `542909d`, and `43e7c30` complete the first UI/DSP boundary and visual slice:
+
+- Added `firmware/src/fx.h` with the stable read-only `fx_snapshot_t` contract and `fx_snapshot()` declaration.
+- `fx.c` now exports the bounded coherent snapshot reader; its sequence counter and audio-owned telemetry buffer remain private.
+- `ui.c` includes the public header and reads snapshots only from the main/UI rendering path.
+- MANUSCRIPT now gives ORBIT a phase-driven pair of marginal orbit traces, with geometry from effective SPACE/MOTION and visible wet ink gated by measured `wet_peak`.
+- ECHO is rendered as a time-spaced manuscript chain using the actual `delay_ms10`; feedback controls mark height, while measured wet peak gates audible-energy ink. No individual tap levels or repeat amplitudes are fabricated.
+- A failed snapshot read retains the last coherent UI frame; the UI never waits for the audio writer.
+
+**Scope:** this is the first MANUSCRIPT pass only. CONSTELLATION, ORGANISM and TERRAIN still need their own FX translations. The UI rendering and firmware build must pass CI before this is treated as integrated. No FM-1 hardware validation is claimed.
