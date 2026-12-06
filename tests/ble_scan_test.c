@@ -73,9 +73,9 @@ int main(void)
           tab.e[idx[0]].strength == ble_scan_strength(0x1210u) && tab.e[idx[0]].confidence == 32u);
     {
         uint8_t before = tab.e[idx[0]].strength;
-        ble_scan_add(&tab, pdu, pdu_n, 0x1010u, 1005u);
+        ble_scan_add(&tab, pdu, pdu_n, 0x0010u, 1005u);
         check("RSSI filter smooths later samples instead of jumping",
-              tab.e[idx[0]].strength != ble_scan_strength(0x1010u) &&
+              tab.e[idx[0]].strength != ble_scan_strength(0x0010u) &&
               tab.e[idx[0]].confidence == 64u && tab.e[idx[0]].strength != before);
     }
 
