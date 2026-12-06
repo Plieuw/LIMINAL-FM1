@@ -420,7 +420,7 @@ static void draw_network(void)                   /* shared live folio: MIDI link
     int selected = 0;
     cv_begin(240, 116, T_BG);
     cv_text(8, 4, &AF_S, "LIMINAL  /  NETWORK FOLIO", T_THEME);
-    cv_text_r(232, 4, &AF_S, "PLACE", T_ACCENT, T_BG);
+    cv_text_r(232, 4, &AF_S, "PLACE / PRESETS", T_ACCENT, T_BG);
 #if !FELUCCA_BLE_RUNTIME
     cv_text(ink_in(&AF_M, "NO BLE IN THIS BUILD", 240), 40, &AF_M, "NO BLE IN THIS BUILD", T_TEXT);
     cv_text(ink_in(&AF_S, "INSTALL LIMINAL-BLE.FWSC", 240), 64, &AF_S, "INSTALL LIMINAL-BLE.FWSC", T_MID);
@@ -487,7 +487,6 @@ static void draw_network(void)                   /* shared live folio: MIDI link
             cv_text(x + 65, y, &AF_S, val[k], k == 3u && st == BLE_APP_ST_READY ? T_THEME : T_TEXT);
         }
     }
-    cv_text_r(232, 114, &AF_S, "PRESETS=ORBIT  HOME+CLEAR", T_DIM, T_BG);
 #endif
     cv_blit(0, 0);
 }
