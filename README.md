@@ -50,6 +50,10 @@ visual detail, then rests the Behaviour Engine, then turns the wavefolder off, a
 [docs/HANDLEIDING.md](docs/HANDLEIDING.md). One `.fwsc` for both
 flash chips the FM-1 ships with.
 
+## Living effects
+
+The [Living Effects architecture](docs/architecture/LIMINAL_LIVING_EFFECTS.md) defines an Ensoniq-inspired, LIMINAL-native FX layer: ORBIT, ECHO, GLASS and ASH; FX-button navigation; the 15 non-note Morphic keys as momentary effect gestures; contextual encoder roles; and modulation from envelope, LFO, beat, pitch and Morphic coupling. This is a design contract, not yet an implemented or hardware-validated FX engine.
+
 ## Voynich synthesis direction\n\nThe [Voynich Synthesis Grammars](docs/architecture/LIMINAL_VOYNICH_SYNTHESIS_GRAMMARS.md) now have a first functional implementation: six bounded acoustic behaviours inside the shared phase-modulation voice, including a fixed-point BALNEA resonator, HERBARIUM envelope-shaped spectrum, ASTROLABE ratio motion, COSMOGRAPH subharmonic layer, APOTHECA transient ingredient and seeded GLYPH ratio mutation. These are not six separate synth engines; CPU and hardware validation remain in progress.\n\n## BLE MIDI
 
 BLE MIDI is in the one `liminal.fwsc` (since v0.5; it works on the FM-1), the first step towards SYNAPTIC
