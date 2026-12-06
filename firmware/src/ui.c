@@ -559,6 +559,12 @@ static uint32_t top_key(void)                    /* what the top shows: redrawn 
     return h;
 }
 
+/* the five cells of the top: PITCH narrow (it is the key itself), then K1 .. K4 wide enough for their names
+ * (MATERIE, the widest, is 47 px in AF_S) */
+static int32_t cell_x(uint32_t z) { return z ? 24 + ((int32_t)z - 1) * 54 : 0; }
+static int32_t cell_w(uint32_t z) { return z ? 54 : 24; }
+static int32_t cell_cx(uint32_t z) { return cell_x(z) + cell_w(z) / 2; }
+
 static void draw_top(void)                       /* rows 0 .. 115 */
 {
     const character_t *c = &CHARACTERS[sys.character % NCHAR];
@@ -567,16 +573,15 @@ static void draw_top(void)                       /* rows 0 .. 115 */
     static const char *const KNOBCELL[4] = {"K1", "K2", "K3", "K4"};
     cv_begin(240, 116, T_BG);
     if (sys.world == 3u) {                       /* MANUSCRIPT: controls become an illuminated folio index */
-        static const char *const FOLIO_ZONE[6] = {"PITCH", "MAT", "LEV", "PUL", "WER", "LINK"};
+        static const char *const FOLIO_ZONE[6] = {"KEY", "MAT", "LEV", "PUL", "WER", "LINK"};
         int32_t j;
         cv_line(7, 15, 233, 15, T_DIM);
         cv_text(8, 2, &AF_S, "LIMINAL  /  CODEX", T_THEME);
         cv_text_r(232, 2, &AF_S, "FOLIO 01", T_MID, T_BG);
-        cv_text(8, 17, &AF_S, "SPECIES", T_DIM);
-        cv_text(8, 27, &AF_L, c->name, T_TEXT);
+        cv_text(8, 14, &AF_L, c->name, T_TEXT);   /* (AF_L ink to ~y 48) */
         cv_text(8, 51, &AF_S, PM_NAME[sys.model % NPM], T_THEME);
+        cv_text(14 + text_w(&AF_S, PM_NAME[sys.model % NPM]), 51, &AF_S, MODE_NAME[sys.mode % NMODES], T_MID);
         cv_text_r(178, 51, &AF_S, MODEL_GRAMMAR[sys.model % NPM], T_MID, T_BG);
-        cv_text(8, 65, &AF_S, MODE_NAME[sys.mode % NMODES], T_MID);
 
         /* One of five model grammars: an emblem for the way physical keys relate.
          * These are symbolic signatures, not extra controls or claims about hidden key sensors. */
@@ -647,7 +652,7 @@ static void draw_top(void)                       /* rows 0 .. 115 */
         cv_line(7, 78, 233, 78, T_DIM);
         for (j = 0; j < 6; j++) {
             static const char *const KNOB_ID[6] = {"KEY", "K1", "K2", "K3", "K4", "ALGO"};
-            int32_t x = 7 + j * 38, cx = x + 17;
+            int32_t x = 7 + j * 38, cx = x + 31;   /* (the bar right, the words left) */
             int32_t lv = j == 0 ? 127 : j == 5 ? sys.coupling :
                          fx_layer ? ui_fx_value((uint32_t)j - 1u) : sys.lvl[j - 1];
             int32_t h = 4 + lv * 14 / 127;
@@ -658,11 +663,15 @@ static void draw_top(void)                       /* rows 0 .. 115 */
                     (ui_focus_active() && j == (int32_t)ui_focus_knob + 1 ? T_ACCENT : T_SEL) : T_DIM);
             cv_line(cx - 5, 98 - h, cx, 94 - h, T_THEME);
             cv_line(cx, 94 - h, cx + 5, 98 - h, T_THEME);
-            cv_text(x, 101, &AF_S, fx_layer && j > 0 && j < 5 ? FX_KNOB[j - 1] : FOLIO_ZONE[j],
-                    lv ? T_TEXT : T_DIM);
-            fmt_int(v, lv);
-            cv_text_r(x + 34, 82, &AF_S, v, T_MID, T_BG);
-            cv_text_r(x + 36, 101, &AF_S, KNOB_ID[j], T_MID, T_BG);
+            static const char *const FX_SHORT[4] = {"MAT", "MOT", "TIM", "SPA"};
+            /* (a 36-px column: its name above, its control and value under; measured with AF_S's widths) */
+            cv_text(x, 80, &AF_S, fx_layer && j > 0 && j < 5 ? FX_SHORT[j - 1] : FOLIO_ZONE[j], lv ? T_TEXT : T_DIM);
+            if (j > 0 && j < 5)
+                cv_text(x, 101, &AF_S, KNOB_ID[j], T_DIM);
+            if (j > 0) {
+                fmt_int(v, lv);
+                cv_text_r(x + 33, 101, &AF_S, v, T_TEXT, T_BG);
+            }
         }
         cv_blit(0, 0);
         return;
@@ -679,28 +688,28 @@ static void draw_top(void)                       /* rows 0 .. 115 */
             int32_t w = c->cpl[i][z] * sys.coupling / 127, x0, x1, xm, h;
             if (i == z || !w)
                 continue;
-            x0 = (int32_t)i * 48 + 23;
-            x1 = (int32_t)z * 48 + 23;
+            x0 = cell_cx(i);
+            x1 = cell_cx(z);
             xm = (x0 + x1) / 2;
             h = 6 + (w < 0 ? -w : w) / 4;
             cv_line(x0, 72, xm, 72 - h, w > 0 ? T_THEME : T_ACCENT);
             cv_line(xm, 72 - h, x1, 72, w > 0 ? T_THEME : T_ACCENT);
         }
     for (z = 0; z < ND; z++) {                   /* the five zones: a cell each, its level as a fill */
-        int32_t x = (int32_t)z * 48;
+        int32_t x = cell_x(z), cw = cell_w(z);
         int32_t lv = z == D_PITCH ? 127 :
                      fx_layer ? ui_fx_value((uint32_t)z - 1u) : sys.lvl[z - 1];
         int focused = ui_focus_active() && z == (uint32_t)ui_focus_knob + 1u;
-        cv_frame(x, 74, 47, 38, focused ? T_ACCENT : T_LINE);
+        cv_frame(x, 74, cw - 1, 38, focused ? T_ACCENT : T_LINE);
         if (lv)
-            cv_rect(x + 1, 74 + 37 - lv * 36 / 127, 45, lv * 36 / 127, focused ? T_ACCENT : T_SEL);
+            cv_rect(x + 1, 74 + 37 - lv * 36 / 127, cw - 3, lv * 36 / 127, focused ? T_ACCENT : T_SEL);
         if (z == D_PITCH) {
-            cv_text(x + ink_in(&AF_S, ZONE_CELL[z], 47), 88, &AF_S, ZONE_CELL[z], T_TEXT);
+            cv_text(x + ink_in(&AF_S, "P", cw - 1), 88, &AF_S, "P", T_TEXT);   /* (PITCH: the key itself) */
         } else {
             cv_text(x + 3, 77, &AF_S, KNOBCELL[z - 1u], T_THEME);
-            cv_text(x + 3, 88, &AF_S, fx_layer ? FX_KNOB[z - 1u] : ZONE_CELL[z], lv ? T_TEXT : T_DIM);
             fmt_int(v, lv);
-            cv_text(x + 3, 100, &AF_S, v, T_TEXT);
+            cv_text_r(x + cw - 4, 77, &AF_S, v, T_TEXT, T_BG);
+            cv_text(x + 3, 92, &AF_S, fx_layer ? FX_KNOB[z - 1u] : ZONE_CELL[z], lv ? T_TEXT : T_DIM);
         }
     }
     (void)b;
@@ -963,6 +972,14 @@ static void world_terrain(void)                  /* the notes as places: the key
  * and APOTHECA the vessel. Changing marks derive only from live musical state. */
 /* ----------------------------------------------------- living folios --- */
 /* The renderers below are read-only: every mark comes from a real world, voice or completed event. */
+/* a folio's caption on the world's last line (y 68): left out where it would run under the FX margin (x >= 179) */
+static void ui_caption(int32_t x, const char *t, uint16_t ink)
+{
+    if (fx_layer && x + text_w(&AF_S, t) > 178)
+        return;
+    cv_text(x, 68, &AF_S, t, ink);
+}
+
 static void draw_cosmograph(void)
 {
     cosmo_node_t nodes[NCHAR];
@@ -1019,7 +1036,7 @@ static void draw_cosmograph(void)
         if (i) cv_text(x[i] - 6, y[i] + 5, &AF_S, tag, ink);
         else cv_text(x[i] - 9, y[i] + 7, &AF_S, tag, ink);
     }
-    cv_text(28, 68, &AF_S, "PRESETS / OPEN A PASSAGE", T_THEME);
+    ui_caption(28, "PRESETS / OPEN A PASSAGE", T_THEME);
 }
 
 static void draw_glyph_folio(void)
@@ -1058,7 +1075,7 @@ static void draw_glyph_folio(void)
         }
         last_x = px; last_y = py; last_phrase = ev[i].phrase;
     }
-    cv_text(32, 69, &AF_S, "PHRASE / TRACE", T_DIM);
+    ui_caption(32, "PHRASE / TRACE", T_DIM);
 }
 
 static void draw_astrolabe(void)
@@ -1084,7 +1101,7 @@ static void draw_astrolabe(void)
             cv_pset(px, py, T_ACCENT);
         }
     }
-    cv_text(cx - 19, 68, &AF_S, "PHASE / CYCLE", T_THEME);
+    ui_caption(cx - 19, "PHASE / CYCLE", T_THEME);
 }
 
 static void draw_balnea(void)
@@ -1105,7 +1122,7 @@ static void draw_balnea(void)
             cv_pset(x, y - 2, T_ACCENT);
         }
     }
-    cv_text(42, 68, &AF_S, "BASIN / RESONANCE FLOW", T_THEME);
+    ui_caption(42, "BASIN / RESONANCE FLOW", T_THEME);
 }
 
 static void draw_apotheca(void)
@@ -1133,7 +1150,7 @@ static void draw_apotheca(void)
         cv_line(cx - 11, water, cx + 11, water, T_THEME);
         cv_pset(cx, water - 2, T_ACCENT);
     }
-    cv_text(cx - 20, 68, &AF_S, "INGREDIENTS", T_THEME);
+    ui_caption(cx - 20, "INGREDIENTS", T_THEME);
 }
 
 static void world_manuscript(void)
@@ -1203,11 +1220,9 @@ static void world_manuscript(void)
                      vo->stage == ST_REL ? T_MID : T_ACCENT);
             cv_pset(x, 69, T_DIM);
         }
-        cv_text(38, 68, &AF_S, "ROOT / STEM / LEAF", T_THEME);
+        ui_caption(38, "ROOT / STEM / LEAF", T_THEME);
         break;
     }
-    if (fx_layer)
-        cv_text(24, 68, &AF_S, "FX / THE FOLIO REMAINS OPEN", T_MID);
 }
 
 static void draw_fx_overlay(void)
@@ -1245,7 +1260,7 @@ static void draw_fx_overlay(void)
                 }
                 prevx = x; prevy = y;
             }
-            cv_text(185, 67, &AF_S, "RELATIONS", T_MID);
+            cv_text_r(238, 67, &AF_S, "LINKS", T_MID, T_BG);
         } else if (sys.world == 1u) {          /* ORGANISM: circulation / remembered folds */
             int32_t cx = 208, cy = 41;
             int32_t rx = 6 + fx.space * 10 / 127, ry = 5 + fx.motion * 8 / 127;
@@ -1260,7 +1275,7 @@ static void draw_fx_overlay(void)
                 cv_line(x0, y0, x1, y1, ink);
             }
             cv_frame(cx - rx / 2, cy - ry / 2, rx, ry, fx.wet_peak ? T_ACCENT : T_DIM);
-            cv_text(185, 67, &AF_S, fx.org == 2u ? "FOLDS" : "CIRCULATION", T_MID);
+            cv_text_r(238, 67, &AF_S, fx.org == 2u ? "FOLDS" : "CIRCLE", T_MID, T_BG);
         } else if (sys.world == 2u) {          /* TERRAIN: temporal strata / moving currents */
             int32_t prevy = 43;
             uint16_t ink = fx.wet_peak > 48u ? T_THEME : T_DIM;
@@ -1277,7 +1292,7 @@ static void draw_fx_overlay(void)
                     prevy = yy;
                 }
             }
-            cv_text(185, 67, &AF_S, fx.org == 2u ? "STRATA" : "CURRENTS", T_MID);
+            cv_text_r(238, 67, &AF_S, fx.org == 2u ? "STRATA" : "FLOW", T_MID, T_BG);
         } else {                               /* MANUSCRIPT: phase / temporal notation */
             if (fx.org == 1u) {
                 int32_t cx = 207, cy = 43;
@@ -1296,7 +1311,7 @@ static void draw_fx_overlay(void)
                     }
                     px = x; py = y;
                 }
-                cv_text(185, 67, &AF_S, "CIRCULATION", T_MID);
+                cv_text_r(238, 67, &AF_S, "CIRCLE", T_MID, T_BG);
             } else if (fx.org == 2u) {
                 uint32_t w = fx_env_w;             /* one measured peak every ~11.6 ms; 128 entries ~= 1.49 s */
                 for (i = 0; i < 32u; i++) {        /* four entries per mark, oldest left, newest right */
@@ -1314,7 +1329,7 @@ static void draw_fx_overlay(void)
                         cv_pset(x, 43, T_ACCENT);
                     }
                 }
-                cv_text(185, 67, &AF_S, "MEMORY", T_MID);
+                cv_text_r(238, 67, &AF_S, "MEMORY", T_MID, T_BG);
             } else {
                 cv_text(185, 34, &AF_S, "SELECT", T_DIM);
             }
@@ -1322,61 +1337,58 @@ static void draw_fx_overlay(void)
         {
             char v[8];
             fmt_int(v, fx.time);
-            cv_text(185, 53, &AF_S, "T", T_MID);
-            cv_text(194, 53, &AF_S, v, T_TEXT);
+            cv_text(184, 53, &AF_S, "T", T_MID);
+            cv_text(192, 53, &AF_S, v, T_TEXT);
             fmt_int(v, fx.space);
-            cv_text(207, 53, &AF_S, "S", T_MID);
-            cv_text(216, 53, &AF_S, v, T_TEXT);
+            cv_text(214, 53, &AF_S, "S", T_MID);
+            cv_text_r(238, 53, &AF_S, v, T_TEXT, T_BG);
         }
     }
 }
 
 /* The physical Morphic Keyboard is the instrument's primary surface: twelve pitch keys and fifteen parameter keys.
  * This is a control folio, not a virtual/touch keyboard. Only real key-down, gesture and TOTEM states light it. */
+/* The Morphic Keyboard's register: one row (y 79 .. 96 of the bottom canvas), under the world (0 .. 78) and above
+ * the two status lines (97, 109). Left: the twelve pitch keys with the octave's range; right: the five triads, an
+ * initial each (M L P W V) over their three depth marks (ROOT GROW BLOOM, left to right). Laid out with the font's
+ * real widths (AF_S: a 15-pixel line, ink rows 3 .. 11): nothing overlaps at 240 x 240. Which depth is held is told
+ * in words on the status line when it changes (ui_input), not by a legend. */
 static void draw_key_register(void)
 {
-    static const char *const ROOT[5] = {"MAT", "LIV", "PUL", "WER", "VER"};
+    static const char *const ROOT[5] = {"M", "L", "P", "W", "V"};
     uint32_t k, g;
     char lo_name[8], hi_name[8], range[20];
     int32_t lo = KEY_BASE_NOTE + 12 * sys.octave;
+    const volatile uint8_t *depth = fx_layer ? fx_gesture : morphic_depth;
     note_name(lo_name, (uint32_t)lo);
     note_name(hi_name, (uint32_t)(lo + 11));
     str_cpy(range, lo_name, sizeof range);
-    ui_cat(range, sizeof range, " - ");
+    ui_cat(range, sizeof range, "-");
     ui_cat(range, sizeof range, hi_name);
-    cv_text(2, 76, &AF_S, "PITCH / 12", T_THEME);
-    cv_text_r(238, 76, &AF_S, range, T_MID, T_BG);
-    cv_line(25, 85, 137, 85, T_DIM);
-    for (k = 0; k < 12u; k++) {
-        int32_t x = 26 + (int32_t)(k * 109u) / 11u;
-        uint16_t ink = (fm1_in.notes >> k) & 1u ? T_ACCENT :
-                       totem_on[k] ? T_THEME : T_DIM;
-        int32_t h = (k == 0u || k == 6u) ? 6 : 3;
-        cv_line(x, 85 - h, x, 85, ink);
-        if ((fm1_in.notes >> k) & 1u)
-            cv_rect(x - 1, 79, 3, 3, T_ACCENT);
+    cv_text(2, 80, &AF_S, range, T_MID);
+    cv_line(50, 94, 138, 94, T_DIM);
+    for (k = 0; k < 12u; k++) {                  /* x 52 .. 136: a tick each, the held ones lit */
+        int32_t x = 52 + (int32_t)(k * 84u) / 11u;
+        int held = (int)((fm1_in.notes >> k) & 1u);
+        uint16_t ink = held ? T_ACCENT : totem_on[k] ? T_THEME : T_DIM;
+        int32_t h = (k == 0u || k == 6u) ? 7 : 4;
+        cv_line(x, 94 - h, x, 94, ink);
+        if (held)
+            cv_rect(x - 1, 82, 3, 3, T_ACCENT);
         else if (totem_on[k])
-            cv_rect(x - 1, 80, 3, 2, T_THEME);
+            cv_rect(x - 1, 83, 3, 2, T_THEME);
     }
-    cv_text(2, 89, &AF_S, "MORPHIC", T_THEME);
-    for (g = 0; g < 5u; g++) {
-        int32_t x0 = 145 + (int32_t)g * 18;
-        cv_text(x0, 89, &AF_S, ROOT[g], morphic_depth[g] ? T_THEME : T_MID);
+    for (g = 0; g < 5u; g++) {                   /* x 146 .. 238: a triad each, 19 px apart */
+        int32_t x0 = 146 + (int32_t)g * 19;
+        cv_text(x0 + 6 - text_w(&AF_S, ROOT[g]) / 2, 77, &AF_S, ROOT[g], depth[g] ? T_THEME : T_MID);
         for (k = 0; k < 3u; k++) {
             uint32_t bit = g * 3u + k;
-            uint16_t ink = (morphic_held & (1u << bit)) ?
-                           (morphic_depth[g] == k + 1u ? T_ACCENT : T_MID) : T_DIM;
-            cv_line(x0 + (int32_t)k * 5, 101, x0 + (int32_t)k * 5, 97, ink);
-            if (morphic_depth[g] == k + 1u)
-                cv_rect(x0 + (int32_t)k * 5 - 1, 96, 3, 3, T_ACCENT);
+            int on = depth[g] == k + 1u;
+            uint16_t ink = (morphic_held & (1u << bit)) ? (on ? T_ACCENT : T_MID) : T_DIM;
+            cv_line(x0 + (int32_t)k * 5, 95, x0 + (int32_t)k * 5, 91 - (int32_t)k, ink);
+            if (on)
+                cv_rect(x0 + (int32_t)k * 5 - 1, 88 - (int32_t)k, 3, 3, T_ACCENT);
         }
-    }
-    /* The three marks are the actual physical gesture depths in each triad:
-     * R = ROOT, G = GROW, B = BLOOM. Keep the legend separate from the five group labels. */
-    cv_text(2, 103, &AF_S, "R=ROOT  G=GROW  B=BLOOM", T_DIM);
-    for (g = 0; g < 5u; g++) {
-        int32_t x0 = 145 + (int32_t)g * 18;
-        cv_text(x0 + 1, 103, &AF_S, "RGB", morphic_depth[g] ? T_THEME : T_DIM);
     }
 }
 
@@ -1390,7 +1402,7 @@ static void draw_acoustic_signature(void)
     uint32_t ac = sys.character < NCHAR ? CHARACTERS[sys.character].acoustic : AC_LEGACY;
     int32_t x = 225;
     if (ac >= N_ACOUSTIC) ac = AC_LEGACY;
-    cv_text(160, 4, &AF_S, ACOUSTIC_NAME[ac], T_ACCENT);
+    cv_text_r(214, 4, &AF_S, ACOUSTIC_NAME[ac], T_ACCENT, T_BG);   /* (ends before the glyph at 218..232) */
     if (ac == AC_HERBARIUM) {
         cv_line(x, 5, x, 19, T_ACCENT);
         cv_line(x, 9, x - 5, 6, T_MID); cv_line(x, 9, x + 5, 6, T_MID);
@@ -1459,9 +1471,9 @@ static void draw_bottom(void)                    /* rows 116 .. 239 */
     ui_cat(b, sizeof b, "   ");
     fmt_int(v, sys.bpm); ui_cat(b, sizeof b, v);
     ui_cat(b, sizeof b, " BPM");
-    cv_text(ink_in(&AF_S, b, 240), 108, &AF_S, b, T_TEXT);
+    cv_text(ink_in(&AF_S, b, 240), 97, &AF_S, b, T_TEXT);
     if (home && sys.page == PAGE_MORPHIC)
-        str_cpy(b, "HOME: PRESETS=MODEL SELECT=WORLD ALGO=COUPLING", sizeof b);
+        str_cpy(b, "PRESETS MODEL  SELECT LENS  ALGO LINK", sizeof b);   /* (HOME held: 233 px) */
     else if (ui_event_ms && fm1_ms - ui_event_ms < 2000u)
         str_cpy(b, ui_event, sizeof b);
     else if (beh.acting != NBH) {                /* the Behaviour Engine proposes */
@@ -1479,7 +1491,7 @@ static void draw_bottom(void)                    /* rows 116 .. 239 */
         ui_cat(b, sizeof b, "%   ");
         ui_cat(b, sizeof b, UI_VERSION);
     }
-    cv_text(ink_in(&AF_S, b, 240), 117, &AF_S, b, home || ui_event_ms || beh.acting != NBH ? T_THEME : T_DIM);
+    cv_text(ink_in(&AF_S, b, 240), 109, &AF_S, b, home || ui_event_ms || beh.acting != NBH ? T_THEME : T_DIM);
     cv_blit(0, 116);
 }
 
@@ -1615,6 +1627,26 @@ static void ui_input(void)
     int home = (fm1_in.buttons & btn_bit(B_HOME)) != 0u;
     rm_btn = 0;
     hyb_listen();
+    {   /* a triad's depth changed: say it in words (the register shows only marks) */
+        static const char *const G_NAME[5] = {"MATERIE", "LEVEN", "PULSE", "WERELD", "VERBINDING"};
+        static const char *const G_FX[5] = {"DRIVE", "MODULATION", "TIME", "SPACE", "FEEDBACK"};
+        static const char *const D_NAME[4] = {"", " ROOT", " GROW", " BLOOM"};
+        static uint8_t shown[5];
+        const volatile uint8_t *dp = fx_layer ? fx_gesture : morphic_depth;
+        uint32_t g;
+        for (g = 0; g < 5u; g++) {
+            uint8_t d = dp[g] > 3u ? 3u : dp[g];
+            if (d != shown[g]) {
+                shown[g] = d;
+                if (d && sys.page == PAGE_MORPHIC) {
+                    char t[24];
+                    str_cpy(t, fx_layer ? G_FX[g] : G_NAME[g], sizeof t);
+                    ui_cat(t, sizeof t, D_NAME[d]);
+                    ui_say(t);
+                }
+            }
+        }
+    }
     if (pressed & btn_bit(B_GLO)) {
         sys.page = sys.page == PAGE_MORPHIC ? PAGE_NETWORK : sys.page == PAGE_NETWORK ? PAGE_SYNAPTIC :
                    sys.page == PAGE_SYNAPTIC ? PAGE_DIAG : PAGE_MORPHIC;

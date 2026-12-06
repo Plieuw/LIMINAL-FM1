@@ -209,3 +209,28 @@ Concrete, in the handoff's format (file/symbol — observed — consequence — 
 What I changed for you: ECHO now runs at a quarter rate (`delay_ms10` up to ~14,900), the wet glides per sample, the
 trail ring above, an encoder-isolation test in `tests/ui_shot.c`. What I need from you: points 3–5.
 
+## 13. Layout pass by the DSP / integration agent, at the user's request (6 Dec, 18:15)
+
+The user saw an unreadable screen on v0.9.7 and asked for it to be fixed. The screenshots (`tests/ui_shot.c`) showed
+text over text in every lens; the cause each time was a fixed coordinate that ignored AF_S's real widths (a 15-px
+line, ink rows 3..11; MATERIE 47 px, MATTER/MOTION 45, CIRCULATION 75). Changed in `ui.c`, design kept:
+
+1. **Bottom register** (`draw_key_register`): one row (y 77..96) instead of three. "PITCH / 12", "MORPHIC" and the
+   "R=ROOT G=GROW B=BLOOM" + "RGB" legend overlapped each other and the status line; now the octave's range on the
+   left, the twelve ticks, and the five triads as one initial each (M L P W V) over their three marks. The depth in
+   words goes to the status line when it changes ("MATERIE GROW", in the FX layer "DRIVE BLOOM").
+2. **Status lines** at y 97 and 109 (they were at 108 and 117: the second was cut off by the 124-px canvas).
+3. **Top cells**: PITCH as a narrow cell ("P", 24 px), K1..K4 54 px wide so their names fit; the value moved next to
+   "K1" (`cell_x`/`cell_w`/`cell_cx`, the coupling arcs use them).
+4. **MANUSCRIPT top**: no "SPECIES" label; the species name higher; play model and mode on one line; each column
+   its name above, its control and value under, the bar to the right; FX short names (MAT MOT TIM SPA) in 36 px.
+5. **Captions** at y 68 through `ui_caption()`: left out where they would run under the FX margin; the extra
+   "FX / THE FOLIO REMAINS OPEN" caption (it overlapped the world's own) removed.
+6. **FX margin** labels right-aligned in x 182..238 with short words (LINKS, CIRCLE, FLOW, FOLDS, STRATA, MEMORY);
+   "T 64  S 64" spaced.
+7. **Acoustic signature** text right-aligned to end before its glyph.
+8. **HOME hint** shortened to fit 240 px: "PRESETS MODEL  SELECT LENS  ALGO LINK".
+
+Please keep laying out with `text_w()` / `cv_text_r()` and check `build/host/ui/*.ppm` before pushing (CLAUDE.md,
+"Before every push" 4). Remaining small thing seen: a stray "01" near the FX label in MANUSCRIPT's lower right.
+
