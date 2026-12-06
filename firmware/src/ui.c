@@ -681,7 +681,7 @@ static uint16_t mark_ink(uint32_t k, uint32_t age)
 static int32_t note_x(uint32_t note)            /* a note's place across the screen (the keyboard's range) */
 {
     int32_t lo = KEY_BASE_NOTE + 12 * sys.octave;
-    return clamp(((int32_t)note - lo) * 239 / (int32_t)(NKEYS - 1u), 0, 239);
+    return clamp(((int32_t)note - lo) * 239 / 11, 0, 239);
 }
 
 static void canvas_marks(void)                   /* (after the world: on top of it) */
@@ -1018,28 +1018,43 @@ static void world_manuscript(void)
  * This is a note-index folio, not a virtual/touch keyboard. Only real key-down and TOTEM states light it. */
 static void draw_key_register(void)
 {
-    uint32_t k;
+    static const char *const ROOT[5] = {"MAT", "LIV", "PUL", "WER", "VER"};
+    uint32_t k, g;
     char lo_name[8], hi_name[8], range[20];
     int32_t lo = KEY_BASE_NOTE + 12 * sys.octave;
     note_name(lo_name, (uint32_t)lo);
-    note_name(hi_name, (uint32_t)(lo + (int32_t)NKEYS - 1));
+    note_name(hi_name, (uint32_t)(lo + 11));
     str_cpy(range, lo_name, sizeof range);
     ui_cat(range, sizeof range, " - ");
     ui_cat(range, sizeof range, hi_name);
-    cv_text(2, 76, &AF_S, "KEYS", T_THEME);
+    cv_text(2, 76, &AF_S, "PITCH / 12", T_THEME);
     cv_text_r(238, 76, &AF_S, range, T_MID, T_BG);
-    cv_line(25, 82, 176, 82, T_DIM);
-    for (k = 0; k < NKEYS; k++) {
-        int32_t x = 26 + (int32_t)(k * 150u) / (NKEYS - 1u);
+    cv_line(25, 85, 137, 85, T_DIM);
+    for (k = 0; k < 12u; k++) {
+        int32_t x = 26 + (int32_t)(k * 109u) / 11u;
         uint16_t ink = (fm1_in.notes >> k) & 1u ? T_ACCENT :
                        totem_on[k] ? T_THEME : T_DIM;
-        int32_t h = (k % 12u == 0u || k == NKEYS - 1u) ? 5 : 3;
-        cv_line(x, 82 - h, x, 82, ink);
+        int32_t h = (k == 0u || k == 6u) ? 6 : 3;
+        cv_line(x, 85 - h, x, 85, ink);
         if ((fm1_in.notes >> k) & 1u)
-            cv_rect(x - 1, 77, 3, 3, T_ACCENT);
+            cv_rect(x - 1, 79, 3, 3, T_ACCENT);
         else if (totem_on[k])
-            cv_rect(x - 1, 78, 3, 2, T_THEME);
+            cv_rect(x - 1, 80, 3, 2, T_THEME);
     }
+    cv_text(2, 89, &AF_S, "MORPHIC", T_THEME);
+    for (g = 0; g < 5u; g++) {
+        int32_t x0 = 145 + (int32_t)g * 18;
+        cv_text(x0, 89, &AF_S, ROOT[g], morphic_depth[g] ? T_THEME : T_MID);
+        for (k = 0; k < 3u; k++) {
+            uint32_t bit = g * 3u + k;
+            uint16_t ink = (morphic_held & (1u << bit)) ?
+                           (morphic_depth[g] == k + 1u ? T_ACCENT : T_MID) : T_DIM;
+            cv_line(x0 + (int32_t)k * 5, 101, x0 + (int32_t)k * 5, 97, ink);
+            if (morphic_depth[g] == k + 1u)
+                cv_rect(x0 + (int32_t)k * 5 - 1, 96, 3, 3, T_ACCENT);
+        }
+    }
+    cv_text(2, 103, &AF_S, "ROOT   GROW   BLOOM", T_DIM);
 }
 
 static void draw_bottom(void)                    /* rows 116 .. 239 */
@@ -1075,7 +1090,7 @@ static void draw_bottom(void)                    /* rows 116 .. 239 */
     ui_cat(b, sizeof b, "   ");
     fmt_int(v, sys.bpm); ui_cat(b, sizeof b, v);
     ui_cat(b, sizeof b, " BPM");
-    cv_text(ink_in(&AF_S, b, 240), 84, &AF_S, b, T_TEXT);
+    cv_text(ink_in(&AF_S, b, 240), 108, &AF_S, b, T_TEXT);
     if (home && sys.page == PAGE_MORPHIC)
         str_cpy(b, "HOME: PRESETS=MODEL SELECT=WORLD ALGO=COUPLING", sizeof b);
     else if (ui_event_ms && fm1_ms - ui_event_ms < 2000u)
@@ -1095,7 +1110,7 @@ static void draw_bottom(void)                    /* rows 116 .. 239 */
         ui_cat(b, sizeof b, "%   ");
         ui_cat(b, sizeof b, UI_VERSION);
     }
-    cv_text(ink_in(&AF_S, b, 240), 104, &AF_S, b, home || ui_event_ms || beh.acting != NBH ? T_THEME : T_DIM);
+    cv_text(ink_in(&AF_S, b, 240), 117, &AF_S, b, home || ui_event_ms || beh.acting != NBH ? T_THEME : T_DIM);
     cv_blit(0, 116);
 }
 
@@ -1157,9 +1172,24 @@ static void ui_leds(void)
     if (fm1_led_anim_on())                               /* the power-on sweep still runs (hal/fm1_led_anim.h) */
         return;
     memset(nl, 0, sizeof nl);
-    for (i = 0; i < NKEYS; i++)
-        if ((notes >> i) & 1u || totem_on[i])  /* (TOTEM: its objects stay lit) */
+    for (i = 0; i < 12u; i++)
+        if ((notes >> i) & 1u || totem_on[i])
             led_on(nl, 14u + i);
+    /* Five triads: winning depth full, superseded held depths mid, root landmarks mid. */
+    for (i = 0; i < 5u; i++) {
+        uint32_t d, root = 12u + i * 3u;
+        if (!morphic_depth[i])
+            led_on(fm1_led_mid, 14u + root);
+        for (d = 1u; d <= 3u; d++) {
+            uint32_t bit = i * 3u + d - 1u, key = root + d - 1u;
+            if (morphic_held & (1u << bit)) {
+                if (morphic_depth[i] == d)
+                    led_on(nl, 14u + key);
+                else
+                    led_on(fm1_led_mid, 14u + key);
+            }
+        }
+    }
     for (i = 0; i < 14u; i++)
         if ((btns >> i) & 1u)
             led_on(nl, i);
@@ -1178,7 +1208,7 @@ static void ui_leds(void)
 #endif
     for (i = 0; i < FM1_NCOL; i++) {
         fm1_led[i] = nl[i];
-        fm1_led_mid[i] = 0;
+        /* mid-level landmarks were assembled from the Morphic Keyboard state above. */
     }
 }
 
