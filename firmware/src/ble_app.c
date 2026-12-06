@@ -248,7 +248,6 @@ static void ble_app_poll(void)
         uint32_t pkt = ba_in[at].pkt;
         uint32_t when_ms = ba_in[at].when_ms;
         uint32_t cin = pkt & 15u;
-        uint32_t st = (pkt >> 8) & 255u;
         bai_r++;
         if (cin >= 4u && cin <= 7u) {           /* SysEx (SYNAPTIC) */
             uint32_t k, nb = cin == 4u || cin == 7u ? 3u : cin == 6u ? 2u : 1u;
