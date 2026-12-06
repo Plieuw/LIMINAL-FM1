@@ -535,6 +535,7 @@ static void draw_top(void)                       /* rows 0 .. 115 */
     const character_t *c = &CHARACTERS[sys.character % NCHAR];
     uint32_t z, i;
     char b[24], v[8];
+    static const char *const KNOBCELL[4] = {"K1", "K2", "K3", "K4"};
     cv_begin(240, 116, T_BG);
     if (sys.world == 3u) {                       /* MANUSCRIPT: controls become an illuminated folio index */
         static const char *const FOLIO_ZONE[6] = {"PITCH", "MAT", "LEV", "PUL", "WER", "LINK"};
@@ -660,10 +661,13 @@ static void draw_top(void)                       /* rows 0 .. 115 */
         cv_frame(x, 74, 47, 38, focused ? T_ACCENT : T_LINE);
         if (lv)
             cv_rect(x + 1, 74 + 37 - lv * 36 / 127, 45, lv * 36 / 127, focused ? T_ACCENT : T_SEL);
-        cv_text(x + ink_in(&AF_S, ZONE_CELL[z], 47), 78, &AF_S, ZONE_CELL[z], lv ? T_TEXT : T_DIM);
-        if (z != D_PITCH) {
+        if (z == D_PITCH) {
+            cv_text(x + ink_in(&AF_S, ZONE_CELL[z], 47), 88, &AF_S, ZONE_CELL[z], T_TEXT);
+        } else {
+            cv_text(x + 3, 77, &AF_S, KNOBCELL[z - 1u], T_THEME);
+            cv_text(x + 3, 88, &AF_S, ZONE_CELL[z], lv ? T_TEXT : T_DIM);
             fmt_int(v, lv);
-            cv_text(x + ink_in(&AF_S, v, 47), 94, &AF_S, v, T_TEXT);
+            cv_text(x + 3, 100, &AF_S, v, T_TEXT);
         }
     }
     (void)b;
