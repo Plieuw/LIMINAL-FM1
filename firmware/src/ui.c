@@ -1215,7 +1215,13 @@ static void draw_key_register(void)
                 cv_rect(x0 + (int32_t)k * 5 - 1, 96, 3, 3, T_ACCENT);
         }
     }
-    cv_text(2, 103, &AF_S, "ROOT   GROW   BLOOM", T_DIM);
+    /* The three marks are the actual physical gesture depths in each triad:
+     * R = ROOT, G = GROW, B = BLOOM. Keep the legend separate from the five group labels. */
+    cv_text(2, 103, &AF_S, "R=ROOT  G=GROW  B=BLOOM", T_DIM);
+    for (g = 0; g < 5u; g++) {
+        int32_t x0 = 145 + (int32_t)g * 18;
+        cv_text(x0 + 1, 103, &AF_S, "RGB", morphic_depth[g] ? T_THEME : T_DIM);
+    }
 }
 
 static const char *const ACOUSTIC_NAME[N_ACOUSTIC] = {
