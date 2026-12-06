@@ -151,3 +151,17 @@ Commits `e5cb266`, `4a66277`, `542909d`, and `43e7c30` complete the first UI/DSP
 - A failed snapshot read retains the last coherent UI frame; the UI never waits for the audio writer.
 
 **Scope:** this is the first MANUSCRIPT pass only. CONSTELLATION, ORGANISM and TERRAIN still need their own FX translations. The UI rendering and firmware build must pass CI before this is treated as integrated. No FM-1 hardware validation is claimed.
+
+
+## 11. Four-lens FX rendering pass
+
+Commit `4c46bde` extends the FX margin rendering so the selected visual world changes the *grammar*, not the underlying DSP truth:
+
+- **CONSTELLATION:** ORBIT is a phase-shifted network of related points; ECHO adds delayed after-marks. Existing voice pitch/pan rendering remains untouched.
+- **ORGANISM:** ORBIT becomes a circulating membrane; ECHO becomes nested remembered folds. Wet illumination remains gated by the measured wet peak.
+- **TERRAIN:** ORBIT becomes a moving contour/current; ECHO becomes separated strata whose spacing/weight reflects delay and feedback.
+- **MANUSCRIPT:** retains the marginal orbit notation and time-spaced memory marks from §10.
+
+All four views consume the same coherent `fx_snapshot_t`; none introduces an independent animation clock or fabricated audio telemetry. The drawing is bounded to the existing right-hand margin and uses the existing low-cost line/point primitives.
+
+**Review caveat:** visual review on the physical 240×240 FM-1 display and firmware CI are still required. Geometry is an initial interpretation, not a claim that every visual dimension has been acoustically calibrated.
