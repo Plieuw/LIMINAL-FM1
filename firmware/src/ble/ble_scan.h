@@ -36,7 +36,7 @@ struct ble_ad {
 enum { BLE_KIND_MIDI = 1, BLE_KIND_FM1 = 2 };   /* (the store's KIND values too) */
 
 struct ble_found {
-    uint8_t used, midi, kind, addr_rand;
+    uint8_t used, midi, kind, addr_rand, connectable;
     uint8_t addr[6];                     /* AdvA, least significant octet first */
     uint8_t name_type;                   /* the best name heard: 0x09 over 0x08 */
     char name[BLE_NAME_MAX + 1u];        /* Latin-1, terminated */
@@ -60,6 +60,10 @@ BLE_API void ble_scan_add(struct ble_scan_tab *t, const uint8_t *pdu, uint32_t l
 BLE_API void ble_scan_age(struct ble_scan_tab *t, uint32_t now_ms);
 /* the listed devices (BLE-MIDI ones) in the list's order: their indexes into t->e -> how many */
 BLE_API uint32_t ble_scan_list(const struct ble_scan_tab *t, uint8_t idx[BLE_SCAN_N]);
+/* all recently heard advertisers (including non-MIDI and non-connectable), oldest first */
+BLE_API uint32_t ble_scan_presence_list(const struct ble_scan_tab *t, uint8_t idx[BLE_SCAN_N]);
+/* relative signal bars among all present advertisers; 0 means no usable entry */
+BLE_API uint32_t ble_scan_presence_bars(const struct ble_scan_tab *t, uint32_t i);
 /* relative signal bars of t->e[i] among the listed ones: 3 the strongest .. 1 the weakest (0: not listed) */
 BLE_API uint32_t ble_scan_bars(const struct ble_scan_tab *t, uint32_t i);
 /* a strength from the RSSI word (larger is stronger), with no gain table (HW §3 0x138, U9: [I]) */
