@@ -29,7 +29,7 @@ int ble_app_sysex_take(uint8_t *b, uint32_t max);
 #define NVOICE 8                 /* synth voices (synth.c); every other sounding voice renders on the second core */
 
 /* --------------------------------------------------------- keyboard --- */
-#define NKEYS 27u                /* the note keys: bit n of fm1_in.notes, 0 = F3 .. 26 = G5 */
+#define NKEYS 27u                /* 12 local pitch keys + 15 Morphic parameter keys; bit n of fm1_in.notes */
 #define KEY_BASE_NOTE 53         /* key 0 at octave 0: F3 = MIDI note 53 */
 #define OCT_MIN (-3)
 #define OCT_MAX 3

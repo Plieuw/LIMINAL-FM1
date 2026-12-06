@@ -1055,6 +1055,49 @@ static void draw_key_register(void)
     cv_text(2, 103, &AF_S, "ROOT   GROW   BLOOM", T_DIM);
 }
 
+static const char *const ACOUSTIC_NAME[N_ACOUSTIC] = {
+    "BASE", "HERBARIUM", "ASTROLABE", "BALNEA", "COSMOGRAPH", "APOTHECA", "GLYPH"
+};
+
+/* A small live signature in every lens: the active species' acoustic DNA, not a virtual control. */
+static void draw_acoustic_signature(void)
+{
+    uint32_t ac = sys.character < NCHAR ? CHARACTERS[sys.character].acoustic : AC_LEGACY;
+    int32_t x = 225;
+    if (ac >= N_ACOUSTIC) ac = AC_LEGACY;
+    cv_text(160, 4, &AF_S, ACOUSTIC_NAME[ac], T_ACCENT);
+    if (ac == AC_HERBARIUM) {
+        cv_line(x, 5, x, 19, T_ACCENT);
+        cv_line(x, 9, x - 5, 6, T_MID); cv_line(x, 9, x + 5, 6, T_MID);
+        cv_line(x, 14, x - 5, 11, T_MID); cv_line(x, 14, x + 5, 11, T_MID);
+    } else if (ac == AC_ASTROLABE) {
+        cv_frame(x - 7, 4, 15, 15, T_ACCENT);
+        cv_line(x - 6, 16, x + 6, 6, T_MID);
+        cv_rect(x - 1, 9, 3, 3, T_ACCENT);
+    } else if (ac == AC_BALNEA) {
+        cv_line(x - 7, 7, x + 7, 7, T_MID);
+        cv_line(x - 5, 11, x + 5, 11, T_ACCENT);
+        cv_line(x - 3, 15, x + 3, 15, T_MID);
+    } else if (ac == AC_COSMOGRAPH) {
+        cv_frame(x - 7, 4, 15, 15, T_DIM);
+        cv_frame(x - 4, 7, 9, 9, T_MID);
+        cv_rect(x - 1, 10, 3, 3, T_ACCENT);
+    } else if (ac == AC_APOTHECA) {
+        cv_line(x - 3, 4, x + 3, 4, T_ACCENT);
+        cv_line(x - 2, 4, x - 2, 8, T_MID); cv_line(x + 2, 4, x + 2, 8, T_MID);
+        cv_line(x - 2, 8, x - 6, 17, T_ACCENT); cv_line(x + 2, 8, x + 6, 17, T_ACCENT);
+        cv_line(x - 6, 17, x + 6, 17, T_ACCENT);
+        cv_line(x - 4, 13, x + 4, 13, T_MID);
+    } else if (ac == AC_GLYPH) {
+        cv_line(x, 4, x, 19, T_ACCENT);
+        cv_line(x, 8, x - 6, 5, T_MID); cv_line(x, 12, x + 6, 9, T_MID);
+        cv_line(x, 16, x - 5, 19, T_MID);
+    } else {
+        cv_line(x - 6, 12, x + 6, 12, T_ACCENT);
+        cv_rect(x - 1, 10, 3, 3, T_MID);
+    }
+}
+
 static void draw_bottom(void)                    /* rows 116 .. 239 */
 {
     char b[56], v[12];
@@ -1069,6 +1112,7 @@ static void draw_bottom(void)                    /* rows 116 .. 239 */
         world_manuscript();
     else
         world_constellation();
+    draw_acoustic_signature();
     canvas_memory();                           /* the remembered phrase: a quiet trace in the current world */
     canvas_take();
     canvas_marks();
