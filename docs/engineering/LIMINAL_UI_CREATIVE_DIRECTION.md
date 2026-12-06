@@ -199,3 +199,17 @@ The first UI feature is now in `firmware/src/ui.c`:
 This is the first step toward a Musical Memory Garden: the instrument can retain a musical idea and let the player see that it belongs to the continuing life of the current world.
 
 **Verification boundary:** the source and screenshot harness have been committed. The firmware CI run is the next check; this is not yet a claim of hardware-tested rendering or LED behaviour.
+
+## 12. Memory becomes musical gesture — note duration
+
+**Status:** IMPLEMENTED in source; CI for this follow-up pending.
+
+The canvas now carries note length as well as pitch and onset:
+
+- **CONSTELLATION:** longer notes receive a larger orbit/frame around their note-star; the phrase remains connected in temporal order.
+- **ORGANISM:** longer notes become larger buds. The buds are connected in phrase order as well as to the central body.
+- **TERRAIN:** note length becomes a small ridge rising from each note's position.
+
+The screenshot harness now uses deliberately different note lengths, so the three worlds are exercised with varied articulation rather than a uniform placeholder motif.
+
+The mapping is intentionally coarse and bounded: it communicates articulation at 240×240 without pretending to be a detailed piano roll. No new audio-thread work, dynamic allocation, or hardware LED behaviour was added.
