@@ -116,9 +116,9 @@ No new hardware, no unassigned-button functions, no encoder push events, no note
 
 ## 7. Source audit that motivated the split
 
-The current branch has 27 physical key events and the five play models currently interpret the full key range as notes. `events.c` already contains a legacy `LAYOUT_SPLIT` DNA pattern, but every key still carries `ZONE_PITCH`; it is not the requested 12-note / 15-control architecture. Therefore the new split must be implemented in the actual event/model path, not merely painted in the UI.
+The source audit originally found 27 physical key events interpreted as notes. The first 12+15 split is now implemented in `keys.c` and `models.c`: physical keys 0–11 enter the play models, while 12–26 use the separate momentary-control path. External MIDI notes remain full-range. The remaining work is regression repair, profile/configuration work and physical hardware validation.
 
-The current LED writer sets full-on bits for held keys and leaves the dim glow as the common idle state; it clears `fm1_led_mid` on each update and does not yet use per-key breath/mid states for this keyboard grammar. The richer mapping above therefore requires a coordinated LED-writer and UI update, not just changing colours or labels.
+The LED writer now composes the held pitch and parameter states using the existing dim, mid and full-on hardware layers. The conceptual breath value remains a design target only where the current HAL can represent it; do not imply arbitrary per-key PWM.
 
 Relevant source: `firmware/src/keys.c`, `firmware/src/models.c`, `firmware/src/events.c`, `firmware/src/ui.c`, `firmware/src/panel.c`, and `firmware/hal/fm1_input.h`.
 
@@ -198,12 +198,12 @@ That document defines the transport-independent event layer, USB-device / USB-ho
 
 ## 10. Graphical implementation blueprint
 
-The display and LED expression of the 12+15 Morphic Keyboard is specified in [LIMINAL_MORPHIC_KEYBOARD_VISUAL_BLUEPRINT.md](LIMINAL_MORPHIC_KEYBOARD_VISUAL_BLUEPRINT.md). This blueprint is the visual implementation contract for all four worlds. It explicitly distinguishes the current 27-note firmware behaviour from the intended split, so the UI must not imply that the split is live before the event, model and LED paths are implemented and tested.
+The display and LED expression of the 12+15 Morphic Keyboard is specified in [LIMINAL_MORPHIC_KEYBOARD_VISUAL_BLUEPRINT.md](LIMINAL_MORPHIC_KEYBOARD_VISUAL_BLUEPRINT.md). This blueprint is the visual implementation contract for all four worlds. The first 12+15 event, model, UI and LED implementation is present on `ui/voynich-codex`; CI regression repair and physical FM-1 validation remain outstanding.
 
 
 ## 10. Firmware implementation progress
 
-The first implementation slice is now present on `ui/voynich-codex`:
+The first implementation slice is present on `ui/voynich-codex` (with CI regression repair and hardware validation still pending):
 
 - `keys.c` routes physical keys 0–11 through the selected play model and keys 12–26 through a separate momentary-control path.
 - `models.c` tracks all fifteen control keys, resolves ROOT / GROW / BLOOM priority independently per triad, and restores a lower held depth when a higher one is released.
