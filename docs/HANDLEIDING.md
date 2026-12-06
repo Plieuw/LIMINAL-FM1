@@ -32,6 +32,11 @@ Bij CPU-druk verdwijnen deze sporen als eerste.
   is de eerste toets licht (ROOT), de tweede meer (GROW), de derde het meest (BLOOM); de sterkste die je vasthoudt telt.
   Loslaten glijdt terug naar wat de knoppen zeggen; SAVE bewaart alleen de knopstanden. Op USB MIDI gaan ze uit als
   CC 16..20 (0, 32, 80, 127).
+- **Twee groepjes tegelijk** (bijv. MATERIE + LEVEN, of PULSE + WERELD) koppelen die twee dimensies zolang je ze
+  vasthoudt: ze trekken elkaar mee, zo sterk als de zwakste van de twee (ROOT, GROW, BLOOM), ook als COUPLING op 0 staat.
+- **KIEM (REC)**: druk REC en speel in de volgende maat op het Morphic-veld: die maat (16 zestienden op de beat) wordt
+  opgenomen en speelt daarna rond, ook als je de toetsen loslaat. Wat je live speelt gaat erover heen (de sterkste
+  telt). REC knippert tijdens het opnemen en brandt zolang de kiem speelt; REC nog eens wist hem, paniek ook.
 
 ## Bediening
 

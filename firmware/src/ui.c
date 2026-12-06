@@ -1199,6 +1199,8 @@ static void ui_leds(void)
     led_on(nl, panel.btn[sys.page != PAGE_MORPHIC ? B_GLO : B_HOME]);
     if (ble_app_status() == BLE_APP_ST_READY)            /* PLAY (red): a BLE MIDI peer is connected */
         led_on(nl, panel.btn[B_PLAY]);
+    if (kiem_state == KIEM_PLAY || (kiem_state != KIEM_EMPTY && (fm1_ms >> 7 & 1u)))
+        led_on(nl, panel.btn[B_REC]);                    /* REC: the seed plays (lit), is being taken (blinking) */
     if (synth_beat < 0x40000000u)                        /* ARP: the beat (RHYTHM's grid); SEQ with it: COLLECTIVE */
         led_on(nl, panel.btn[syn_led ? B_SEQ : B_ARP]);
 #if FELUCCA_CPU2
@@ -1348,4 +1350,8 @@ static void ui_input(void)
         sys.octave++;
     if (pressed & btn_bit(B_SAVE))
         ui_say(!settings_save() ? "SAVED" : flash_ok ? "SAVE FAILED" : "NO FLASH");
+    if (sys.page == PAGE_MORPHIC && (pressed & btn_bit(B_REC))) {   /* KIEM (kiem.c): a bar of the field, or let go */
+        ui_say(kiem_state == KIEM_EMPTY ? "KIEM: NEXT BAR" : "KIEM CLEARED");
+        kiem_req_n++;
+    }
 }

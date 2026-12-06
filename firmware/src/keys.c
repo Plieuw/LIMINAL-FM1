@@ -105,6 +105,7 @@ static void keys_block(void)
         keys_all_off();
     }
     keyboard_block();
+    kiem_block();                                /* (the Morphic field's seed: kiem.c) */
     midi_in_block();
     net_block(CTL);                              /* SYNAPTIC: the peers' notes (events.c) */
 }

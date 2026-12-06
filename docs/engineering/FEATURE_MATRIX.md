@@ -31,3 +31,5 @@ Labels: **PROPOSED** (an idea), **IMPLEMENTED** (code present), **HOST-TESTED** 
 | Musical Memory beyond one motif (lineage garden, crossbreeding with a peer) | PROPOSED | | — |
 | Multiple BLE links, GATT control plane | PROPOSED | | — |
 | Morphic Keyboard split (UI agent, branch ui/voynich-codex): 12 pitch keys + 15 momentary gesture keys (5 dimensions x ROOT/GROW/BLOOM), CC 16..20 out | HOST-TESTED | liminal_test: gesture priority, CC values, offsets glide back, models in one octave | to play on the FM-1 (a change of the physical layout) |
+| KIEM: REC records a bar of Morphic gestures (16 sixteenths on the shared beat) that plays round under the live keys | HOST-TESTED | liminal_test kiem_tests: arms, records, plays, live over it, cleared by REC and panic | to play |
+| PAIRS: two dimension groups held couple those dimensions (strength 16 x the smaller depth), independent of COUPLING | HOST-TESTED | liminal_test kiem_tests | cost: a 4 x 4 term per voice block when active |

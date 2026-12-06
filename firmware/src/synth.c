@@ -200,6 +200,8 @@ static uint32_t c1_blocks;                       /* blocks in which core 1 rende
 static struct {
     const character_t *ch;
     uint8_t mode, coupling, morph_active, acoustic;
+    uint8_t linked;                              /* PAIRS (kiem.c): two dimension groups held couple each other */
+    int8_t link[ND][ND];
     int16_t lvl[ND];                             /* the levels (+ ECOSYSTEM's drift), index by dimension */
     uint32_t beat0, beat_inc;                    /* the shared beat (RHYTHM's grid) at the block's start, per sample */
     int32_t atk_step, rel_shift;
@@ -259,6 +261,12 @@ static void voice_targets(voice_t *v)
             if (i != j)
                 c += blk.ch->cpl[i][j] * dev[i];
         x += c * blk.coupling / (64 * 127);
+        if (blk.linked) {                        /* (PAIRS: its own strength, whatever COUPLING says) */
+            int32_t l = 0;
+            for (i = 1; i < ND; i++)
+                l += blk.link[i][j] * dev[i];
+            x += l / 64;
+        }
         x += v->nudge[j];
         if (!(v->zones >> j & 1u))               /* a dimension the key does not drive: neutral */
             x = j == D_SPACE ? 64 : 0;
@@ -402,6 +410,15 @@ static void synth_settle(void)
             if (g == 4u) coupling += cdelta[depth];
         }
         blk.coupling = (uint8_t)clamp(coupling, 0, 127);
+        blk.linked = 0;                          /* PAIRS: groups 0..3 (TIMBRE .. SPACE), two at once */
+        for (g = 0; g < 4u; g++) {
+            uint32_t h, dg = morph_gesture[g] > 3u ? 3u : morph_gesture[g];
+            for (h = 0; h < 4u; h++) {
+                uint32_t dh = morph_gesture[h] > 3u ? 3u : morph_gesture[h], s = dg < dh ? dg : dh;
+                blk.link[g + 1u][h + 1u] = (int8_t)(g != h && s ? 16u * s : 0u);
+                blk.linked |= g != h && s;
+            }
+        }
         blk.lvl[D_PITCH] = 64;
         for (j = 1; j < ND; j++) {
             int32_t x = (int32_t)(sys.lvl[j - 1] & 127u);

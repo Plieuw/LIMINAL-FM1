@@ -34,6 +34,7 @@ static void model_control_cc(uint32_t group, uint32_t depth)
         midi_out_event(0x0Bu | (0xB0u | (sys.midi_tx & 15u)) << 8 |
                        (uint32_t)cc[group] << 16 | (uint32_t)value[depth > 3u ? 3u : depth] << 24);
 }
+#include "kiem.c"                                /* (the Morphic field's seed and coupled pairs) */
 static void model_control_update(uint32_t key, uint32_t down)
 {
     uint32_t rel = key - 12u, group = rel / 3u;
@@ -46,8 +47,7 @@ static void model_control_update(uint32_t key, uint32_t down)
             if (morphic_held & (1u << (group * 3u + d - 1u))) { win = d; break; }
         if (morphic_depth[group] != win) {
             morphic_depth[group] = (uint8_t)win;
-            synth_morphic_set((uint8_t)group, (uint8_t)win);
-            model_control_cc(group, win);
+            gest_apply(group);
         }
     }
 }
@@ -56,16 +56,18 @@ static void model_controls_init(void)
     uint32_t g;
     morphic_held = 0;
     for (g = 0; g < 5u; g++) { morphic_depth[g] = 0; synth_morphic_set((uint8_t)g, 0); }
+    kiem_clear();
 }
 static void model_controls_reset(void)
 {
     uint32_t g;
     morphic_held = 0;
     for (g = 0; g < 5u; g++) {
-        if (morphic_depth[g]) model_control_cc(g, 0u);
+        if (morphic_depth[g] || gest_applied[g]) model_control_cc(g, 0u);
         morphic_depth[g] = 0;
         synth_morphic_set((uint8_t)g, 0);
     }
+    kiem_clear();                                /* (a panic: the seed goes too) */
 }
 static uint32_t myc_rnd = 0x2468ACEu;
 

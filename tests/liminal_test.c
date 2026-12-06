@@ -552,6 +552,69 @@ static void memory_tests(void)                  /* the motif remembered; one not
           beh.step == 0u);
     reset();
 }
+/* the Morphic field's seed (REC: a bar of gestures, played round) and its coupled pairs (kiem.c, synth.c) */
+static void kiem_tests(void)
+{
+    uint32_t k, on = 0, off = 0, bloom = 0;
+    reset();
+    sys.bpm = 120;                               /* (a sixteenth 125 ms, the bar 2 s) */
+    kiem_req_n++;
+    run_ms(200);
+    check("KIEM: REC arms, then records from the next sixteenth", kiem_state == KIEM_REC);
+    fm1_in.notes = 1u << 12;                     /* MATERIE ROOT for about a quarter of the bar */
+    run_ms(500);
+    fm1_in.notes = 0;
+    run_ms(1700);
+    check("... after a bar it plays round", kiem_state == KIEM_PLAY && morphic_depth[0] == 0u);
+    for (k = 0; k < 200u; k++) {                 /* (2 s: one turn) */
+        run_ms(10);
+        on += morph_gesture[0] == 1u;
+        off += morph_gesture[0] == 0u;
+    }
+    check("... the recorded gesture comes back, and goes, with no key held", on > 30u && off > 100u && held() == 0u);
+    fm1_in.notes = 1u << 14;                     /* a live BLOOM over the seed: the stronger counts */
+    for (k = 0; k < 100u; k++) {
+        run_ms(10);
+        bloom += morph_gesture[0] == 3u;
+    }
+    fm1_in.notes = 0;
+    run_ms(10);
+    check("... a live key over it: the stronger counts (BLOOM throughout)", bloom == 100u);
+    kiem_req_n++;
+    run_ms(300);
+    check("... REC again: the seed is gone", kiem_state == KIEM_EMPTY && morph_gesture[0] == 0u);
+    kiem_req_n++;
+    run_ms(200);
+    keys_panic_req = 1;
+    run_ms(10);
+    check("... a panic clears a seed being taken", kiem_state == KIEM_EMPTY);
+
+    reset();
+    fm1_in.notes = 1u << 13 | 1u << 15;          /* MATERIE GROW + LEVEN ROOT */
+    run_ms(10);
+    check("PAIRS: two groups held couple their dimensions, by the smaller depth",
+          blk.linked && blk.link[D_TIMBRE][D_MOTION] == 16 && blk.link[D_MOTION][D_TIMBRE] == 16 &&
+          blk.link[D_TIMBRE][D_SPACE] == 0);
+    fm1_in.notes = 1u << 13;
+    run_ms(10);
+    check("... one group alone: no pair", !blk.linked);
+    {   /* the pair moves a sounding note's dimensions, even with COUPLING at 0 */
+        int16_t t_one, t_pair;
+        sys.coupling = 0;
+        sys.lvl[0] = 90; sys.lvl[1] = 90;
+        fm1_in.notes = 1u << 13 | 1u << 0;
+        run_ms(30);
+        t_one = voice[0].tgt[D_TIMBRE];
+        fm1_in.notes = 1u << 13 | 1u << 15 | 1u << 0;
+        run_ms(30);
+        t_pair = voice[0].tgt[D_TIMBRE];
+        check("... it pulls a sounding note's TIMBRE along, COUPLING at 0", t_pair > t_one);
+    }
+    fm1_in.notes = 0;
+    run_ms(10);
+    reset();
+}
+
 static void behaviour_tests(void)
 {
     static uint32_t a[128], b[128];
@@ -1200,6 +1263,7 @@ int main(int argc, char **argv)
     model_tests();
     lifecycle_fuzz();
     behaviour_tests();
+    kiem_tests();
     memory_tests();
     breed_tests();
     primitive_tests();
