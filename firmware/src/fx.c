@@ -33,14 +33,17 @@ static uint8_t fx_was;                           /* (the organism last block: a 
 static uint32_t fx_lfo, fx_hold;
 static int32_t fx_lp[2], fx_held[2], fx_d_q8;    /* feedback low-pass; ASH's held sample; the smoothed delay (Q8) */
 static int32_t fx_xf;                            /* the wet's crossfade, 0..256: an organism fades out before the next */
+static int32_t fx_wet0;                          /* the wet at the last block's end: this block's glides from it */
+static int32_t fx_acc, fx_hp[2], fx_prev[2], fx_out[2], fx_sm[2];   /* ECHO: quarter rate in, high-pass, back up */
+#define FX_ENV 64u                               /* the wet's level, a block each: the screen may draw its trail */
+static uint16_t fx_env[FX_ENV];
+static volatile uint32_t fx_env_w;
 
 /* what the screen may read (audio writes once a block; read it with fx_snapshot): the organism sounding, its four
  * values as the DSP uses them now (knob + eased gesture, 0..127), the feedback and wet (Q7, after the crossfade), the
  * delay it reads at (ms x 10), the LFO's phase (0..65535) and the wet signal's measured level (peak, decaying, Q15) */
-typedef struct {
-    uint8_t org, matter, motion, time, space, fb_q7, wet_q7, pad;
-    uint16_t delay_ms10, lfo_phase, wet_peak, pad2;
-} fx_tel_t;
+#include "fx.h"                                  /* (fx_snapshot_t, the screen's view: the public part) */
+typedef fx_snapshot_t fx_tel_t;
 static fx_tel_t fx_tel_buf;
 static volatile uint32_t fx_tel_seq;             /* odd while being written */
 
@@ -76,6 +79,9 @@ static void fx_publish(uint32_t org, int32_t m, int32_t mo, int32_t tm, int32_t 
     fx_tel_buf.wet_peak = (uint16_t)(pk > fx_tel_buf.wet_peak ? pk : fx_tel_buf.wet_peak * 15u / 16u);
     RING_PUBLISH();
     fx_tel_seq++;
+    fx_env[fx_env_w % FX_ENV] = (uint16_t)pk;    /* (this block's own peak, for a trail: oldest overwritten) */
+    RING_PUBLISH();
+    fx_env_w++;
 }
 
 static void fx_reset(void)                       /* (silence at once: tests, synth_kill) */
@@ -83,6 +89,7 @@ static void fx_reset(void)                       /* (silence at once: tests, syn
     fx_was = FX_OFF;
     fx_xf = 0;
     fx_fill = 0;
+    fx_wet0 = 0;
     fx_tel_buf.wet_peak = 0;
 }
 
@@ -117,7 +124,7 @@ static void fx_controls_reset(void)              /* (the layer closed, a panic: 
 static void fx_process(int32_t *l, int32_t *r, uint32_t n)   /* audio ISR, core 0: l, r in place */
 {
     uint32_t want = fx_org < NFX ? fx_org : FX_OFF, org, i, g;
-    int32_t matter, motion, tm, space, fb, wet, dtarget, pk = 0;
+    int32_t matter, motion, tm, space, fb, wet, dtarget, pk = 0, wstep;
     for (g = 0; g < 5u; g++) {                   /* the gestures' easing, one step a block (as morph_growth_step) */
         int32_t d = (int32_t)fx_gesture[g] * 256 - fx_growth[g];
         if (d)
@@ -134,12 +141,14 @@ static void fx_process(int32_t *l, int32_t *r, uint32_t n)   /* audio ISR, core 
             fx_fill = 0;
             fx_lfo = fx_hold = 0;                /* (from the same phase each time: repeatable) */
             fx_lp[0] = fx_lp[1] = fx_held[0] = fx_held[1] = 0;
+            fx_acc = fx_hp[0] = fx_hp[1] = fx_prev[0] = fx_prev[1] = fx_out[0] = fx_out[1] = fx_sm[0] = fx_sm[1] = 0;
             fx_d_q8 = 0;
         }
     } else if (fx_xf < 256)
         fx_xf += 8;                              /* (and fades in) */
     org = fx_was;
     if (org == FX_OFF || org >= NFX) {
+        fx_wet0 = 0;
         fx_publish(FX_OFF, 0, 0, 0, 0, 0, 0, 0, 0);
         return;
     }
@@ -153,6 +162,7 @@ static void fx_process(int32_t *l, int32_t *r, uint32_t n)   /* audio ISR, core 
         fb = w >= 3u ? add[3] : add[w] + (((int32_t)add[w + 1u] - add[w]) * (int32_t)(x & 255u)) / 256;
     }
     wet = (24 + space * 3 / 4) * fx_xf / 256;    /* wet, Q7: ~0.2 .. 0.95, through the crossfade */
+    wstep = ((wet - fx_wet0) * 256) / (int32_t)(n ? n : 1u);   /* (the wet glides across the block, Q8: no steps) */
     if (org == FX_ORBIT) {
         uint32_t rate = 200000u + (uint32_t)motion * 60000u;   /* ~0.1 .. 2 Hz */
         int32_t depth = 20 + motion * 2;         /* sweep, samples (at most 274: always behind the base) */
@@ -165,38 +175,64 @@ static void fx_process(int32_t *l, int32_t *r, uint32_t n)   /* audio ISR, core 
             fx_write(1, r[i] + ((b * fbq) >> 7));
             fx_w++;
             if (fx_fill < FXN) fx_fill++;
-            l[i] += (a * wet) >> 7;
-            r[i] += (b * wet) >> 7;
+            {
+                int32_t wi = (fx_wet0 * 256 + wstep * (int32_t)(i + 1u)) >> 8;
+                l[i] += (a * wi) >> 7;
+                r[i] += (b * wi) >> 7;
+            }
             pk = (a < 0 ? -a : a) > pk ? (a < 0 ? -a : a) : pk;
         }
+        fx_wet0 = wet;
         fx_publish(org, matter, motion, tm, space, fbq, wet, (300 + tm) * 256, pk * wet >> 7);
         return;
     }
-    if (org == FX_ECHO) {                        /* a division of the beat (2^32 a beat, blk.beat_inc a sample) */
+    if (org == FX_ECHO) {
+        /* At a quarter rate (11,025 Hz), as HAWK CHUA's tempo delays (shimmer.c fx_delay, run on the FM-1): the line
+         * then holds ~1.49 s (a 1/4 note down to ~40 BPM), the loop costs a quarter, and the repeats are dark and
+         * soft like tape. In: the mean of four (/ 2: headroom); out: linear between the last two quarter samples,
+         * smoothed a little. In the loop: a low-pass (~2.6 kHz) and a high-pass (~120 Hz: nothing builds at the
+         * bottom, no DC). TIME: 1/16, 1/8, dotted 1/8 or 1/4 of the beat, glided in (a tape's bend, no click). */
         static const uint8_t div16[4] = {4, 8, 12, 16};   /* (in 64ths of a beat: 1/16, 1/8, 3/16, 1/4 note) */
         uint32_t beat = blk.beat_inc ? (uint32_t)(0xFFFFFFFFu / blk.beat_inc) : 22059u;   /* samples a beat */
         int32_t fbq = clamp(56 + matter * 9 / 20 + fb, 0, 116);   /* Q7: ~0.45 .. 0.9 */
-        dtarget = (int32_t)(beat * div16[tm >> 5] / 16u);
-        dtarget = clamp(dtarget, 64, (int32_t)FXN - 4) << 8;
+        dtarget = (int32_t)(beat / 4u * div16[tm >> 5] / 16u);    /* (quarter-rate samples) */
+        dtarget = clamp(dtarget, 16, (int32_t)FXN - 4) << 8;
         if (!fx_d_q8)
             fx_d_q8 = dtarget;
-        fx_d_q8 += (dtarget - fx_d_q8) / 16;     /* (a new time glides in: a tape's pitch bend, no click) */
+        fx_d_q8 += (dtarget - fx_d_q8) / 16;
         for (i = 0; i < n; i++) {
-            int32_t wob = motion ? (sine_at(fx_lfo) * motion) >> 15 : 0;   /* a little wow, up to ~127 samples */
-            int32_t a = fx_read(0, fx_d_q8 + wob * 256), b = fx_read(1, fx_d_q8 + wob * 256);
-            fx_lfo += 90000u;
-            fx_lp[0] += (b - fx_lp[0]) >> 1;     /* (the repeats darken: a one-pole low-pass in the loop) */
-            fx_lp[1] += (a - fx_lp[1]) >> 1;
-            fx_write(0, ((l[i] + r[i]) >> 1) + ((fx_lp[0] * fbq) >> 7));   /* ping-pong: in on the left, across */
-            fx_write(1, (fx_lp[1] * fbq) >> 7);
-            fx_w++;
-            if (fx_fill < FXN) fx_fill++;
-            l[i] += (a * wet) >> 7;
-            r[i] += (b * wet) >> 7;
-            pk = (a < 0 ? -a : a) > pk ? (a < 0 ? -a : a) : pk;
-            pk = (b < 0 ? -b : b) > pk ? (b < 0 ? -b : b) : pk;
+            int32_t wi = (fx_wet0 * 256 + wstep * (int32_t)(i + 1u)) >> 8, v, y;
+            fx_acc += (l[i] + r[i]) >> 1;
+            if (++fx_hold >= 4u) {               /* a quarter-rate sample: in, the loop, the two taps */
+                int32_t wob = motion ? (sine_at(fx_lfo) * motion) >> 17 : 0;   /* a little wow, up to ~32 samples */
+                int32_t a = fx_read(0, fx_d_q8 + wob * 256), b = fx_read(1, fx_d_q8 + wob * 256);
+                fx_hold = 0;
+                fx_lfo += 360000u;
+                fx_lp[0] += ((b - fx_lp[0]) * 13000) >> 15;   /* (~2.6 kHz) */
+                fx_hp[0] += ((fx_lp[0] - fx_hp[0]) * 2200) >> 15;   /* (~120 Hz) */
+                fx_lp[1] += ((a - fx_lp[1]) * 13000) >> 15;
+                fx_hp[1] += ((fx_lp[1] - fx_hp[1]) * 2200) >> 15;
+                fx_write(0, fx_acc / 8 + (((fx_lp[0] - fx_hp[0]) * fbq) >> 7));   /* ping-pong: in on the left */
+                fx_write(1, ((fx_lp[1] - fx_hp[1]) * fbq) >> 7);
+                fx_acc = 0;
+                fx_w++;
+                if (fx_fill < FXN) fx_fill++;
+                fx_prev[0] = fx_out[0];
+                fx_prev[1] = fx_out[1];
+                fx_out[0] = a * 2;               /* (x 2: the headroom back) */
+                fx_out[1] = b * 2;
+            }
+            v = fx_prev[0] + (fx_out[0] - fx_prev[0]) * (int32_t)(fx_hold + 1u) / 4;   /* (back to the full rate) */
+            y = fx_prev[1] + (fx_out[1] - fx_prev[1]) * (int32_t)(fx_hold + 1u) / 4;
+            fx_sm[0] += (v - fx_sm[0]) / 2;
+            fx_sm[1] += (y - fx_sm[1]) / 2;
+            l[i] += (fx_sm[0] * wi) >> 7;
+            r[i] += (fx_sm[1] * wi) >> 7;
+            pk = (fx_sm[0] < 0 ? -fx_sm[0] : fx_sm[0]) > pk ? (fx_sm[0] < 0 ? -fx_sm[0] : fx_sm[0]) : pk;
+            pk = (fx_sm[1] < 0 ? -fx_sm[1] : fx_sm[1]) > pk ? (fx_sm[1] < 0 ? -fx_sm[1] : fx_sm[1]) : pk;
         }
-        fx_publish(org, matter, motion, tm, space, fbq, wet, fx_d_q8, pk * wet >> 7);
+        fx_wet0 = wet;
+        fx_publish(org, matter, motion, tm, space, fbq, wet, fx_d_q8 * 4, pk * wet >> 7);
         return;
     }
     if (org == FX_GLASS) {                       /* a comb on the last note's period */
@@ -222,6 +258,7 @@ static void fx_process(int32_t *l, int32_t *r, uint32_t n)   /* audio ISR, core 
             r[i] += (b * wet) >> 8;
             pk = (a < 0 ? -a : a) > pk ? (a < 0 ? -a : a) : pk;
         }
+        fx_wet0 = wet;
         fx_publish(org, matter, motion, tm, space, fbq, wet, fx_d_q8, pk * wet >> 8);
         return;
     }
@@ -249,6 +286,7 @@ static void fx_process(int32_t *l, int32_t *r, uint32_t n)   /* audio ISR, core 
             l[i] += (((fx_held[0] - l[i]) * wet) >> 7);
             r[i] += (((fx_held[1] - r[i]) * wet) >> 7);
         }
+        fx_wet0 = wet;
         fx_publish(org, matter, motion, tm, space, 0, wet, (int32_t)hold << 8, pk * wet >> 7);
     }
 }

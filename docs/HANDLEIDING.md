@@ -86,8 +86,8 @@ MYCELIUM antwoordt). Onderaan het scherm staat wat hij doet. In MATRIX en MORPH 
 speelt.
 
 **Effecten (FX).** Druk **FX** (het lampje brandt): de effectlaag is open. **SELECT** kiest het effect: OFF, ORBIT
-(een bewegende wolk: chorus/flanger) of ECHO (ping-pong-echo op de beat: 1/16, 1/8, gestippeld 1/8, 1/4; hoogstens
-0,37 s). Wisselen gaat met een korte overgang (geen klik). GLASS en ASH volgen later. **KNOB 1-4** zijn MATTER, MOTION, TIME en SPACE (SPACE is ook hoeveel effect je hoort). De
+(een bewegende wolk: chorus/flanger) of ECHO (ping-pong-echo op de beat: 1/16, 1/8, gestippeld 1/8, 1/4; donker als een
+tape-echo, tot ~1,5 s). Wisselen gaat met een korte overgang (geen klik). GLASS en ASH volgen later. **KNOB 1-4** zijn MATTER, MOTION, TIME en SPACE (SPACE is ook hoeveel effect je hoort). De
 **bovenste 15 toetsen** zijn in deze laag effectgebaren (DRIVE, MODULATIE, TIJD, RUIMTE, FEEDBACK; ROOT/GROW/BLOOM,
 zolang je ze vasthoudt). **FX** nog eens sluit de laag; het effect blijft klinken. Uit: SELECT op OFF. Nog niet
 opgeslagen met SAVE. Bij CPU-druk gaat het effect als eerste uit.

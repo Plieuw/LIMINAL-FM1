@@ -645,6 +645,11 @@ static uint32_t fx_level(uint32_t ms)            /* the mean |out| over ms */
     }
     return (uint32_t)(sum / cnt);
 }
+static int fx_snapshot_ok_delay(uint32_t lo, uint32_t hi)   /* the snapshot's delay (ms x 10) within lo..hi */
+{
+    fx_tel_t t;
+    return !fx_snapshot(&t) && t.delay_ms10 >= lo && t.delay_ms10 <= hi;
+}
 static void fx_tests(void)
 {
     uint32_t org, all_range = 1, all_die = 1, echo_tail = 0, all_wet = 1;
@@ -730,6 +735,22 @@ static void fx_tests(void)
               llabs(dc / (1378 * CTL * 2)) < 328 && mono <= 32767);
         midi_in(1, 0x80, 45, 0);
         run_ms(10);
+    }
+    {   /* ECHO at a quarter rate: a 1/4 note at 60 BPM (1 s) fits; the repeat comes a second later; the trail ring */
+        uint32_t lv[14], k, w0;
+        reset();
+        sys.character = 0; sys.mode = MODE_MATRIX; sys.bpm = 60;
+        fx_lvl[0] = 64; fx_lvl[1] = 0; fx_lvl[2] = 127; fx_lvl[3] = 100;
+        fx_org = FX_ECHO;
+        run_ms(50);
+        w0 = fx_env_w;
+        midi_in(1, 0x90, 64, 110); run_ms(100); midi_in(1, 0x80, 64, 0);
+        for (k = 0; k < 14u; k++)
+            lv[k] = fx_level(100);
+        check("ECHO (quarter rate): a 1/4 note at 60 BPM, the repeat a second after the note",
+              lv[3] < lv[9] / 4u + 2u && lv[9] > 40u && fx_snapshot_ok_delay(9000u, 11000u));
+        check("... the wet's trail ring is written a block at a time", fx_env_w - w0 > 1000u);
+        sys.bpm = 120;
     }
     reset();
     fx_org = FX_ORBIT;

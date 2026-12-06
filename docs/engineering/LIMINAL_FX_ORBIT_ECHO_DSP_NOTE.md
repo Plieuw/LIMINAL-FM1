@@ -14,8 +14,9 @@ expression of ORBIT/ECHO in the four lenses is the UI agent's: this note gives i
 - Memory (`firmware/app.ld`): RAM (.data + .bss) 72 KiB, POOL 360 KiB (69 KiB used before; the linker comment already
   reserves it for "FX lines"). The FX take **64 KiB in .pool** (`fx_buf`: 2 × 16,384 × int16) and ~120 bytes of
   state in .bss. No allocation, no locks, no I/O.
-- Maximum delay: 16,380 samples ≈ **371 ms**. A longer ECHO division (a 1/4 note under ~160 BPM) is shortened to
-  that; the screen should show the real time (`delay_ms10`), not the division's ideal.
+- Maximum delay: ORBIT reads at full rate (~10 ms used). **ECHO runs at a quarter rate (11,025 Hz) since v0.9.5**,
+  so its line holds ~1.49 s: every division fits down to ~40 BPM. The screen should still show the real time
+  (`delay_ms10`), not the division's ideal.
 
 ## 2. Public state and parameters
 
@@ -54,8 +55,12 @@ repeats from `delay_ms10`, `fb_q7` and `wet_peak`, not invent a per-tap level.
   sum is a chorus). MATTER sets a little feedback (flange colour, ≤ ~0.8). SPACE sets the wet.
 - **ECHO** — a ping-pong delay on the shared beat: TIME picks 1/16, 1/8, dotted 1/8 or 1/4 of the current BPM
   (ALGORITHM's tempo), glided in at a sixteenth of the way a block (a tape-like bend, no jump). In on the left, across
-  to the right and back; a one-pole low-pass in the loop (each repeat darker); feedback 0.45–0.9 from MATTER (+
-  VERBINDING); MOTION adds a little wow (±127 samples). SPACE sets the wet.
+  to the right and back; in the loop a low-pass (~2.6 kHz) and a high-pass (~120 Hz: no rumble, no DC building);
+  feedback 0.45–0.9 from MATTER (+ VERBINDING); MOTION adds a little wow. SPACE sets the wet. At a quarter rate,
+  in and out as HAWK CHUA's tempo delays (`shimmer.c` `fx_delay`, already run on the FM-1): the mean of four in,
+  linear between quarter samples out, smoothed a little.
+- **Both:** the wet glides across each block (per-sample interpolation, as HAWK CHUA's MIX), so turning SPACE or a
+  gesture never steps the level at a block edge.
 
 GLASS (a comb tuned to the last note) and ASH (drive, bits, a held sample) are in the code but not offered by SELECT
 (handoff §6: out of the first milestone). Build with `FX_LAB=1` to try them.
@@ -75,11 +80,25 @@ The 15 upper keys: in the layer they set `fx_gesture` (BLOOM > GROW > ROOT withi
 held depth), outside it the Morphic synth gestures, as before. Opening or closing the layer ends whatever the field
 was doing in the other layer, and keys still held count as pressed again in the new one. A KIEM seed keeps playing.
 
+## 4a. Reply to `LIMINAL_FX_VOYNICH_INTEGRATION.md` (§8, "For DSP agent")
+
+- **Public snapshot API:** `firmware/src/fx.h` now holds `fx_snapshot_t` and `fx_snapshot()`, with the rules. The
+  firmware is one translation unit (`felucca.c` includes every `.c`; `synth.c` includes `fx.c` before `ui.c`), so the
+  functions stay `static` and ui.c calls them directly; the header is the contract of what the UI may touch.
+- **Trail for drawing:** `fx_env[FX_ENV]` (64 blocks ≈ 46 ms) with `fx_env_w`: the measured wet peak of each block,
+  so ECHO's decay or ORBIT's swell can be drawn from real values instead of an animation. Lossy ring, main-loop read.
+- **Encoder isolation:** the guards of commit `0bd6411` are kept. For the record: `panel_enc()` consumes the
+  detents it returns, so the FX branch (which runs first) already left nothing for the synth handlers; the guard
+  makes that explicit and also keeps HOME + SELECT from changing the world in the layer. Regression test added in
+  `tests/ui_shot.c` ("FX layer: SELECT and KNOB 1 change the FX only ...", and the reverse once closed).
+
 ## 5. Budget
 
 - RAM: 64 KiB .pool + ~120 B .bss (above).
-- CPU, estimated from the code (not measured): ORBIT ~60 integer operations a sample (two interpolated reads, one
-  sine, two saturated writes), ECHO ~70; at 44.1 kHz roughly 2.5–3 M operations a second on core 0. To measure on
+- CPU, estimated from the code (not measured on the FM-1): ORBIT ~60 integer operations a sample (two interpolated
+  reads, one sine, two saturated writes); ECHO since v0.9.5 the loop a quarter of the samples plus ~12 operations
+  each to bring it back to full rate. Host comparison (x86, -O2, one 32-frame block): ORBIT ~240 ns, ECHO 343 →
+  250 ns (−27 %). Relative only; the FM-1 numbers come from DIAG. To measure on
   the FM-1: DIAG's HALF MAX and LATE with 8 voices and ECHO at full feedback, both cores on and core 2 off.
 - Degradation: the CPU guard's level 3 turns the FX off before any voice is taken; levels 1–2 do not touch them.
 

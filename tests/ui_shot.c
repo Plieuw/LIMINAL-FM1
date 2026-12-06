@@ -225,6 +225,26 @@ int main(int argc, char **argv)
         }
         memset(&beh_mem, 0, sizeof beh_mem);     /* later tests start with no remembered motif */
     }
+    {   /* the FX layer owns SELECT and KNOB 1..4 while open; closed, they are the synth's again (encoder isolation) */
+        uint8_t m0 = sys.mode, l0 = sys.lvl[0], f0 = fx_lvl[0], o0 = fx_org, w0 = sys.world;
+        edges = btn_bit(B_FX);
+        ui_input();
+        enc_steps[panel.enc[EN_K1]] = 5;
+        enc_steps[panel.enc[EN_SELECT]] = 1;
+        ui_input();
+        shot(dir, "19_fx_layer", 1);
+        k_check("FX layer: SELECT and KNOB 1 change the FX only (organism, MATTER), not the mode or TIMBRE",
+                fx_layer && fx_org != o0 && fx_lvl[0] == (uint8_t)(f0 + 10u) && sys.mode == m0 && sys.lvl[0] == l0 &&
+                sys.world == w0, &bad);
+        edges = btn_bit(B_FX);
+        ui_input();
+        enc_steps[panel.enc[EN_K1]] = 5;
+        enc_steps[panel.enc[EN_SELECT]] = 1;
+        ui_input();
+        k_check("... closed: they are the synth's again (the FX values stay)",
+                !fx_layer && fx_lvl[0] == (uint8_t)(f0 + 10u) && sys.lvl[0] != l0 && sys.mode != m0, &bad);
+        sys.mode = m0; sys.lvl[0] = l0; fx_lvl[0] = f0; fx_org = o0;
+    }
     sys.world = 0;
     enc_steps[panel.enc[EN_K1]] = 5;                        /* a knob turned: its status line */
     ui_input();
