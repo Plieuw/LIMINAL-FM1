@@ -153,6 +153,29 @@ The three gesture depths are discrete values, not three different CCs. Key-down 
 - External MIDI note streams remain full-range and unaffected by the local 12-key note octave.
 - Do not use MIDI CC 0–31/32–63 pairs as if the keyboard's discrete 0/32/80/127 steps were 14-bit data. A future continuous encoder-output profile may optionally use standard MSB/LSB pairs, but only with explicit mapping and rate limiting.
 
+### 8.4 FM-1 hardware output routes — verified boundary
+
+The output design must distinguish the FM-1's physical connector directions and USB roles:
+
+| Route | MIDI output | Hardware reality | LIMINAL policy |
+|---|---|---|---|
+| USB connected to a computer (USB device mode) | Yes | Class-compliant USB-MIDI device; the computer is the host | Primary wired output |
+| BLE-MIDI | Yes | Bluetooth stack exposes MIDI in/out | Primary wireless output |
+| USB host / OTG peripheral | Yes, with host support | The FM-1 can run USB host with external power; a USB-MIDI device can be connected through a suitable OTG adapter or powered hub. USB host and USB device modes are mutually exclusive on the single port | Optional direct-hardware output route; do not imply simultaneous computer-device connection |
+| TRS MIDI jack | Not established | The board routes the jack to UART1 RX (PH8) through an input circuit. Open firmware bases configure receive only; no verified TX path to the jack is established | MIDI input only; no TRS output claim |
+
+**Important distinction:** USB-host MIDI is a real alternative route to an external MIDI instrument, but it is not the same connection mode as plugging the FM-1 into a computer. It requires host-mode firmware support, an OTG arrangement and suitable external power for the attached device. LIMINAL should make the selected USB role explicit and must not silently switch modes while a computer session is active.
+
+A possible TRS-out hardware modification has been mentioned in community reverse-engineering notes, including speculative UART1 TX / pin-mux routes. The available pin map and jack-circuit evidence do not establish a safe, verified, unmodified TRS output. Some proposed pin assignments conflict with other known board functions. Therefore:
+- Do not route MIDI CC or notes to TRS in the standard firmware.
+- Do not repurpose USB D+ or an undocumented GPIO as a TX pin.
+- Treat a future TRS-out mod as a separate hardware-revision project requiring board-level continuity checks, electrical design (including the MIDI output current-loop interface), and validation on the actual FM-1 revision.
+- Never assume that because the SoC has UART1 TX, the TRS jack is electrically connected to it.
+
+For the Morphic Field, the same assignable CC events may be sent to USB device, BLE-MIDI, or an explicitly enabled USB-host peripheral. Transport availability is independent of local sound generation: the five parameter roots must always modulate the internal synth even when no MIDI output transport is connected.
+
+Hardware reference: the community FM-1 wiki's Hardware Overview, MIDI and USB, and Pinout pages. These are community reverse-engineering notes, not an official M-VAVE schematic.
+
 ### 8.3 LED / MIDI distinction
 
 The LED and CC layers share a clear concept of "active step", but not a numeric brightness API:
