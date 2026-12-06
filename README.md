@@ -56,6 +56,10 @@ The first playable FX milestone is ORBIT + ECHO. Cross-agent responsibilities, D
 
 The [Living Effects architecture](docs/architecture/LIMINAL_LIVING_EFFECTS.md) defines an Ensoniq-inspired, LIMINAL-native FX layer: ORBIT, ECHO, GLASS and ASH; FX-button navigation; the 15 non-note Morphic keys as momentary effect gestures; contextual encoder roles; and modulation from envelope, LFO, beat, pitch and Morphic coupling. This is a design contract, not yet an implemented or hardware-validated FX engine.
 
+## Alchemy, extraction & recovered synthesis
+
+The new [Alchemy, Extraction & Recovered Synthesis atlas](docs/architecture/LIMINAL_ALCHEMY_EXTRACTION_RELIC_SYNTHESIS.md) extends the Voynich grammars with PALIMPSEST, RELIQUARY, EXTRACTA, GRAFT, MYCELIAL GRAPH, ALCHEMIA, ORACLE and STRATA GRAIN. It treats additive, PM/FM, ring modulation, wavefolding, phase distortion, waveguides, modal and granular methods as reusable acoustic organs rather than isolated traditional engines. This is a staged design proposal; each primitive must be measured and tested before enabling it on FM-1 hardware.
+
 ## Voynich synthesis direction\n\nThe [Voynich Synthesis Grammars](docs/architecture/LIMINAL_VOYNICH_SYNTHESIS_GRAMMARS.md) now have a first functional implementation: six bounded acoustic behaviours inside the shared phase-modulation voice, including a fixed-point BALNEA resonator, HERBARIUM envelope-shaped spectrum, ASTROLABE ratio motion, COSMOGRAPH subharmonic layer, APOTHECA transient ingredient and seeded GLYPH ratio mutation. These are not six separate synth engines; CPU and hardware validation remain in progress.\n\n## BLE MIDI
 
 BLE MIDI is in the one `liminal.fwsc` (since v0.5; it works on the FM-1), the first step towards SYNAPTIC
