@@ -117,6 +117,10 @@ GPL-3.0-only, like Felucca; see [LICENSING.md](LICENSING.md) and [CREDITS.md](CR
 The complete creative assignment of every physical FM-1 control — while preserving the familiar workflow — is documented in [LIMINAL — THE PHYSICAL INSTRUMENT](docs/LIMINAL_PHYSICAL_INTERFACE_CRAYON.md).
 
 
+## Core concept — the living Voynich codex
+
+The shared [LIMINAL Core Concept](docs/engineering/LIMINAL_CORE_CONCEPT.md) defines the instrument as a living, Voynich-inspired musical codex. It separates musical reality, the six Voynich-inspired musical grammars and the four existing visual lenses (CONSTELLATION, ORGANISM, TERRAIN and MANUSCRIPT), so the manuscript identity deepens the experience without creating a maze of new screens.
+
 ## Reciprocal instrument philosophy
 
 LIMINAL's next design direction — equal creative initiative, musical (not personal) memory, and instrument-first interaction — is documented for all agents in [THE INSTRUMENT THAT PLAYS BACK](docs/LIMINAL_RECIPROCAL_INSTRUMENT_PHILOSOPHY.md).
@@ -156,3 +160,8 @@ The shared [LIMINAL — FM1 Feasibility & Implementation Blueprint](docs/enginee
 The shared [UI & Playable Canvas creative direction](docs/engineering/LIMINAL_UI_CREATIVE_DIRECTION.md) is the implementation brief for the visual experience. It is based on the current source, preserves the FM-1's physical controls and realtime constraints, and defines the next stages for musical gestures, visible memory, world grammars and meaningful LED feedback.
 
 The [World Interaction Grammar](docs/engineering/LIMINAL_WORLD_INTERACTION_GRAMMAR.md) is the shared implementation contract for all agents. It maps real musical events to the four existing visual worlds, defines HERBARIUM / COSMOGRAPH / BALNEA / APOTHECA as experiential synthesis realms, and specifies hardware, memory, LED, display-budget and acceptance rules. It is an implementation specification, not a claim that every proposed interaction is already in firmware.
+
+
+## UI implementation and agent agreement
+
+The shared [LIMINAL UI agent contract](docs/engineering/LIMINAL_UI_AGENT_CONTRACT.md) is the implementation agreement for every UI and AI workstream. It connects the visual direction, four living worlds, physical controls, musical causality, FM1 performance limits, validation requirements and multi-agent collaboration rules. Read it together with the [UI creative direction](docs/engineering/LIMINAL_UI_CREATIVE_DIRECTION.md) and [world interaction grammar](docs/engineering/LIMINAL_WORLD_INTERACTION_GRAMMAR.md). The contract is a design and engineering agreement; it does not mean every described feature is already implemented or hardware-tested.
