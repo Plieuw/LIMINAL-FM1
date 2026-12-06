@@ -14,6 +14,7 @@
  *
  * Audio ISR only (keyboard_block). Every note started here is ended here: model_reset ends them all. */
 enum { PM_KEYS, PM_ORBIT, PM_MYCELIUM, PM_FLUX, PM_TOTEM, NPM };
+extern void synth_morphic_set(uint8_t group, uint8_t depth);
 static const char *const PM_NAME[NPM] = {"KEYS", "ORBIT", "MYCELIUM", "FLUX", "TOTEM"};
 #define ZONE_PULSE 0x80u                         /* (zones flag: the note pulses even with RHYTHM at 0: synth.c) */
 
