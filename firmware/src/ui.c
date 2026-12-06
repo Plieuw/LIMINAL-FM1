@@ -978,6 +978,27 @@ static void world_manuscript(void)
     }
     cv_text(184, 1, &AF_S, "ASTROLABE", T_MID);
 }
+/* A persistent 27-key register: the physical keyboard is the instrument's primary surface.
+ * This is a note-index folio, not a virtual/touch keyboard. Only real key-down and TOTEM states light it. */
+static void draw_key_register(void)
+{
+    uint32_t k;
+    cv_text(2, 76, &AF_S, "KEYS", T_THEME);
+    cv_text_r(238, 76, &AF_S, "F3 - G5", T_MID, T_BG);
+    cv_line(25, 82, 176, 82, T_DIM);
+    for (k = 0; k < NKEYS; k++) {
+        int32_t x = 26 + (int32_t)k * 5;
+        uint16_t ink = (fm1_in.notes >> k) & 1u ? T_ACCENT :
+                       totem_on[k] ? T_THEME : T_DIM;
+        int32_t h = (k % 12u == 0u || k == NKEYS - 1u) ? 5 : 3;
+        cv_line(x, 82 - h, x, 82, ink);
+        if ((fm1_in.notes >> k) & 1u)
+            cv_rect(x - 1, 77, 3, 3, T_ACCENT);
+        else if (totem_on[k])
+            cv_rect(x - 1, 78, 3, 2, T_THEME);
+    }
+}
+
 static void draw_bottom(void)                    /* rows 116 .. 239 */
 {
     char b[40], v[12];
@@ -994,6 +1015,7 @@ static void draw_bottom(void)                    /* rows 116 .. 239 */
     canvas_memory();                           /* the remembered phrase: a quiet trace in the current world */
     canvas_take();
     canvas_marks();
+    draw_key_register();                        /* persistent reference to the real Morphic Keyboard */
     if (sys.last_note < 128u)
         note_name(b, sys.last_note);
     else
