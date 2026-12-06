@@ -1,6 +1,6 @@
 # LIMINAL — Play-model folio interface contract
 
-**Status:** implementation specification; visual mapping approved, renderer work pending  
+**Status:** initial full-screen renderer implemented; encoder refinement and FX-margin integration in progress  
 **Target:** M-VAVE FM-1, 240×240 display  
 **Purpose:** make each of the five playable keyboard models immediately legible as a living Voynich-inspired instrument, not as a conventional settings page.
 
@@ -70,7 +70,7 @@ Assert that each model produces a distinct full-screen composition and that the 
 ## 7. Implementation order
 
 1. Publish safe, compact read-only model snapshots from the audio-owned model state.
-2. Implement the five primary compositions in `firmware/src/ui.c`.
-3. Reuse shared drawing primitives and fixed-point geometry; no heap allocation.
-4. Add five-model screenshot and state-transition tests in `tests/ui_shot.c`.
+2. Implement the five primary compositions in `firmware/src/ui.c` (initial implementation present).
+3. Reuse shared drawing primitives and fixed-point geometry; no heap allocation. K1–K4 now read MATERIE, LEVEN, PULSE/BPM and WERELD values into the visual grammar; K2 uses an actual active voice LFO phase.
+4. Add five-model screenshot and state-transition tests in `tests/ui_shot.c` (five distinct full-screen model captures present; transition coverage still to expand).
 5. Run host tests and firmware builds; report hardware validation separately.
