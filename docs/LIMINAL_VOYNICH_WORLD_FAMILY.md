@@ -1,4 +1,6 @@
 # LIMINAL — VOYNICH: THE UNREADABLE GARDEN
+
+> Shared folio source of truth: [LIMINAL — Voynich Folio Atlas](architecture/LIMINAL_VOYNICH_FOLIO_ATLAS.md).
 ## A manuscript-inspired world family for the Evolving Synthesis Universe
 
 **Status:** Conceptual design proposal; not an implementation claim  
