@@ -434,10 +434,11 @@ static void draw_network(void)                   /* shared live folio: MIDI link
         cv_rect(cx - 1, cy - 1, 3, 3, T_ACCENT);
         for (i = 0; i < 6u; i++) {
             uint32_t th = i * 0x2AAAAAAAu;
-            int32_t x = cx + (int32_t)((int64_t)sine_at(th + 0x40000000u) * radius >> 23);
-            int32_t y = cy + (int32_t)((int64_t)sine_at(th) * radius >> 23);
-            int32_t dx = x - cx, dy = y - cy;
             int present = ble_app_presence_device((uint8_t)i, name, &strength, &confidence, &age, &selected) == 0;
+            int32_t orbit_r = present ? 18 + (int32_t)(255u - strength) * 12 / 255 : radius;
+            int32_t x = cx + (int32_t)((int64_t)sine_at(th + 0x40000000u) * orbit_r >> 23);
+            int32_t y = cy + (int32_t)((int64_t)sine_at(th) * orbit_r >> 23);
+            int32_t dx = x - cx, dy = y - cy;
             if (present) {
                 uint16_t ink = selected ? T_ACCENT : confidence > 96u ? T_THEME : T_MID;
                 cv_line(cx + dx / 3, cy + dy / 3, x, y, selected ? T_THEME : T_DIM);
