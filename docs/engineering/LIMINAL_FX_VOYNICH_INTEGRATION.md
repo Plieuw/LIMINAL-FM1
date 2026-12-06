@@ -165,3 +165,8 @@ Commit `4c46bde` extends the FX margin rendering so the selected visual world ch
 All four views consume the same coherent `fx_snapshot_t`; none introduces an independent animation clock or fabricated audio telemetry. The drawing is bounded to the existing right-hand margin and uses the existing low-cost line/point primitives.
 
 **Review caveat:** visual review on the physical 240×240 FM-1 display and firmware CI are still required. Geometry is an initial interpretation, not a claim that every visual dimension has been acoustically calibrated.
+
+
+### 11.1 Live redraw
+
+The top canvas was previously keyed only to synth/world settings. That would have left phase-driven FX drawings static after the first frame. Commit `07a155f` adds a bounded FX snapshot contribution to `top_key()` while the FX layer is open (coarsened LFO phase, measured wet-peak band, TIME and SPACE). The existing ~30 fps UI cadence now redraws the folio as real FX state changes, without introducing a free-running animation timer.
