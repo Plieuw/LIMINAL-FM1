@@ -86,6 +86,8 @@ The renderer reads shared state; it does not create musical state, alter DSP, se
 
 ## 7. Implementation order and acceptance
 
+**Current source alignment:** `firmware/src/ui.c` now names the MANUSCRIPT folio from the selected character's `acoustic` grammar and emphasizes the matching visual family (HERBARIUM, GLYPH, BALNEA, ASTROLABE/COSMOGRAPH or APOTHECA). This is an initial emphasis pass; the full folio-specific compositions, live Rosettes topology and screenshot assertions remain open until implemented and tested.
+
 ### Pass 1 — Folio-correct identity
 - Add the folio atlas as the shared reference for all agents.
 - Make the MANUSCRIPT title and highlighted motif follow the selected acoustic grammar: f3r, f71r, f79r, f85v–86r, f93r or f113r.

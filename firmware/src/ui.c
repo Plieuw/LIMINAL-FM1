@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "fx.h"
+#include "cosmo.h"
+#include "glyph.h"
 /* LIMINAL basis: the screen, the LEDs, the buttons and the saved settings. Main loop only.
  *
  * The screen is one canvas (the design documents: no virtual buttons or menus), in two parts:
@@ -959,6 +961,181 @@ static void world_terrain(void)                  /* the notes as places: the key
 /* MANUSCRIPT — an original living codex page. GLYPH inhabits the margin,
  * HERBARIUM the living specimens, ASTROLABE/COSMOGRAPH the seal, BALNEA the root-channel,
  * and APOTHECA the vessel. Changing marks derive only from live musical state. */
+/* ----------------------------------------------------- living folios --- */
+/* The renderers below are read-only: every mark comes from a real world, voice or completed event. */
+static void draw_cosmograph(void)
+{
+    cosmo_node_t nodes[NCHAR];
+    uint8_t chosen[9], used[NCHAR];
+    int32_t x[9], y[9];
+    static const int8_t ox[8] = {0, 1, 1, 1, 0, -1, -1, -1};
+    static const int8_t oy[8] = {-1, -1, 0, 1, 1, 1, 0, -1};
+    uint32_t n, count, i, j, center = 0xFFFFFFFFu, slot = 1u;
+    int32_t cx = fx_layer ? 91 : 119, rx = fx_layer ? 49 : 70, ry = 23;
+    memset(used, 0, sizeof used);
+    count = cosmo_nodes(nodes, NCHAR);
+    for (i = 0; i < count; i++)
+        if (nodes[i].flags & COSMO_CURRENT) { center = i; break; }
+    if (center == 0xFFFFFFFFu || !count) return;
+    chosen[0] = (uint8_t)center;
+    used[center] = 1u;
+    /* The eight surrounding roundels favour real doors: next, previous, hybrid and its parents. */
+    for (i = 0; i < count && slot < 9u; i++)
+        if (!used[i] && (nodes[i].flags & (COSMO_NEXT | COSMO_PREV | COSMO_HYBRID | COSMO_PARENT))) {
+            chosen[slot++] = (uint8_t)i; used[i] = 1u;
+        }
+    for (i = 0; i < count && slot < 9u; i++)
+        if (!used[i]) { chosen[slot++] = (uint8_t)i; used[i] = 1u; }
+    n = slot;
+    x[0] = cx; y[0] = 43;
+    for (i = 1; i < n; i++) {
+        uint32_t p = i - 1u;
+        x[i] = cx + ox[p] * rx;
+        y[i] = 43 + oy[p] * ry;
+    }
+    /* A line is drawn only when the engine confirms a real passage. */
+    for (i = 0; i < n; i++)
+        for (j = i + 1u; j < n; j++) {
+            uint32_t route = cosmo_passage(nodes[chosen[i]].id, nodes[chosen[j]].id);
+            if (route & COSMO_BY_PRESETS)
+                cv_line(x[i], y[i], x[j], y[j], T_MID);
+            else if (route & COSMO_BY_BREEDING) {
+                int32_t t;
+                for (t = 1; t < 6; t += 2)
+                    cv_pset(x[i] + (x[j] - x[i]) * t / 6, y[i] + (y[j] - y[i]) * t / 6, T_THEME);
+            }
+        }
+    for (i = 0; i < n; i++) {
+        const cosmo_node_t *node = &nodes[chosen[i]];
+        uint16_t ink = (node->flags & COSMO_CURRENT) ? T_ACCENT :
+                       (node->flags & (COSMO_NEXT | COSMO_PREV | COSMO_HYBRID | COSMO_PARENT)) ? T_THEME : T_DIM;
+        char tag[4] = {0, 0, 0, 0};
+        uint32_t k;
+        for (k = 0; k < 3u && node->name[k]; k++)
+            tag[k] = node->name[k];
+        if (i == 0u) cv_frame(x[i] - 5, y[i] - 5, 11, 11, ink);
+        else cv_frame(x[i] - 3, y[i] - 3, 7, 7, ink);
+        cv_pset(x[i], y[i], ink);
+        if (i) cv_text(x[i] - 6, y[i] + 5, &AF_S, tag, ink);
+        else cv_text(x[i] - 9, y[i] + 7, &AF_S, tag, ink);
+    }
+    cv_text(28, 68, &AF_S, "PRESETS / OPEN A PASSAGE", T_THEME);
+}
+
+static void draw_glyph_folio(void)
+{
+    glyph_ev_t ev[8];
+    int n = glyph_read(ev, 8u), i;
+    int32_t last_x = 0, last_y = 0;
+    uint8_t last_phrase = 0xFFu;
+    cv_text(30, 13, &AF_S, "RECENT / REMEMBERED", T_MID);
+    if (n <= 0) {
+        cv_text(42, 42, &AF_S, "PLAY A PHRASE", T_DIM);
+        cv_text(42, 53, &AF_S, "TO WRITE THE FOLIO", T_DIM);
+        return;
+    }
+    /* glyph_read is newest-first; write oldest-to-newest across the page. */
+    for (i = n - 1; i >= 0; i--) {
+        int32_t px = 34 + (n - 1 - i) * 18;
+        int32_t py, h;
+        uint16_t ink = ev[i].kind == GLYPH_GESTURE ? T_THEME : T_ACCENT;
+        if (ev[i].kind == GLYPH_NOTE) {
+            py = clamp(54 - ((int32_t)ev[i].a - 60) / 2, 20, 64);
+            h = clamp((int32_t)ev[i].dur_ms / 90, 2, 12);
+            if (last_phrase == ev[i].phrase)
+                cv_line(last_x, last_y, px, py, T_MID);
+            cv_line(px, py, px, py - h, ink);
+            cv_line(px - 2, py - h, px + 2, py - h, ink);
+            if (ev[i].interval)
+                cv_line(px, py - h - 2, px + (ev[i].interval > 0 ? 3 : -3), py - h - 5, T_THEME);
+            cv_pset(px, py, ink);
+        } else {
+            py = 61 - (int32_t)ev[i].b * 4;
+            cv_line(px, py + 4, px, py - 4, ink);
+            cv_line(px - 4, py, px + 4, py, ink);
+            cv_line(px - 3, py - 3, px + 3, py + 3, T_MID);
+            cv_line(px - 3, py + 3, px + 3, py - 3, T_MID);
+        }
+        last_x = px; last_y = py; last_phrase = ev[i].phrase;
+    }
+    cv_text(32, 69, &AF_S, "PHRASE / TRACE", T_DIM);
+}
+
+static void draw_astrolabe(void)
+{
+    uint32_t k, j;
+    int32_t cx = fx_layer ? 149 : 207, cy = 42, radius = fx_layer ? 18 : 19;
+    for (j = 0; j < 16u; j++) {
+        uint32_t a = j * 0x10000000u, b = (j + 1u) * 0x10000000u;
+        int32_t x0 = cx + (int32_t)((int64_t)sine_at(a + 0x40000000u) * radius >> 23);
+        int32_t y0 = cy + (int32_t)((int64_t)sine_at(a) * radius >> 23);
+        int32_t x1 = cx + (int32_t)((int64_t)sine_at(b + 0x40000000u) * radius >> 23);
+        int32_t y1 = cy + (int32_t)((int64_t)sine_at(b) * radius >> 23);
+        cv_line(x0, y0, x1, y1, T_DIM);
+    }
+    cv_frame(cx - 2, cy - 2, 5, 5, T_THEME);
+    for (k = 0; k < NVOICE; k++) {
+        const voice_t *v = &voice[k];
+        if (v->stage != ST_OFF) {
+            int32_t r = 5 + (int32_t)(v->env >> 16) * (radius - 6) / 256;
+            int32_t px = cx + (int32_t)((int64_t)sine_at(v->lfo_ph + 0x40000000u) * r >> 23);
+            int32_t py = cy + (int32_t)((int64_t)sine_at(v->lfo_ph) * r >> 23);
+            cv_line(cx, cy, px, py, T_MID);
+            cv_pset(px, py, T_ACCENT);
+        }
+    }
+    cv_text(cx - 19, 68, &AF_S, "PHASE / CYCLE", T_THEME);
+}
+
+static void draw_balnea(void)
+{
+    uint32_t k;
+    cv_line(30, 27, 30, 63, T_MID);
+    cv_line(30, 63, 171, 63, T_MID);
+    cv_line(171, 63, 171, 27, T_MID);
+    cv_line(35, 31, 166, 31, T_DIM);
+    for (k = 0; k < NVOICE; k++) {
+        const voice_t *v = &voice[k];
+        if (v->stage != ST_OFF) {
+            int32_t x = clamp(38 + note_x(v->note) * 126 / 239, 38, 164);
+            int32_t level = clamp((int32_t)(v->env >> 16) * 26 / 256, 1, 26);
+            int32_t y = 62 - level;
+            cv_line(x, 31, x, y, T_MID);
+            cv_line(x - 3, y, x + 3, y, T_THEME);
+            cv_pset(x, y - 2, T_ACCENT);
+        }
+    }
+    cv_text(42, 68, &AF_S, "BASIN / RESONANCE FLOW", T_THEME);
+}
+
+static void draw_apotheca(void)
+{
+    uint32_t k, active = 0, sum = 0, transient = 0;
+    int32_t cx = fx_layer ? 149 : 207, top = 27, bottom = 65;
+    for (k = 0; k < NVOICE; k++)
+        if (voice[k].stage != ST_OFF) {
+            int32_t tr = voice[k].transient;
+            active++;
+            sum += (uint32_t)(voice[k].env >> 16);
+            transient += (uint32_t)(tr < 0 ? -tr : tr) >> 8;
+        }
+    cv_line(cx - 10, top, cx + 10, top, T_MID);
+    cv_line(cx - 7, top, cx - 7, top + 5, T_MID);
+    cv_line(cx + 7, top, cx + 7, top + 5, T_MID);
+    cv_line(cx - 7, top + 5, cx - 12, top + 10, T_MID);
+    cv_line(cx - 12, top + 10, cx - 12, bottom, T_MID);
+    cv_line(cx + 7, top + 5, cx + 12, top + 10, T_MID);
+    cv_line(cx + 12, top + 10, cx + 12, bottom, T_MID);
+    cv_line(cx - 12, bottom, cx + 12, bottom, T_MID);
+    if (active) {
+        int32_t fill = clamp((int32_t)(sum / active) * 20 / 256 + (int32_t)(transient / active) / 64, 1, 25);
+        int32_t water = bottom - fill;
+        cv_line(cx - 11, water, cx + 11, water, T_THEME);
+        cv_pset(cx, water - 2, T_ACCENT);
+    }
+    cv_text(cx - 20, 68, &AF_S, "INGREDIENTS", T_THEME);
+}
+
 static void world_manuscript(void)
 {
     static const char *const folio_name[N_ACOUSTIC] = {
@@ -967,8 +1144,14 @@ static void world_manuscript(void)
     };
     uint32_t k, j, active = 0, energy = 0, pitch_sum = 0;
     uint32_t acoustic = CHARACTERS[sys.character % NCHAR].acoustic;
+    uint16_t herb_ink, glyph_ink, flow_ink, cycle_ink, vessel_ink;
     int32_t prev_x = 0, prev_y = 0;
     if (acoustic >= N_ACOUSTIC) acoustic = AC_LEGACY;
+    herb_ink = acoustic == AC_HERBARIUM ? T_THEME : T_DIM;
+    glyph_ink = acoustic == AC_GLYPH ? T_THEME : T_DIM;
+    flow_ink = acoustic == AC_BALNEA ? T_THEME : T_DIM;
+    cycle_ink = (acoustic == AC_ASTROLABE || acoustic == AC_COSMOGRAPH) ? T_THEME : T_DIM;
+    vessel_ink = acoustic == AC_APOTHECA ? T_MID : T_DIM;
     cv_line(5, 5, 5, 76, T_DIM);
     cv_line(18, 8, 232, 8, T_DIM);
     cv_line(18, 75, 232, 75, T_DIM);
@@ -982,9 +1165,9 @@ static void world_manuscript(void)
         int32_t gy = 17 + (int32_t)j * 9;
         int32_t bend = 2 + (int32_t)((sys.seed >> (j * 4u + 1u)) & 3u);
         cv_line(gx, gy + 3, gx + 1, gy - 5, T_MID);
-        cv_line(gx + 1, gy - 1, gx + bend + 2, gy - 4, T_DIM);
+        cv_line(gx + 1, gy - 1, gx + bend + 2, gy - 4, glyph_ink);
         cv_line(gx + 1, gy + 1, gx - 2, gy + 4, T_DIM);
-        cv_pset(gx + bend + 2, gy - 4, T_THEME);
+        cv_pset(gx + bend + 2, gy - 4, glyph_ink);
         if ((j & 1u) == 0u) cv_frame(gx - 1, gy - 1, 3, 3, T_DIM);
     }
 
@@ -1009,8 +1192,8 @@ static void world_manuscript(void)
         spread = 3 + vo->dim[D_TIMBRE] / 11;
         side = (vo->note & 1u) ? 1 : -1;
         bud = 2 + (int32_t)(vo->env >> 17) / 32;
-        stem = vo->stage == ST_REL ? T_MID : T_THEME;
-        leaf = vo->stage == ST_REL ? T_DIM : T_MID;
+        stem = vo->stage == ST_REL ? T_MID : herb_ink;
+        leaf = vo->stage == ST_REL ? T_DIM : (acoustic == AC_HERBARIUM ? T_MID : T_DIM);
         cv_line(x, 69, x, top, stem);
         cv_line(x, 69, x + (int32_t)(vo->dim[D_SPACE] / 32) - 2, 73, T_DIM);
         cv_line(x, mid, x + side * spread, mid - 5, leaf);
@@ -1019,22 +1202,22 @@ static void world_manuscript(void)
         cv_line(x - side * spread, mid + 3, x - side * spread / 2, mid + 1, leaf);
         cv_line(x + side * spread, mid - 5, x + side * spread / 2, mid - 1, T_DIM);
         cv_line(x - side * spread, mid + 3, x - side * spread / 2, mid + 1, T_DIM);
-        cv_line(x - 2, top + 5, x, top, T_THEME);
-        cv_line(x, top, x + 2, top + 5, T_THEME);
-        cv_line(x + 2, top + 5, x - 2, top + 5, T_THEME);
+        cv_line(x - 2, top + 5, x, top, herb_ink);
+        cv_line(x, top, x + 2, top + 5, herb_ink);
+        cv_line(x + 2, top + 5, x - 2, top + 5, herb_ink);
         cv_frame(x - bud, top - bud - 1, 2 * bud + 1, 2 * bud + 1,
-                 vo->stage == ST_REL ? T_MID : T_ACCENT);
+                 vo->stage == ST_REL ? T_MID : (acoustic == AC_HERBARIUM ? T_ACCENT : T_MID));
         cv_pset(x, 69, T_DIM);
     }
 
     /* BALNEA: a shared channel with tributaries from sounding voices. */
-    cv_line(25, 73, 176, 73, T_DIM);
-    cv_line(25, 71, 25, 75, T_MID);
-    cv_line(176, 71, 176, 75, T_MID);
+    cv_line(25, 73, 176, 73, flow_ink);
+    cv_line(25, 71, 25, 75, flow_ink);
+    cv_line(176, 71, 176, 75, flow_ink);
     for (k = 0; k < NVOICE; k++)
         if (voice[k].stage != ST_OFF) {
             int32_t x = clamp(34 + note_x(voice[k].note) * 130 / 239, 34, 164);
-            cv_line(x, 70, x, 73, T_THEME);
+            cv_line(x, 70, x, 73, flow_ink);
         }
 
     if (!fx_layer) {                    /* FX owns this narrow margin while its live diagram is open */
@@ -1050,23 +1233,23 @@ static void world_manuscript(void)
                     uint32_t pth = (j - 1u) * 0x15555555u;
                     int32_t px = ax + (int32_t)((int64_t)sine_at(pth + 0x40000000u) * radius >> 23);
                     int32_t py = ay + (int32_t)((int64_t)sine_at(pth) * radius >> 23);
-                    cv_line(px, py, x, y, T_DIM);
+                    cv_line(px, py, x, y, cycle_ink);
                 }
-                if (j < 12u && j % 3u == 0u) cv_pset(x, y, T_THEME);
+                if (j < 12u && j % 3u == 0u) cv_pset(x, y, cycle_ink);
             }
             for (j = 0; j <= 8u; j++) {
                 uint32_t th = j * 0x20000000u;
                 int32_t x = ax + (int32_t)((int64_t)sine_at(th + 0x40000000u) * (radius / 2) >> 23);
                 int32_t y = ay + (int32_t)((int64_t)sine_at(th) * (radius / 2) >> 23);
-                if (j) cv_line(prev_x, prev_y, x, y, T_MID);
+                if (j) cv_line(prev_x, prev_y, x, y, cycle_ink);
                 prev_x = x; prev_y = y;
             }
-            cv_rect(ax - 2, ay - 2, 5, 5, active ? T_ACCENT : T_MID);
+            cv_rect(ax - 2, ay - 2, 5, 5, active ? (acoustic == AC_COSMOGRAPH ? T_ACCENT : T_MID) : T_DIM);
             if (active) {
                 uint32_t th = (pitch_sum / active) * 0x0D000000u;
                 int32_t tx = ax + (int32_t)((int64_t)sine_at(th + 0x40000000u) * (radius - 2) >> 23);
                 int32_t ty = ay + (int32_t)((int64_t)sine_at(th) * (radius - 2) >> 23);
-                cv_line(ax, ay, tx, ty, T_THEME);
+                cv_line(ax, ay, tx, ty, cycle_ink);
             }
         }
     
@@ -1082,9 +1265,9 @@ static void world_manuscript(void)
             cv_line(195, 68, 219, 68, T_MID);
             cv_line(219, 68, 219, 56, T_MID);
             cv_line(219, 56, 215, 51, T_MID);
-            cv_line(195, water, 219, water, active ? T_THEME : T_DIM);
+            cv_line(195, water, 219, water, active && acoustic == AC_APOTHECA ? T_THEME : T_DIM);
             cv_line(196, water + 1, 196, 67, T_DIM);
-            cv_text(190, 70, &AF_S, "APOTHECA", T_MID);
+            cv_text(190, 70, &AF_S, "APOTHECA", vessel_ink);
         }
         cv_text(184, 1, &AF_S, "ASTROLABE", T_MID);
     }
