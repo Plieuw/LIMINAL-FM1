@@ -22,6 +22,30 @@ static uint8_t kb_ch[NKEYS];                     /* the MIDI channel its note on
 static uint8_t totem_on[NKEYS], totem_n[NKEYS], totem_note[NKEYS][3];
 static uint8_t flux_stack[8], flux_n, flux_sounding = KB_SILENT;
 static uint8_t pm_was = PM_KEYS;
+
+/* Physical Morphic Keyboard state: keys 12..26 are controls, never pitched notes. */
+volatile uint32_t morphic_held;
+volatile uint8_t morphic_depth[5];
+static void model_control_update(uint32_t key, uint32_t down)
+{
+    uint32_t rel = key - 12u, group = rel / 3u;
+    if (group >= 5u) return;
+    if (down) morphic_held |= 1u << rel;
+    else morphic_held &= ~(1u << rel);
+    {
+        uint32_t d, win = 0;
+        for (d = 3u; d > 0u; d--)
+            if (morphic_held & (1u << (group * 3u + d - 1u))) { win = d; break; }
+        morphic_depth[group] = (uint8_t)win;
+        synth_morphic_set((uint8_t)group, (uint8_t)win);
+    }
+}
+static void model_controls_reset(void)
+{
+    uint32_t g;
+    morphic_held = 0;
+    for (g = 0; g < 5u; g++) { morphic_depth[g] = 0; synth_morphic_set((uint8_t)g, 0); }
+}
 static uint32_t myc_rnd = 0x2468ACEu;
 
 static void key_out(uint32_t on, uint32_t note, uint32_t ch)   /* the keys' notes to USB (and BLE) MIDI */
@@ -77,6 +101,7 @@ static void later_note(uint32_t note, uint32_t vel, uint32_t on_ms, uint32_t len
 static void model_reset(void)                    /* everything the models hold ends */
 {
     uint32_t k, j;
+    model_controls_reset();
     for (k = 0; k < NKEYS; k++) {
         if (kb_note[k] != KB_SILENT) {
             ev_note(EV_NOTE_OFF, SRC_KEY, kb_note[k], 0, k);
@@ -108,7 +133,9 @@ static void model_reset(void)                    /* everything the models hold e
 
 static void model_down(uint32_t k)
 {
-    int32_t n = key_note(k);
+    int32_t n;
+    if (k >= 12u) return;
+    n = key_note(k);
     uint32_t ch = sys.midi_tx & 15u;
     if (n < 0 || n > 127)
         return;
@@ -183,6 +210,7 @@ static void model_down(uint32_t k)
 static void model_up(uint32_t k)
 {
     uint32_t ch = sys.midi_tx & 15u;
+    if (k >= 12u) return;
     if (sys.model == PM_FLUX) {
         uint32_t i, j;
         for (i = j = 0; i < flux_n; i++)         /* (out of the stack) */
