@@ -1,5 +1,7 @@
 # LIMINAL — Voynich Codex UI implementation
 
+> Shared folio source of truth: [LIMINAL — Voynich Folio Atlas](../architecture/LIMINAL_VOYNICH_FOLIO_ATLAS.md).
+
 **Status:** Implemented in source on `ui/voynich-codex`; CI and hardware validation pending.
 
 ## What changed
