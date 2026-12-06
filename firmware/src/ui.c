@@ -625,6 +625,39 @@ static void canvas_marks(void)                   /* (after the world: on top of 
     }
 }
 
+/* The Musical Memory Garden: a saved motif remains as a quiet trace beneath the live performance.
+ * It is drawn from the actual remembered notes and onset offsets, not from invented animation. Fixed at eight
+ * points, deterministic, and deliberately faint: the player can recognise a musical history without losing
+ * the present phrase. The three worlds interpret the same motif in their own visual grammar. */
+static void canvas_memory(void)
+{
+    uint32_t i, span = 1u;
+    int32_t px = 0, py = 0;
+    if (beh_mem.n < 2u || synth_pressure)
+        return;
+    for (i = 0; i < beh_mem.n && i < 8u; i++)
+        if (beh_mem.at[i] > span)
+            span = beh_mem.at[i];
+    for (i = 0; i < beh_mem.n && i < 8u; i++) {
+        int32_t x = 10 + (int32_t)((uint32_t)beh_mem.at[i] * 220u / span);
+        int32_t y = clamp(72 - ((int32_t)beh_mem.note[i] - 24) * 64 / 84, 5, 72);
+        if (sys.world == 1u) {                 /* ORGANISM: the motif is a small family of buds around its body */
+            uint32_t th = (uint32_t)beh_mem.note[i] * 0x0D000000u + i * 0x18000000u;
+            int32_t radius = 15 + (int32_t)i * 2;
+            int32_t bx = 120 + (int32_t)((int64_t)sine_at(th + 0x40000000u) * radius * 256 >> 23);
+            int32_t by = 40 + (int32_t)((int64_t)sine_at(th) * radius * 230 >> 23);
+            cv_line(120, 40, bx, by, T_DIM);
+            cv_rect(bx - 1, by - 1, 3, 3, T_MID);
+        } else {
+            if (i)
+                cv_line(px, py, x, y, T_DIM);
+            cv_frame(x - 1, y - 1, 3, 3, T_MID);
+        }
+        px = x;
+        py = y;
+    }
+}
+
 static void world_constellation(void)            /* every voice where it is: across SPACE, up PITCH, a ring TIMBRE */
 {
     uint32_t k;
@@ -731,6 +764,7 @@ static void draw_bottom(void)                    /* rows 116 .. 239 */
         world_terrain();
     else
         world_constellation();
+    canvas_memory();                           /* the remembered phrase: a quiet trace in the current world */
     canvas_take();
     canvas_marks();
     if (sys.last_note < 128u)
