@@ -30,6 +30,21 @@ static uint8_t fm1_emu;                  /* an emulated FM-1 (a browser's): the 
 static uint8_t ui_force = 1;             /* redraw everything (after the splash, the update screen) */
 static char ui_event[24];
 static uint32_t ui_event_ms;
+static uint8_t ui_focus_knob = 0xFFu;       /* last physical K1..K4 used in the Morphic page */
+static uint32_t ui_focus_ms;
+
+static int ui_focus_active(void)
+{
+    return ui_focus_knob < 4u && ui_focus_ms && fm1_ms - ui_focus_ms < 1800u;
+}
+
+static void ui_focus_set(uint32_t knob)
+{
+    if (knob < 4u) {
+        ui_focus_knob = (uint8_t)knob;
+        ui_focus_ms = fm1_ms;
+    }
+}
 
 static void ui_say(const char *s)        /* the status line, for 2 s */
 {
@@ -498,8 +513,10 @@ static void draw_synaptic(void)                  /* the top, in the SYNAPTIC vie
 
 static uint32_t top_key(void)                    /* what the top shows: redrawn when it changes */
 {
-    uint32_t h = 2166136261u, v[13] = {sys.character, sys.model, sys.mode, sys.lvl[0], sys.lvl[1], sys.lvl[2],
-                                       sys.lvl[3], sys.coupling, sys.world, fx_layer, 0, 0, 0}, i;
+    uint32_t h = 2166136261u, v[15] = {sys.character, sys.model, sys.mode, sys.lvl[0], sys.lvl[1], sys.lvl[2],
+                                       sys.lvl[3], sys.coupling, sys.world, fx_layer, 0, 0, 0,
+                                       ui_focus_active() ? (uint32_t)ui_focus_knob + 1u : 0u,
+                                       (uint32_t)ui_focus_active()}, i;
     if (fx_layer) {
         fx_snapshot_t fx;
         if (fx_snapshot(&fx) == 0) {
@@ -508,7 +525,7 @@ static uint32_t top_key(void)                    /* what the top shows: redrawn 
             v[12] = ((uint32_t)fx.time << 8) | fx.space;
         }
     }
-    for (i = 0; i < 13u; i++)
+    for (i = 0; i < 15u; i++)
         h = (h ^ v[i]) * 16777619u;
     return h;
 }
@@ -603,8 +620,11 @@ static void draw_top(void)                       /* rows 0 .. 115 */
             int32_t x = 7 + j * 38, cx = x + 17;
             int32_t lv = j == 0 ? 127 : j == 5 ? sys.coupling : sys.lvl[j - 1];
             int32_t h = 4 + lv * 14 / 127;
+            if (ui_focus_active() && j == (int32_t)ui_focus_knob + 1)
+                cv_frame(x, 80, 36, 34, T_ACCENT);
             cv_line(cx, 82, cx, 98, T_LINE);
-            cv_rect(cx - 1, 98 - h, 3, h, lv ? T_SEL : T_DIM);
+            cv_rect(cx - 1, 98 - h, 3, h, lv ?
+                    (ui_focus_active() && j == (int32_t)ui_focus_knob + 1 ? T_ACCENT : T_SEL) : T_DIM);
             cv_line(cx - 5, 98 - h, cx, 94 - h, T_THEME);
             cv_line(cx, 94 - h, cx + 5, 98 - h, T_THEME);
             cv_text(x, 101, &AF_S, FOLIO_ZONE[j], lv ? T_TEXT : T_DIM);
@@ -636,9 +656,10 @@ static void draw_top(void)                       /* rows 0 .. 115 */
         }
     for (z = 0; z < ND; z++) {                   /* the five zones: a cell each, its level as a fill */
         int32_t x = (int32_t)z * 48, lv = z == D_PITCH ? 127 : sys.lvl[z - 1];
-        cv_frame(x, 74, 47, 38, T_LINE);
+        int focused = ui_focus_active() && z == (uint32_t)ui_focus_knob + 1u;
+        cv_frame(x, 74, 47, 38, focused ? T_ACCENT : T_LINE);
         if (lv)
-            cv_rect(x + 1, 74 + 37 - lv * 36 / 127, 45, lv * 36 / 127, T_SEL);
+            cv_rect(x + 1, 74 + 37 - lv * 36 / 127, 45, lv * 36 / 127, focused ? T_ACCENT : T_SEL);
         cv_text(x + ink_in(&AF_S, ZONE_CELL[z], 47), 78, &AF_S, ZONE_CELL[z], lv ? T_TEXT : T_DIM);
         if (z != D_PITCH) {
             fmt_int(v, lv);
@@ -1513,6 +1534,7 @@ static void ui_input(void)
         }
         for (j = 0; j < 4u; j++)
             if ((d = panel_enc(EN_K1 + j)) != 0) {
+                ui_focus_set(j);
                 fx_lvl[j] = (uint8_t)clamp(fx_lvl[j] + d * 2, 0, 127);
                 ui_value(FX_KNOB[j], fx_lvl[j]);
             }
@@ -1535,6 +1557,7 @@ static void ui_input(void)
     }
     for (j = 0; j < 4u && sys.page == PAGE_MORPHIC && !fx_layer; j++)
         if ((d = panel_enc(EN_K1 + j)) != 0) {
+            ui_focus_set(j);
             sys.lvl[j] = (uint8_t)clamp(sys.lvl[j] + d * 2, 0, 127);
             ui_value(ZONE_NAME[j + 1u], sys.lvl[j]);
         }
