@@ -7,6 +7,8 @@
   firmware/liminal-VER.fwsc   the package (+ LICENSE, LICENSING.md, LICENSES/: the package holds
                               JieLi SDK files under Apache-2.0, see LICENSING.md)
   webapp/installer/index.html index_pkg.html, self-contained (fm1pkg.js, fm1ota.js, metadata inlined)
+  emu/                        the browser emulator (web/emu/index.html, its worker, worklet and
+                              build/emu/emu.wasm: sh web/emu/build.sh); skipped when not built
 
   web/make_site.py build/liminal-X.Y.fwsc X.Y OUT_DIR
   web/make_site.py - none OUT_DIR       no release yet: the page installs only a file of your own (a beta)
@@ -76,6 +78,13 @@ def main(pkg, version, out):
     for old in fw.glob("liminal-*.fwsc"):          # one package: the current one
         old.unlink()
     (inst / "index.html").write_text(html, encoding="utf-8")
+    wasm = HERE.parent / "build" / "emu" / "emu.wasm"
+    if wasm.exists():                                 # the browser emulator, next to the installer (/emu)
+        emu = out / "emu"
+        emu.mkdir(parents=True, exist_ok=True)
+        for f in ("index.html", "emu-worker.js", "emu-worklet.js"):
+            shutil.copy(HERE / "emu" / f, emu / f)
+        shutil.copy(wasm, emu / "emu.wasm")
     if raw is not None:
         shutil.copy(pkg, fw / name)
     lic = HERE.parent / "LICENSES"                  # the package holds JieLi SDK files (Apache-2.0): their
@@ -97,6 +106,7 @@ def main(pkg, version, out):
         '<a href="webapp/installer/">LIMINAL installer</a>\n', encoding="utf-8")
     print(f"site: {out}: webapp/installer ({len(html)} B), " +
           (f"firmware/{name} ({len(raw)} B, {product})" if raw is not None else f"no release yet ({product}: own files only)"))
+    print(f"site: emu/ {'the browser emulator (emu.wasm, ' + str(wasm.stat().st_size) + ' B)' if wasm.exists() else 'none (build/emu/emu.wasm: run sh web/emu/build.sh)'}")
 
 
 if __name__ == "__main__":

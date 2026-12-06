@@ -125,6 +125,25 @@ jobs:
           sudo sysctl -w vm.mmap_rnd_bits=28 || true
           sh tests/run_tests.sh
 
+      - name: "Screen sheet (the ui_shot PPMs as one PNG)"
+        if: always()
+        run: python3 tools/ui_sheet.py build/host/ui build/host/ui_ble -o build/screen-sheet.png
+
+      - name: "Browser emulator (web/emu: the firmware's sources to WebAssembly)"
+        run: sh web/emu/build.sh
+
+      - name: "Screens and failed checks (artifacts)"
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: |
+            build/screen-sheet.png
+            build/host/ui/*.ppm
+            build/host/ui_ble/*.ppm
+            build/host/failures.txt
+          if-no-files-found: warn
+
       - name: Installer site
         env:
           SOURCE_URL: ${{ github.server_url }}/${{ github.repository }}
