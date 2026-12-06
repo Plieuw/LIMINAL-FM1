@@ -688,7 +688,7 @@ static uint16_t mark_ink(uint32_t k, uint32_t age)
 static int32_t note_x(uint32_t note)            /* a note's place across the screen (the keyboard's range) */
 {
     int32_t lo = KEY_BASE_NOTE + 12 * sys.octave;
-    int32_t width = fx_layer ? 177 : 239;
+    int32_t width = fx_layer ? 160 : 239;
     return clamp(((int32_t)note - lo) * width / 11, 0, width);
 }
 
@@ -754,7 +754,7 @@ static void canvas_memory(void)
         if (beh_mem.at[i] > span)
             span = beh_mem.at[i];
     for (i = 0; i < beh_mem.n && i < 8u; i++) {
-        int32_t x = 10 + (int32_t)((uint32_t)beh_mem.at[i] * (fx_layer ? 166u : 220u) / span);
+        int32_t x = 10 + (int32_t)((uint32_t)beh_mem.at[i] * (fx_layer ? 150u : 220u) / span);
         int32_t y = clamp(72 - ((int32_t)beh_mem.note[i] - 24) * 64 / 84, 5, 72);
         int32_t dur = clamp(((int32_t)beh_mem.len[i] + 199) / 200, 1, 10);
         if (sys.world == 1u) {                 /* ORGANISM: durations become bud size; phrase order becomes a branch */
