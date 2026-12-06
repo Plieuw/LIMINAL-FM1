@@ -32,11 +32,11 @@ and the **couplings** between dimensions (how pitch colours timbre, timbre moves
 | ALGORITHM | the tempo (RHYTHM); with HOME held: the couplings' strength |
 | HOME + PRESETS | the play model: **KEYS**, **ORBIT** (neighbouring keys a fifth apart), **MYCELIUM** (each note grows branches of thirds and fifths), **FLUX** (one voice that glides), **TOTEM** (keys start objects that stay: drones, rhythm cells, chords) |
 | HOME + SELECT | the visual world: **CONSTELLATION**, **ORGANISM** (one living body, a lobe per voice), **TERRAIN** (the notes as places, each voice a hill), **MANUSCRIPT** (a Voynich-inspired illuminated folio: botanical specimens, astrolabe and invented musical glyphs; see [the UI creative direction](docs/engineering/LIMINAL_UI_CREATIVE_DIRECTION.md)) |
-| Keys, OCT- / OCT+ | 27 keys at the octave set; out on USB MIDI channel 1 |
+| Keys 0–11 | One local chromatic octave; OCT− / OCT+ transpose it within the existing range |\n| Keys 12–26 | Fifteen momentary parameter keys: MATERIE, LEVEN, PULSE, WERELD, VERBINDING; ROOT / GROW / BLOOM |\n| MIDI notes | External USB / TRS / BLE / SYNAPTIC notes retain the full MIDI note range; local octave split does not restrict them |
 | MIDI in | USB and TRS: note on / off (any channel), CC 120 / 123 all off; MIDI notes drive all dimensions |
 | SAVE | keeps octave, character, mode, levels, tempo, coupling, play model, world, seed, node ID: one record with a version and a CRC (LIM3; v0.1 / v0.2 settings are taken over) |
 | OCT- + OCT+ 5 s | update mode (UBOOT) |
-| Screen | the character, the mode, the five zones and their couplings (arcs); the constellation: every sounding voice where it is (across SPACE, up PITCH, a ring for TIMBRE) |
+| Screen | one of four visual lenses; a shared 12-note + 15-control keybed folio, plus live voice state. MANUSCRIPT gathers the six Voynich motifs |
 | GLO | 1x the NETWORK view (BLE MIDI), 2x the SYNAPTIC view (below), 3x the DIAG view (the hardware audit's numbers: [docs/engineering/FM1_HARDWARE_PROFILE.md](docs/engineering/FM1_HARDWARE_PROFILE.md)); there KNOB 1..4 are their own |
 | PLAY green | lit while the second core works; PLAY red: a BLE MIDI peer connected |
 
@@ -50,7 +50,7 @@ visual detail, then rests the Behaviour Engine, then turns the wavefolder off, a
 [docs/HANDLEIDING.md](docs/HANDLEIDING.md). One `.fwsc` for both
 flash chips the FM-1 ships with.
 
-## BLE MIDI
+## Voynich synthesis direction\n\nThe [Voynich Synthesis Grammars](docs/architecture/LIMINAL_VOYNICH_SYNTHESIS_GRAMMARS.md) now have a first functional implementation: six bounded acoustic behaviours inside the shared phase-modulation voice, including a fixed-point BALNEA resonator, HERBARIUM envelope-shaped spectrum, ASTROLABE ratio motion, COSMOGRAPH subharmonic layer, APOTHECA transient ingredient and seeded GLYPH ratio mutation. These are not six separate synth engines; CPU and hardware validation remain in progress.\n\n## BLE MIDI
 
 BLE MIDI is in the one `liminal.fwsc` (since v0.5; it works on the FM-1), the first step towards SYNAPTIC
 (`LIMINAL_WORKDOCUMENT_v2.0.md`). The stack, the WL82 radio driver and its HAL are HAWK CHUA's
