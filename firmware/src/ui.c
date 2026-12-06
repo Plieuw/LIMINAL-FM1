@@ -1580,17 +1580,60 @@ static void draw_play_model(void)
         cv_line(12, 105, 228, 105, T_DIM);
         cv_line(12, 145, 228, 145, T_DIM);
     }
-    /* The encoder dimensions alter the living drawing, never its physical control mapping. */
-    if (sys.lvl[0] > 96u) {
-        cv_line(12, 18, 42, 18, T_MID);
-        cv_line(198, 18, 228, 18, T_MID);
+    /* Four stable encoder dimensions are written into the folio, not shown as controls. */
+    {
+        uint32_t marks = 1u + sys.lvl[0] / 22u;       /* K1 MATERIE: more spectral ink, never fake activity */
+        uint32_t m;
+        for (m = 0; m < marks && m < 6u; m++) {
+            int32_t x = 14 + (int32_t)m * 7;
+            cv_line(x, 17, x + 3, 21, sys.lvl[0] > 80u ? T_THEME : T_DIM);
+            cv_line(226 - x + 14, 17, 229 - x + 14, 21, sys.lvl[0] > 80u ? T_THEME : T_DIM);
+        }
     }
-    if (sys.lvl[3] > 0u) {
-        int32_t spread = 4 + sys.lvl[3] / 16;
-        cv_line(120 - spread, 224, 120, 229, T_DIM);
-        cv_line(120, 229, 120 + spread, 224, T_DIM);
+    {
+        uint32_t phase = 0u;
+        int have_phase = 0;
+        for (i = 0; i < NVOICE; i++) if (voice[i].stage != ST_OFF) {
+            phase = voice[i].lfo_ph;              /* K2 LEVEN: only a real running modulation phase */
+            have_phase = 1;
+            break;
+        }
+        if (have_phase && sys.lvl[1]) {
+            int32_t r = 43 + (int32_t)sys.lvl[1] * 24 / 127;
+            int32_t x = cx + (int32_t)((int64_t)sine_at(phase + 0x40000000u) * r >> 23);
+            int32_t y = cy + (int32_t)((int64_t)sine_at(phase) * r >> 23);
+            cv_line(cx, cy, x, y, T_MID);
+            cv_frame(x - 3, y - 3, 7, 7, T_ACCENT);
+        }
+    }
+    {
+        uint32_t divisions = (uint32_t)clamp(sys.bpm / 20u, 2, 12); /* K3 PULSE: tempo shapes the rhythmic wheel */
+        uint32_t phase = synth_beat % divisions;
+        uint32_t m;
+        for (m = 0; m < divisions; m++) {
+            int32_t x = 24 + (int32_t)m * 192 / (int32_t)divisions;
+            int32_t h = (m == phase) ? 10 : 4;
+            cv_line(x, 218 - h, x, 218, m == phase ? T_ACCENT : T_DIM);
+        }
+    }
+    {
+        int32_t radius = 34 + (int32_t)sys.lvl[3] * 42 / 127; /* K4 WERELD: spatial extent */
+        cv_frame(cx - radius, cy - radius, radius * 2 + 1, radius * 2 + 1,
+                 ui_focus_active() && ui_focus_knob == 3u ? T_ACCENT : T_DIM);
+        cv_line(cx - radius, cy, cx - radius + 5, cy, T_MID);
+        cv_line(cx + radius - 5, cy, cx + radius, cy, T_MID);
+    }
+    /* A short-lived focus trace identifies which physical dimension was just touched. */
+    if (ui_focus_active()) {
+        uint16_t focus_ink = T_ACCENT;
+        if (ui_focus_knob == 0u) cv_line(14, 26, 44, 26, focus_ink);
+        else if (ui_focus_knob == 1u) cv_line(14, 31, 44, 31, focus_ink);
+        else if (ui_focus_knob == 2u) cv_line(14, 36, 44, 36, focus_ink);
+        else cv_line(14, 41, 44, 41, focus_ink);
     }
     (void)ink;
+    if (fx_layer)
+        draw_fx_overlay();                         /* live FX folio occupies the reserved upper-right margin */
     cv_blit(0, 0);
 }
 
