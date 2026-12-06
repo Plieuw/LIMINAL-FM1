@@ -40,3 +40,4 @@ A source-audited physical-control inventory is documented in `LIMINAL_PHYSICAL_C
 
 - The displayed lower and upper note names are calculated from `KEY_BASE_NOTE`, `NKEYS` and the current octave offset, so the register label follows OCT− / OCT+ truthfully.
 - Performance macro labels now use MATERIE, LEVEN, PULSE and WERELD, with K1–K4 identifiers in the MANUSCRIPT folio. Their technical mappings remain TIMBRE, MOTION, RHYTHM and SPACE; no control behaviour changed.
+- While HOME is physically held in performance context, the status line reveals its three real modifier actions: PRESETS = play model, SELECT = visual lens, ALGORITHM = Morphic Coupling. This is a temporary hint only; no gesture or mapping was added.
