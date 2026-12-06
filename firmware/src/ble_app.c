@@ -12,6 +12,7 @@
  */
 #include "ble/ble.h"
 #include "ble/ble_util.h"
+#include "ble_influence.h"
 #if FELUCCA_BLE_RUNTIME
 #include "ble/ble_scan.h"
 static void ble_app_audio_hold(int hold); /* implemented after audio.c in main.c */
@@ -253,10 +254,9 @@ static void ble_app_poll(void)
             uint32_t k, nb = cin == 4u || cin == 7u ? 3u : cin == 6u ? 2u : 1u;
             for (k = 0; k < nb; k++)
                 ba_sx_byte((uint8_t)(pkt >> (8u * (k + 1u))));
-        } else if (cin >= 8u && cin <= 0xEu && (st >> 4) == cin) {
-            /* External BLE channel voice is deliberately not a note/control ingress.
-               TONE/TIME/PLACE get dedicated, opt-in paths; no BLE packet may enter
-               midi_in_q and thereby create notes, gates, pitch or voice allocation. */
+        } else if (ble_influence_is_channel_voice(pkt)) {
+            /* Deliberately dropped: no BLE channel voice may enter midi_in_q.
+               Dedicated TONE/TIME/PLACE adapters will be separately opt-in. */
             (void)when_ms;
         }
     }
