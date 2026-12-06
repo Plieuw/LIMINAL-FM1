@@ -122,5 +122,6 @@
 
 /* -------------------------------------------------------- UI, main --- */
 #include "breed.c"               /* crossbreeding: HYBRID's parents, from what is played */
+#include "cosmo.c"               /* the COSMOGRAPH map's truth: worlds and their real passages (for the screen) */
 #include "ui.c"
 #include "main.c"

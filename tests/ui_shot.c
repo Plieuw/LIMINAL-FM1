@@ -118,6 +118,7 @@ static void midi_out_event(uint32_t pkt) { (void)pkt; }
 #include "../firmware/src/synnet.c"
 #include "../firmware/src/behave.c"
 #include "../firmware/src/breed.c"
+#include "../firmware/src/cosmo.c"
 #include "../firmware/src/ui.c"
 
 static void k_check(const char *w, int ok, int *bad) { printf("%-70s %s\n", w, ok ? "ok" : "FAIL"); *bad += !ok; }
@@ -439,6 +440,27 @@ int main(int argc, char **argv)
                 memcmp(&want, &CHARACTERS[CH_HYBRID], sizeof want) == 0, &bad);
         character_load(0);
         run_ms(800);                             /* (the canvas marks fade) */
+    }
+    {   /* COSMOGRAPH (cosmo.c): the worlds, which sounds, and only the real passages */
+        cosmo_node_t m[NCHAR];
+        uint32_t nn, k, cur = 0, nxt = 0, par = 0;
+        character_load(3);
+        hyb_pair[0] = 7; hyb_pair[1] = 8;
+        nn = cosmo_nodes(m, NCHAR);
+        for (k = 0; k < nn; k++) {
+            cur += (m[k].flags & COSMO_CURRENT) != 0u;
+            nxt += (m[k].flags & (COSMO_NEXT | COSMO_PREV)) != 0u;
+            par += (m[k].flags & COSMO_PARENT) != 0u;
+        }
+        k_check("COSMOGRAPH: every world once, one sounding, its two PRESETS neighbours, HYBRID's two parents",
+                nn == NCHAR && cur == 1u && (m[3].flags & COSMO_CURRENT) && (m[4].flags & COSMO_NEXT) &&
+                (m[2].flags & COSMO_PREV) && nxt == 2u && par == 2u && (m[CH_HYBRID].flags & COSMO_HYBRID) &&
+                (m[7].flags & COSMO_SPECIES) && !(m[0].flags & COSMO_SPECIES), &bad);
+        k_check("... passages: a PRESETS step, a parent to HYBRID; none further",
+                cosmo_passage(3, 4) == COSMO_BY_PRESETS && cosmo_passage(0, CH_HYBRID) == COSMO_BY_PRESETS &&
+                cosmo_passage(7, CH_HYBRID) == COSMO_BY_BREEDING && cosmo_passage(3, 6) == 0u &&
+                cosmo_passage(4, 4) == 0u, &bad);
+        character_load(0);
     }
     {   /* a still screen sends next to nothing (two canvases, both remembered: gfx.c) */
         uint32_t f;

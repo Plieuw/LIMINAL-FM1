@@ -885,6 +885,34 @@ static void glyph_tests(void)
     reset();
 }
 
+/* PREPARED (behave.c beh_prepared): what the instrument will propose next, only while it really would */
+static void prepared_tests(void)
+{
+    beh_prepared_t p;
+    uint32_t k;
+    static const uint32_t keys[3] = {7, 11, 2};
+    reset();
+    character_load_test(9);                      /* (MYCELIUM: ANSWER first) */
+    sys.mode = MODE_ECO;
+    beh_reset();
+    run_ms(5);
+    check("PREPARED: nothing before a motif", !beh_prepared(&p));
+    for (k = 0; k < 3u; k++) {
+        fm1_in.notes = 1u << keys[k];
+        run_ms(150);
+        check(k ? "... nothing while a key is held" : "... nothing while a key is held (first note)", !beh_prepared(&p));
+        fm1_in.notes = 0;
+        run_ms(60);
+    }
+    check("... after the motif: ANSWER prepared, within a beat", beh_prepared(&p) && p.what == BH_ANSWER &&
+          p.step == 0u && p.motif_n == 3u && p.in_ms <= 500u);
+    sys.mode = MODE_MATRIX;
+    check("... not in MATRIX (the instrument proposes nothing there)", !beh_prepared(&p));
+    sys.mode = MODE_ECO;
+    beh_reset();
+    reset();
+}
+
 static void behaviour_tests(void)
 {
     static uint32_t a[128], b[128];
@@ -1537,6 +1565,7 @@ int main(int argc, char **argv)
     fx_tests();
     arch_tests();
     glyph_tests();
+    prepared_tests();
     memory_tests();
     breed_tests();
     primitive_tests();

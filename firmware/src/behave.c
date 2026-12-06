@@ -187,6 +187,25 @@ static void beh_reset(void)                      /* a new start: no motif, nothi
     beh.acting = NBH;
 }
 
+/* PREPARED, for the screen (main loop: beh lives here): what the instrument will propose next, and in how many ms,
+ * if the player keeps still. 0 when nothing is prepared (not ECOSYSTEM, no motif, three proposals made, the player
+ * holding a key, or the guard resting it). Never draw it as sounding: it is a candidate until it plays. */
+typedef struct { uint8_t what, step, motif_n, pad; uint32_t in_ms; } beh_prepared_t;   /* what: BH_REPEAT .. BH_REST */
+static int beh_prepared(beh_prepared_t *p)
+{
+    const character_t *c = &CHARACTERS[sys.character % NCHAR];
+    uint32_t now = fm1_ms;
+    if (sys.mode != MODE_ECO || synth_pressure >= 2u || !beh.n || beh.step >= BH_MAX_PROPOSALS ||
+        beh_player_holds() || (beh.n == 1u && beh_mem.n < 2u))
+        return 0;
+    p->what = BH_PROFILE[c->behave & 3u][beh.step % 3u];
+    p->step = beh.step;
+    p->motif_n = beh.n;
+    p->pad = 0;
+    p->in_ms = (int32_t)(beh.next_ms - now) > 0 ? beh.next_ms - now : 0u;
+    return 1;
+}
+
 /* main loop: listen, and propose when the player pauses */
 static void beh_service(void)
 {
