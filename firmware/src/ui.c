@@ -660,9 +660,16 @@ static void canvas_memory(void)
             cv_line(x - 2, y - dur * 2, x + 2, y - dur * 2, T_MID);
             px = x;
             py = y;
-        } else {                               /* CONSTELLATION: duration is the orbit around each note-star */
-            if (i)
-                cv_line(px, py, x, y, T_DIM);
+        } else {                               /* CONSTELLATION: interval direction and size bend the phrase bridge */
+            if (i) {
+                int32_t interval = (int32_t)beh_mem.note[i] - (int32_t)beh_mem.note[i - 1u];
+                int32_t lift = 2 + clamp(interval < 0 ? -interval : interval, 0, 24) / 4;
+                int32_t mx = (px + x) / 2;
+                int32_t my = (py + y) / 2 + (interval > 0 ? -lift : interval < 0 ? lift : 0);
+                cv_line(px, py, mx, my, T_DIM);
+                cv_line(mx, my, x, y, T_DIM);
+                cv_pset(mx, my, T_MID);            /* a quiet interval marker: flat for a repeated pitch */
+            }
             cv_frame(x - 1 - dur / 4, y - 1 - dur / 4, 3 + dur / 2, 3 + dur / 2, T_MID);
             px = x;
             py = y;
