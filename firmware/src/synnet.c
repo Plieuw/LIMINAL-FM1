@@ -163,6 +163,12 @@ static void syn_deliver(void *ctx, const sn_frame_t *f, uint32_t k)
     (void)ctx;
     syn_events++;
     syn_flash_ms = now;
+    /* Bluetooth peers may contribute control/tone/clock information, never notes or gates.
+       SYNAPTIC note frames are therefore observed for routing/diagnostics but not delivered
+       into the local audio event queue. HELD and ALL_OFF are note-lifecycle messages too. */
+    if (f->type == SN_NOTE_ON || f->type == SN_NOTE_OFF ||
+        f->type == SN_ALL_OFF || f->type == SN_HELD)
+        return;
     switch (f->type) {
     case SN_NOTE_ON:
     case SN_NOTE_OFF: {
