@@ -297,9 +297,11 @@ static void voice_block(voice_t *v, uint32_t *cinc, uint32_t *minc, int32_t *idx
         int64_t shift = ((int64_t)*minc * orbit) >> 21; /* ratio modulation depth: +/- 1/64 */
         *minc = (uint32_t)((int64_t)*minc + shift);
     } else if (blk.acoustic == AC_GLYPH) {
-        uint32_t mark = (v->note * 0x9E3779B9u) ^ blk.ch->seed;
+        uint32_t seed = blk.ch->seed ? blk.ch->seed : sys.seed;
+        uint32_t mark = (v->note * 0x9E3779B9u) ^ seed;
         int32_t step = (int32_t)((mark >> 29) & 7u) - 3;
-        *minc = (uint32_t)((int32_t)*minc + ((int32_t)*minc * step) / 128);
+        int64_t change = ((int64_t)*minc * step) / 128;
+        *minc = (uint32_t)((int64_t)*minc + change);
     }
     *idx = v->dim[D_TIMBRE] * 258;
     if (blk.acoustic == AC_HERBARIUM)
@@ -460,7 +462,7 @@ static void synth_note_on(uint32_t note, uint32_t vel, uint32_t zones)
         v->inc = v->glide = NOTE_INC[note];
         v->lfo_ph = 0;
         v->rnd = 0x9E3779B9u ^ note * 2654435761u;
-        v->noise_rnd = blk.ch->seed ^ (note * 0x85EBCA6Bu) ^ 0xA53C9E17u;
+        v->noise_rnd = (blk.ch->seed ? blk.ch->seed : sys.seed) ^ (note * 0x85EBCA6Bu) ^ 0xA53C9E17u;
         v->transient = 32767;
         v->body_re = v->body_im = 0;
         v->body_inc = 0;
