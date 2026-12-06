@@ -545,7 +545,7 @@ static void draw_top(void)                       /* rows 0 .. 115 */
 
 /* the visual worlds (the first design document): the sounding voices, drawn three ways, in the 240 x 78 above the
  * text. A snapshot of the audio side's voices: it moves on, the picture follows a frame later */
-static const char *const WORLD_NAME[4] = {"CONSTELLATION", "ORGANISM", "TERRAIN", "MANUSCRIPT"}
+static const char *const WORLD_NAME[4] = {"CONSTELLATION", "ORGANISM", "TERRAIN", "MANUSCRIPT"};
 
 /* the Playable Canvas (phase 4): every note that starts leaves a mark that fades in ~0.6 s, drawn in the world's own
  * grammar (a ripple, a bud, a pulse) and coloured by who started it: the player, a peer, or the instrument itself
@@ -808,7 +808,7 @@ static void world_manuscript(void)
     cv_line(18, 8, 230, 8, T_DIM);
     cv_line(18, 74, 230, 74, T_DIM);
     cv_text(22, 1, &AF_S, "HERBARIUM", T_THEME);
-    cv_text_r(228, 1, &AF_S, "FOLIO 01", T_MID);
+    cv_text_r(228, 1, &AF_S, "FOLIO 01", T_MID, T_BG);
 
     /* Marginal botanical index: its small variations come from the saved seed. */
     for (j = 0; j < 5u; j++) {
