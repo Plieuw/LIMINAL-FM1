@@ -1,7 +1,7 @@
 # LIMINAL — Morphic Keyboard Split: One Octave + Living Control Field
 
 **Branch:** `ui/voynich-codex`  
-**Status:** interaction specification; implementation must follow the staged acceptance checks below.  
+**Status:** first firmware implementation committed; hardware/build validation is pending. The acceptance checks below remain the verification contract.  
 **Decision:** the 27 physical keys become a 12-key chromatic instrument plus a 15-key organic parameter field.
 
 ## 1. The new instrument
@@ -199,3 +199,16 @@ That document defines the transport-independent event layer, USB-device / USB-ho
 ## 10. Graphical implementation blueprint
 
 The display and LED expression of the 12+15 Morphic Keyboard is specified in [LIMINAL_MORPHIC_KEYBOARD_VISUAL_BLUEPRINT.md](LIMINAL_MORPHIC_KEYBOARD_VISUAL_BLUEPRINT.md). This blueprint is the visual implementation contract for all four worlds. It explicitly distinguishes the current 27-note firmware behaviour from the intended split, so the UI must not imply that the split is live before the event, model and LED paths are implemented and tested.
+
+
+## 10. Firmware implementation progress
+
+The first implementation slice is now present on `ui/voynich-codex`:
+
+- `keys.c` routes physical keys 0–11 through the selected play model and keys 12–26 through a separate momentary-control path.
+- `models.c` tracks all fifteen control keys, resolves ROOT / GROW / BLOOM priority independently per triad, and restores a lower held depth when a higher one is released.
+- `synth.c` applies bounded momentary offsets to TIMBRE, MOTION, RHYTHM, SPACE and MORPHIC COUPLING without writing to the saved `sys.lvl[]` or `sys.coupling` base values. Existing voices glide toward the changed values and return toward base after release.
+- The five roots emit assignable MIDI CC gestures through the existing USB/BLE output packet path: CC16–20, values 32 / 80 / 127 and release 0. The output remains gated by the existing MIDI TX setting. TRS remains input-only.
+- `ui.c` now renders a 12-note pitch register and five three-step groups, and uses the existing discrete LED layers for dim idle, mid-level root/superseded markers and fully lit winning steps.
+
+This is an initial implementation, not a release claim. The Actions firmware build and tests must pass, followed by physical FM-1 validation of key order, LED correspondence, simultaneous groups, release priority, octave limits and USB/BLE CC reception. The current commit does not establish USB-host MIDI output or TRS MIDI output.
