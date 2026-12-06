@@ -110,6 +110,61 @@ The screen should show:
 
 Do not draw virtual knobs, touch controls or a new fifth visual world. CONSTELLATION, ORGANISM, TERRAIN and MANUSCRIPT remain the four lenses. MANUSCRIPT may render the FX organism as a living vessel, ripple, orbit, glass seal or ash/glyph trace; the other lenses show a quieter signature.
 
+## 5A. The FX world is interactive, not an illustration
+
+Time, depth and space are not decorative graphics behind a conventional effects panel. They are the live, manipulable model of the FX signal.
+
+The display is a responsive instrument surface. It must continuously reflect real DSP state and react to the player's physical input. The player can read the sound's current condition at a glance, then change it directly with the existing controls.
+
+### Three coupled dimensions
+
+- **TIME — the path through memory:** delay interval, rhythmic subdivision, repeat spacing, modulation phase and the relation between current sound and its echoes.
+- **DEPTH — how far sound enters the world:** feedback amount, resonant intensity, spectral transformation, diffusion density and the balance between immediate and remembered sound.
+- **SPACE — where sound unfolds:** stereo position/width, orbit, diffusion, reflections and the relationship between near and distant layers.
+
+These are not three independent effect knobs. They form a coupled coordinate system. For example, increasing DEPTH can make a short ECHO become a denser memory; increasing SPACE can distribute those memories; changing TIME can alter how their paths overlap. Coupling is bounded and always reversible.
+
+### Direct manipulation with the real controls
+
+The player should be able to affect the representation, not merely watch it:
+
+- **KNOB 3 / TIME** moves the temporal structure: the displayed orbit/tap spacing changes as the real delay or modulation timing changes.
+- **KNOB 4 / SPACE** expands or contracts the spatial field: the visual width and layer separation follow the actual DSP parameter.
+- **KNOB 2 / MOTION** changes the rate and character of movement: paths visibly accelerate, slow down or become more fluid.
+- **KNOB 1 / MATTER** changes the density and texture of the traces: the display responds to drive, resonance or spectral emphasis.
+- **Morphic triads** act directly on the selected FX organism. ROOT establishes a relation, GROW develops it, BLOOM unfolds it further. Their visual traces grow while held and recede on release, matching the eased DSP response.
+- **SELECT** changes the active organism. The same TIME / DEPTH / SPACE world is reinterpreted, not replaced by an unrelated page.
+
+The 12 note keys remain playable throughout. Note-on events may seed or excite the visual field; note-off and envelope release should visibly and audibly let those traces decay. The 15 non-note keys remain the expressive FX gesture field in FX mode.
+
+### Voynich as a living spatial grammar
+
+MANUSCRIPT should be the richest view of this interaction, not a static fake transcription. It combines six grammars as visual behaviours:
+
+- HERBARIUM: traces branch and grow as modulation unfolds.
+- ASTROLABE: cycles and temporal relationships become rotating or nested paths.
+- BALNEA: delay and feedback appear as connected pools, ripples and return currents.
+- COSMOGRAPH: near/far layers and nested spatial relationships.
+- APOTHECA: resonant and spectral energy appears as contained ingredients or vessels.
+- GLYPH: repeatable, seed-derived marks encode phrase and modulation relationships.
+
+The marks must be generated from actual parameter and signal state. They must not imply hidden measurements or invented controls. The other three lenses remain useful, quieter readings of the same state:
+- CONSTELLATION emphasizes relationships and trajectories.
+- ORGANISM emphasizes envelope, growth and living modulation.
+- TERRAIN emphasizes distance, density and spatial topology.
+
+### Interaction feedback loop
+
+Every physical gesture follows one coherent cycle:
+
+1. **Touch/press:** immediate LED acknowledgement and a visible focus/selection change.
+2. **Move/hold:** the relevant time/depth/space structure evolves in step with the eased parameter value.
+3. **Release:** the temporary influence recedes; the visual trace follows the same return curve.
+4. **Musical response:** the actual sound changes in parallel, with no UI dependency in the audio path.
+5. **Memory:** only deliberate musical developments may leave a subtle trace in MANUSCRIPT; momentary FX gestures are not silently saved as permanent settings.
+
+No touchscreen, encoder push, pressure sensing, velocity sensing or virtual controls may be assumed. Interaction uses the verified physical controls and their existing event paths. The UI is observational and responsive; the DSP remains authoritative.
+
 ## 6. Button and navigation behaviour
 
 - FX press toggles the FX layer on/off.
