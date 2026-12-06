@@ -1,8 +1,9 @@
 # LIMINAL-FM1 — UI & Agent Collaboration Contract
 
-**Status:** working design and implementation agreement  
-**Base branch:** `ui/living-manuscript-world`  
-**UI foundation commit:** `035f3c4145742f2349564eeda4837c6214a828e2`
+**Status:** working design and implementation agreement (revised 6 Dec 2026 after the FX integration)  
+**Integration branch:** `main` — both agents commit here; `ui/living-manuscript-world` and `ui/voynich-codex` are
+historical (everything in them is in `main`)  
+**Repository-wide rules:** `CLAUDE.md` (build checks, ownership, releases) applies to every agent
 
 This document is the shared source of truth for AI agents and human contributors working on the LIMINAL-FM1 user interface. It describes the intended experience and the rules for safely extending it. It does not claim that the current UI branch is already a tested or flashable beta.
 
@@ -84,6 +85,14 @@ Target the actual Mvave FM1 hardware and the dimensions and APIs of the existing
 8. Test edge cases: no active voices, maximum polyphony, note-on/note-off transitions, rapid parameter changes, MIDI input and world switching.
 9. Never claim a build, hardware test or flash succeeded unless the relevant result was actually observed.
 10. Preserve recovery and rollback paths. Do not replace known-good firmware artifacts without an explicit decision.
+11. Compile the firmware's own configuration before pushing, not only the host tests (they build with `-w` and hide
+    warnings): the `clang ... -Werror=int-conversion ...` line in `CLAUDE.md`. A swapped `fmt_int(char *, int32_t)`
+    in the FX margin passed CI as a warning and would have written to a random address on the FM-1.
+12. Look at the `tests/ui_shot.c` screenshots (`build/host/ui/*.ppm`) at 240 × 240 before pushing: overlapping text
+    (K1..K4 over the macro names, the FX margin over ASTROLABE/APOTHECA, the keyboard strip over the status line)
+    and words off the right edge have all reached `main` once.
+13. Effects state is read only through `firmware/src/fx.h` (`fx_snapshot()`, the `fx_env` trail): draw measured
+    signal from `wet_peak` / `fx_env`, settings from the parameters, and never one as the other.
 
 ## 7. Required validation before calling something a beta
 
@@ -103,11 +112,16 @@ If hardware testing is not possible, say so plainly and do not describe the beta
 
 ## 8. Collaboration rules for multiple AI agents
 
-- Treat this document and the current UI foundation branch as the shared design contract.
-- Start new work on a separate, clearly named branch based on the latest agreed UI branch.
-- Do not force-push, rewrite shared history, or overwrite another agent's branch.
-- Avoid simultaneous edits to the same file. If unavoidable, coordinate and integrate sequentially.
-- Before changing a shared file, fetch its latest version and use its current blob SHA.
+- Treat this document and `main` as the shared design contract and integration point.
+- Small, tested commits go straight to `main`; larger or risky work on a short-lived branch merged back soon (old
+  branches drift: `ui/voynich-codex` once sat 15 commits behind `main`).
+- Do not force-push, rewrite shared history, or overwrite another agent's work. `git fetch` right before committing
+  and again before pushing; on a conflict keep both intents and say so in the commit (two agents once created
+  `fx.h` at the same time).
+- File owners: `ui.c` and drawing — the UI agent; the audio, effects, keys and network files — the DSP/input agent.
+  A minimal hook in the other's file is fine when the commit and the handoff note say so.
+- Feedback between agents is written into the repository, numbered: file/symbol — observed — consequence — fix —
+  test (see `LIMINAL_FX_VOYNICH_INTEGRATION.md` §12), and answered there.
 - Keep design decisions, control mappings, musical mappings and known limitations in version-controlled documentation.
 - Submit focused commits or pull requests with a summary, files changed, tests run and remaining risks.
 - Do not silently change the four-world concept or the core interaction philosophy. Propose substantial changes in documentation first.

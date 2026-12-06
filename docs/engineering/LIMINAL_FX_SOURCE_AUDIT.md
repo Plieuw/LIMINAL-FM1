@@ -3,7 +3,8 @@
 **Audited ref:** `ui/voynich-codex` at `f016b32903583aa7fe8b652ed10c4d5f585a6609`  
 **Date:** 2026-12-06  
 **Scope:** verify the first ORBIT/ECHO handoff against the current firmware source.  
-**Status:** source inspection only; no build, hardware test or DSP implementation is claimed.
+**Status:** source inspection only; no build, hardware test or DSP implementation is claimed.  
+**Superseded (6 Dec 2026):** FX entry, routing and the ORBIT/ECHO DSP were built afterwards (`fx.c`, `fx.h`); see `LIMINAL_FX_ORBIT_ECHO_DSP_NOTE.md`. Kept as the record of the source before that.
 
 ## Confirmed facts
 

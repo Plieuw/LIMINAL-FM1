@@ -22,13 +22,85 @@ lines) gets them back. Before anything goes onto an FM-1:
 
 # LIMINAL
 
-- The plan now: `docs/engineering/LIMINAL_FM1_FEASIBILITY_IMPLEMENTATION_BLUEPRINT.md` (its §10 realtime rules and §14
-  decisions bind); keep `docs/engineering/FEATURE_MATRIX.md` true with every change.
-- Core concept: `docs/engineering/LIMINAL_CORE_CONCEPT.md` is the shared product and architecture north star. Keep musical reality, Voynich-inspired musical grammars and visual lenses distinct; the six manuscript families are not six new screens.
-- UI agents: follow `docs/engineering/LIMINAL_UI_AGENT_CONTRACT.md` together with `docs/engineering/LIMINAL_UI_CREATIVE_DIRECTION.md` and `docs/engineering/LIMINAL_WORLD_INTERACTION_GRAMMAR.md`. The contract governs UI design, hardware-safe implementation, validation and coordination between agents.
-- The concept: `LIMINAL_WORKDOCUMENT_v2.0.md` (and the first `docs/LIMINAL_Morphic_Keyboard_Werkdocument.pdf`); the plan: `docs/VOLGENDE-STAPPEN.md`; BLE: `docs/ble/`. Follow its order: hardware inventory, zone model,
-  shared event layer, coupling, modes, screen, playability. Check what the FM-1 really has before assuming it.
+## What binds (in this order)
+
+- The plan: `docs/engineering/LIMINAL_FM1_FEASIBILITY_IMPLEMENTATION_BLUEPRINT.md` (its §10 realtime rules and §14
+  decisions bind); keep `docs/engineering/FEATURE_MATRIX.md` true with every change (states: PROPOSED, IMPLEMENTED,
+  HOST-TESTED, HARDWARE-TESTED).
+- Core concept: `docs/engineering/LIMINAL_CORE_CONCEPT.md`. Keep musical reality, the Voynich-inspired grammars and
+  the four visual lenses distinct; the six manuscript families are not six new screens.
+- UI work: `docs/engineering/LIMINAL_UI_AGENT_CONTRACT.md`, `LIMINAL_USABILITY_LIVING_FOLIO_SPEC.md` (its rule:
+  mystery in the world, clarity in the controls), `LIMINAL_UI_CREATIVE_DIRECTION.md`,
+  `LIMINAL_WORLD_INTERACTION_GRAMMAR.md`; the hardware inventory is `LIMINAL_PHYSICAL_CONTROL_AUDIT.md`.
+- Effects: `docs/architecture/LIMINAL_LIVING_EFFECTS.md` and the handoff/answer pair
+  `LIMINAL_FX_ORBIT_ECHO_AGENT_HANDOFF.md` / `LIMINAL_FX_ORBIT_ECHO_DSP_NOTE.md`; `firmware/src/fx.h` is the only
+  contract between the effects and the screen.
+- Concept documents marked "proposal" (`docs/architecture/` ALCHEMY, CHRONOMANCY, OPEN INSTRUMENT NETWORK, the
+  synthesis grammars beyond what is built) are directions, not tasks: build a piece only as a small, measured, tested
+  step, with its budget stated, and say what is left out.
+- The concept's origin: `LIMINAL_WORKDOCUMENT_v2.0.md` and `docs/LIMINAL_Morphic_Keyboard_Werkdocument.pdf`; the
+  Dutch status log for the user: `docs/VOLGENDE-STAPPEN.md`; BLE: `docs/ble/`. Check what the FM-1 really has before
+  assuming it.
+
+## The instrument as it is (v0.9.5)
+
+- Keys 0–11: one chromatic octave (OCT−/OCT+). Keys 12–26: five momentary triads (MATERIE, LEVEN, PULSE, WERELD,
+  VERBINDING; ROOT/GROW/BLOOM), eased; two triads at once couple their dimensions (PAIRS); REC records a bar of them
+  (KIEM). FX opens the effects layer (SELECT: OFF/ORBIT/ECHO; KNOB 1–4: MATTER MOTION TIME SPACE; the 15 keys are FX
+  gestures there). PRESETS ends in HYBRID (bred from the last two species played). Physical controls and combinations
+  change only by an explicit, documented decision (§14); unassigned buttons stay unassigned until then.
 - Every note goes through `firmware/src/events.c`; nothing else calls the synth.
-- The second core is always on (`sys.cpu2`); its fallback to one core must keep working (`tests/liminal_test.c`).
+- The second core is always on (`sys.cpu2`); its fallback to one core must keep working: the two-core tests in
+  `tests/liminal_test.c` compare every character × mode bit for bit and must stay green.
+- Audio side: no allocation, locks, I/O, UI, BLE or USB work in the interrupt; bounded loops; fixed buffers (big ones
+  in `.pool`, see `firmware/app.ld`); feedback clamped; every new audio-side state reset in `synth_kill()` (tests)
+  and on organism/mode changes, so runs are repeatable. Main loop ↔ audio: rings or a sequence-counted snapshot
+  (`events.c`, `fx.c`), never a shared struct read half-written.
 - Do not touch `firmware/hal/` or `firmware/loader/` without a hardware test; the platform is HAWK CHUA's, which runs.
+  Before writing DSP, look at HAWK CHUA (github.com/Plieuw/hawk-chua, `firmware/src/`): its delays, reverb and
+  modulation run on this hardware (ECHO's quarter-rate line is taken from its `shimmer.c` `fx_delay`).
+
+## Before every push (learnt in this repo)
+
+1. `CC=gcc sh tests/run_tests.sh` → "all tests passed" (incl. ASan/UBSan and ThreadSanitizer).
+2. The firmware's own warnings, which the host tests hide (`-w`): generate `build/gen` once
+   (`python3 tools/gen_aa_font.py build/gen/ui_fonts.h --preset inter-tight`,
+   `python3 tools/gen_ui_palettes.py build/gen/ui_palettes.h`), then
+   `clang --target=i386-unknown-none -ffreestanding -fsyntax-only -Wall -Wno-unused-function -Werror=int-conversion -Werror=incompatible-pointer-types -Werror=implicit-function-declaration -Ifirmware/hal -Ifirmware/src -Ibuild/gen firmware/src/felucca.c`
+   (also with `-DFELUCCA_BLE_RUNTIME=0`). A swapped `fmt_int(char *, int32_t)` once compiled with only a warning
+   and would have written to a random address on the FM-1; `tools/build.py` now makes these errors.
+3. The MMIO check: `python3 -c "import sys; sys.path.insert(0,'tools'); sys.argv=['x']; import build; print(build.mmio_check() or 'mmio clean')"`
+   (no hex register-like literals such as `0x10000u` outside `hal/`).
+4. Screen changes: look at the PPMs `tests/ui_shot.c` writes (`build/host/ui/`), at 240 × 240, for overlapping text
+   and anything off the edge, in every lens and with the FX layer open (`19_fx_manuscript_*`).
+5. A test that changes a global (`sys.midi_usb`, `sys.bpm`, `fx_lvl` …) puts it back; one that did not switched USB
+   MIDI in off and failed four unrelated tests.
+
+## Working with the other agents (both push to `main`)
+
+- The firmware is one translation unit (`felucca.c` includes every `.c`). Shared contracts live in small headers
+  (`fx.h`) or documented globals; never reach into another module's buffers or indices.
+- Owners: `ui.c` and the screen — the UI agent; `synth.c`, `fx.c`, `kiem.c`, `models.c`, `keys.c`, `events.c`,
+  `synnet.c` — the DSP/input agent. A small hook in the other's file is fine when it is minimal and said in the
+  commit and the note.
+- `git fetch` right before committing and again before pushing; merge (never force-push, never rewrite history); if
+  both sides changed one file, keep both intents and say so in the commit. Re-run steps 1–2 after every merge.
+- Feedback goes into the repository, numbered and concrete: file/symbol — observed — consequence — fix — test
+  (e.g. §12 of `LIMINAL_FX_VOYNICH_INTEGRATION.md`). Each note says what it needs, what it changed for others, what
+  it could not verify.
+
+## Releases
+
+- Betas: `gh api -X POST repos/Plieuw/LIMINAL-FM1/actions/workflows/firmware.yml/dispatches -f ref=main
+  -f 'inputs[release]=X.Y.Z' -f 'inputs[tested]=false'` → a pre-release with one `liminal.fwsc` (BLE MIDI built in).
+  One digit per part (`0.9.5`, not `0.10.0`). `tested=true` (the install page's full release) only after the user
+  confirms on hardware.
+- Dispatch only when the push run of that exact head is green; a newer push cancels a running dispatch, so check the
+  release really exists before reporting it.
+- Hardware facts so far: only v0.3.0-ble was measured (`docs/engineering/FM1_HARDWARE_PROFILE.md`, row 0). Everything
+  since is host-tested; say so, and name what to watch in DIAG (HALF MAX, LATE, UI MAX, CPU).
+
+## The user
+
+- Writes short Dutch messages; answer in Dutch, briefly, with what is untested on hardware.
 - The user wants routine checks (test runs, verification) done with a lighter model.

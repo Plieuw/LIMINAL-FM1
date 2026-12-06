@@ -26,13 +26,17 @@ and the **couplings** between dimensions (how pitch colours timbre, timbre moves
 
 | Control | |
 | --- | --- |
-| PRESETS | the character: BASIS, MATRIX (split keyboard: low keys tone, middle motion and place, top rhythm), ORGANISM, PULSE, DREAM, CHAOS, RESONANCE; and the worlds as Species: **HERBARIUM** (growth), **TESLA** (coupled electrical resonance), **MYCELIUM** (distributed interaction), each with its play model, visual world and seed |
+| PRESETS | the character: BASIS, MATRIX (split keyboard: low keys tone, middle motion and place, top rhythm), ORGANISM, PULSE, DREAM, CHAOS, RESONANCE; and the worlds as Species: **HERBARIUM** (growth), **TESLA** (coupled electrical resonance), **MYCELIUM** (distributed interaction), each with its play model, visual world and seed; last, **HYBRID**: a species bred from the last two played |
 | SELECT | the mode: **MATRIX** (a note's values fixed at its start), **MORPH** (sounding notes follow the knobs, gliding), **ECOSYSTEM** (notes act on each other; the levels drift by themselves) |
 | KNOB 1..4 | the levels of TIMBRE, MOTION, RHYTHM, SPACE |
 | ALGORITHM | the tempo (RHYTHM); with HOME held: the couplings' strength |
 | HOME + PRESETS | the play model: **KEYS**, **ORBIT** (neighbouring keys a fifth apart), **MYCELIUM** (each note grows branches of thirds and fifths), **FLUX** (one voice that glides), **TOTEM** (keys start objects that stay: drones, rhythm cells, chords) |
 | HOME + SELECT | the visual world: **CONSTELLATION**, **ORGANISM** (one living body, a lobe per voice), **TERRAIN** (the notes as places, each voice a hill), **MANUSCRIPT** (a Voynich-inspired illuminated folio: botanical specimens, astrolabe and invented musical glyphs; see [the UI creative direction](docs/engineering/LIMINAL_UI_CREATIVE_DIRECTION.md)) |
-| Keys 0–11 | One local chromatic octave; OCT− / OCT+ transpose it within the existing range |\n| Keys 12–26 | Fifteen momentary parameter keys: MATERIE, LEVEN, PULSE, WERELD, VERBINDING; ROOT / GROW / BLOOM |\n| MIDI notes | External USB / TRS / BLE / SYNAPTIC notes retain the full MIDI note range; local octave split does not restrict them |
+| Keys 0–11 | One local chromatic octave; OCT− / OCT+ transpose it within the existing range |
+| Keys 12–26 | Fifteen momentary parameter keys: MATERIE, LEVEN, PULSE, WERELD, VERBINDING; ROOT / GROW / BLOOM; two triads at once couple their dimensions |
+| REC | KIEM: records the next bar of parameter-key gestures, which then plays round; REC again clears it |
+| FX | the effects layer: SELECT OFF / ORBIT / ECHO, KNOB 1..4 MATTER MOTION TIME SPACE, the 15 keys as effect gestures; FX again closes it (the effect keeps sounding) |
+| MIDI notes | External USB / TRS / BLE / SYNAPTIC notes retain the full MIDI note range; local octave split does not restrict them |
 | MIDI in | USB and TRS: note on / off (any channel), CC 120 / 123 all off; MIDI notes drive all dimensions |
 | SAVE | keeps octave, character, mode, levels, tempo, coupling, play model, world, seed, node ID: one record with a version and a CRC (LIM3; v0.1 / v0.2 settings are taken over) |
 | OCT- + OCT+ 5 s | update mode (UBOOT) |
