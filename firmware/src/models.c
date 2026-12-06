@@ -68,13 +68,6 @@ static void model_controls_reset(void)
         synth_morphic_set((uint8_t)g, 0);
     }
 }
-static void model_controls_sync(uint32_t physical)
-{
-    uint32_t k;
-    for (k = 12u; k < NKEYS; k++)
-        if (((morphic_held >> (k - 12u)) & 1u) != ((physical >> k) & 1u))
-            model_control_update(k, (physical >> k) & 1u);
-}
 static uint32_t myc_rnd = 0x2468ACEu;
 
 static void key_out(uint32_t on, uint32_t note, uint32_t ch)   /* the keys' notes to USB (and BLE) MIDI */
@@ -130,7 +123,6 @@ static void later_note(uint32_t note, uint32_t vel, uint32_t on_ms, uint32_t len
 static void model_reset(void)                    /* everything the models hold ends */
 {
     uint32_t k, j;
-    model_controls_reset();
     for (k = 0; k < NKEYS; k++) {
         if (kb_note[k] != KB_SILENT) {
             ev_note(EV_NOTE_OFF, SRC_KEY, kb_note[k], 0, k);
