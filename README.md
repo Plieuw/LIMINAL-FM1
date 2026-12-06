@@ -114,6 +114,8 @@ GPL-3.0-only, like Felucca; see [LICENSING.md](LICENSING.md) and [CREDITS.md](CR
 
 ## Physical interface vision
 
+The source-audited [Physical Control Audit & UI Reframe](docs/engineering/LIMINAL_PHYSICAL_CONTROL_AUDIT.md) inventories the 27-key Morphic Keyboard, 14 buttons, seven rotary encoders, MASTER pot and LED matrix, and makes the keyboard the visual anchor.
+
 The complete creative assignment of every physical FM-1 control — while preserving the familiar workflow — is documented in [LIMINAL — THE PHYSICAL INSTRUMENT](docs/LIMINAL_PHYSICAL_INTERFACE_CRAYON.md).
 
 
