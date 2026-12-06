@@ -244,6 +244,21 @@ int main(int argc, char **argv)
         k_check("... closed: they are the synth's again (the FX values stay)",
                 !fx_layer && fx_lvl[0] == (uint8_t)(f0 + 10u) && sys.lvl[0] != l0 && sys.mode != m0, &bad);
         sys.mode = m0; sys.lvl[0] = l0; fx_lvl[0] = f0; fx_org = o0;
+        sys.world = 3;                           /* MANUSCRIPT with the layer open: ECHO's and ORBIT's glyphs */
+        fx_layer = 1;
+        fx_org = FX_ECHO;
+        synth_kill();
+        synth_note_on(60, 100, ZONE_ALL);
+        run_ms(300);
+        shot(dir, "19_fx_manuscript_echo", 1);
+        fx_org = FX_ORBIT;
+        run_ms(300);
+        shot(dir, "19_fx_manuscript_orbit", 1);
+        synth_kill();
+        fx_layer = 0;
+        fx_org = o0;
+        sys.world = w0;
+        run_ms(100);
     }
     sys.world = 0;
     enc_steps[panel.enc[EN_K1]] = 5;                        /* a knob turned: its status line */

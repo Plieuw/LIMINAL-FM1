@@ -36,9 +36,12 @@ static int32_t fx_lp[2], fx_held[2], fx_d_q8;    /* feedback low-pass; ASH's hel
 static int32_t fx_xf;                            /* the wet's crossfade, 0..256: an organism fades out before the next */
 static int32_t fx_wet0;                          /* the wet at the last block's end: this block's glides from it */
 static int32_t fx_acc, fx_hp[2], fx_prev[2], fx_out[2], fx_sm[2];   /* ECHO: quarter rate in, high-pass, back up */
-#define FX_ENV 64u                               /* the wet's level, a block each: the screen may draw its trail */
+#define FX_ENV 128u                              /* the wet's level, 16 blocks (~11.6 ms) an entry, ~1.49 s in all
+                                                  * (ECHO's longest): the screen may draw its real trail */
+#define FX_ENV_BLOCKS 16u
 static uint16_t fx_env[FX_ENV];
 static volatile uint32_t fx_env_w;
+static uint32_t fx_env_n, fx_env_pk;
 
 /* what the screen may read (audio writes once a block; read it with fx_snapshot): the organism sounding, its four
  * values as the DSP uses them now (knob + eased gesture, 0..127), the feedback and wet (Q7, after the crossfade), the
@@ -79,9 +82,14 @@ static void fx_publish(uint32_t org, int32_t m, int32_t mo, int32_t tm, int32_t 
     fx_tel_buf.wet_peak = (uint16_t)(pk > fx_tel_buf.wet_peak ? pk : fx_tel_buf.wet_peak * 15u / 16u);
     RING_PUBLISH();
     fx_tel_seq++;
-    fx_env[fx_env_w % FX_ENV] = (uint16_t)pk;    /* (this block's own peak, for a trail: oldest overwritten) */
-    RING_PUBLISH();
-    fx_env_w++;
+    if ((uint32_t)pk > fx_env_pk)                /* (the trail: the highest of 16 blocks an entry, oldest overwritten) */
+        fx_env_pk = (uint32_t)pk;
+    if (++fx_env_n >= FX_ENV_BLOCKS) {
+        fx_env[fx_env_w % FX_ENV] = (uint16_t)fx_env_pk;
+        RING_PUBLISH();
+        fx_env_w++;
+        fx_env_n = fx_env_pk = 0;
+    }
 }
 
 static void fx_reset(void)                       /* (silence at once: tests, synth_kill) */

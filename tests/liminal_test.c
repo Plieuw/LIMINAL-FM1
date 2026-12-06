@@ -749,7 +749,7 @@ static void fx_tests(void)
             lv[k] = fx_level(100);
         check("ECHO (quarter rate): a 1/4 note at 60 BPM, the repeat a second after the note",
               lv[3] < lv[9] / 4u + 2u && lv[9] > 40u && fx_snapshot_ok_delay(9000u, 11000u));
-        check("... the wet's trail ring is written a block at a time", fx_env_w - w0 > 1000u);
+        check("... the wet's trail ring is written every 16 blocks, and holds the repeat", fx_env_w - w0 > 100u && fx_env_w - w0 < 160u);
         sys.bpm = 120;
     }
     reset();

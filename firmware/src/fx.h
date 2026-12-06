@@ -7,8 +7,9 @@
  *
  * Also readable from the main loop (the firmware is one translation unit: felucca.c includes every .c, and synth.c
  * includes fx.c before ui.c):
- *   fx_env[FX_ENV], fx_env_w   the wet's measured peak of each block (Q15), a ring of 64 blocks (~46 ms); the newest
- *                              at fx_env_w - 1. Lossy: read the newest few; an entry may be overwritten while read.
+ *   fx_env[FX_ENV], fx_env_w   the wet's measured peak (Q15), one entry per 16 blocks (~11.6 ms), a ring of 128
+ *                              (~1.49 s: ECHO's longest delay); the newest at fx_env_w - 1. Lossy: read the newest
+ *                              few; an entry may be overwritten while read.
  *   fx_layer, fx_org, fx_lvl[4], FX_NAME[], FX_KNOB[], FX_SELECTABLE   the layer, the organism chosen, the knob values
  * Never touch fx.c's buffers, indices or other audio state.
  */

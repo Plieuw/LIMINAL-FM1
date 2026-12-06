@@ -85,8 +85,9 @@ was doing in the other layer, and keys still held count as pressed again in the 
 - **Public snapshot API:** `firmware/src/fx.h` now holds `fx_snapshot_t` and `fx_snapshot()`, with the rules. The
   firmware is one translation unit (`felucca.c` includes every `.c`; `synth.c` includes `fx.c` before `ui.c`), so the
   functions stay `static` and ui.c calls them directly; the header is the contract of what the UI may touch.
-- **Trail for drawing:** `fx_env[FX_ENV]` (64 blocks ≈ 46 ms) with `fx_env_w`: the measured wet peak of each block,
-  so ECHO's decay or ORBIT's swell can be drawn from real values instead of an animation. Lossy ring, main-loop read.
+- **Trail for drawing:** `fx_env[FX_ENV]` with `fx_env_w`: the measured wet peak, one entry per 16 blocks (~11.6 ms),
+  128 entries (~1.49 s, ECHO's longest delay), so ECHO's repeats and their decay can be drawn from real values
+  instead of `fb_q7` heights or an animation. Lossy ring, main-loop read.
 - **Encoder isolation:** the guards of commit `0bd6411` are kept. For the record: `panel_enc()` consumes the
   detents it returns, so the FX branch (which runs first) already left nothing for the synth handlers; the guard
   makes that explicit and also keeps HOME + SELECT from changing the world in the layer. Regression test added in

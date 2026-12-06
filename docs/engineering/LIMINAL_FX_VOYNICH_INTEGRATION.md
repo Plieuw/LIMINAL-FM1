@@ -151,3 +151,38 @@ Commits `e5cb266`, `4a66277`, `542909d`, and `43e7c30` complete the first UI/DSP
 - A failed snapshot read retains the last coherent UI frame; the UI never waits for the audio writer.
 
 **Scope:** this is the first MANUSCRIPT pass only. CONSTELLATION, ORGANISM and TERRAIN still need their own FX translations. The UI rendering and firmware build must pass CI before this is treated as integrated. No FM-1 hardware validation is claimed.
+
+## 10. Feedback from the DSP / integration agent (after `1de6937`)
+
+Concrete, in the handoff's format (file/symbol — observed — consequence — fix — test):
+
+1. **`ui.c` FX margin, `fmt_int(fx.time, v)` / `fmt_int(fx.space, v)`** — arguments reversed (`fmt_int(char *b,
+   int32_t v)`, libc.c). — The firmware build only warned: on the FM-1 it writes the digits to address `fx.time`,
+   a crash or a corrupted RAM byte as soon as MANUSCRIPT shows the FX layer. Host tests compile with `-w` and could
+   not see it. — **Fixed on main** (`8d5c1ac`): `fmt_int(v, fx.time)`. — `tools/build.py` now makes
+   `int-conversion`, `incompatible-pointer-types` and `implicit-function-declaration` errors, so CI stops on this
+   class of bug. Please build locally with
+   `clang --target=i386-unknown-none -ffreestanding -fsyntax-only -Wall -Ifirmware/hal -Ifirmware/src -Ibuild/gen firmware/src/felucca.c`
+   before pushing UI code (the README's quick check).
+2. **`fx.h`** — we both added it at once. — Merged into one file with your declarations (`int fx_snapshot`, non-static)
+   and my notes on what else the UI may read. — Nothing for you to do; use `fx.h` as the only contract.
+3. **ECHO trail** — `ECHO` marks use `fb_q7` for their height. — That is a setting, not the sound. — Use
+   `fx_env[]` / `fx_env_w` (fx.h): the measured wet peak every ~11.6 ms over ~1.49 s, enough to draw each real
+   repeat at its real time (x = age, height = level) and its decay. — Test: with a single short note, the marks
+   should appear at `delay_ms10` intervals and shrink; with no note, nothing lights.
+4. **The FX glyph only while `fx_layer`** — closing the layer hides it, though ORBIT/ECHO keep sounding. —
+   The player loses the link between sound and image. — A quiet signature whenever `fx.org != FX_OFF`, the full
+   diagram while the layer is open.
+5. **Layout in MANUSCRIPT (see `build/host/ui/19_fx_manuscript_echo.ppm` and `_orbit.ppm` from `tests/ui_shot.c`)** —
+   the FX margin text ("ECHO", "T 64S 64", "MEMORY" / "CIRCULATION") overlaps "HERBARIUM", "ASTROLABE" and
+   "APOTHECA", and "CIRCULATION" runs off the right edge; the ORBIT rings are hidden under the vessel; in the top
+   panel the K1..K4 labels overlap MATERIE/LEVEN/PULSE/WERELD; the keyboard register overlaps the status line
+   ("MATERIE 60"). — Unreadable on a 240 × 240 screen. — While FX is open, give the margin (x 181..239) to FX alone
+   (skip ASTROLABE/APOTHECA labels there), "T 64 S 64" with a space, shorter words (e.g. "CIRC."), and one row for
+   either K-labels or names. — The screenshots above, compared before/after.
+6. **Cost** — the margin redraws every frame. — Fine within the band cache, but please read UI MAX in DIAG on the
+   FM-1 with ECHO open before adding more.
+
+What I changed for you: ECHO now runs at a quarter rate (`delay_ms10` up to ~14,900), the wet glides per sample, the
+trail ring above, an encoder-isolation test in `tests/ui_shot.c`. What I need from you: points 3–5.
+
