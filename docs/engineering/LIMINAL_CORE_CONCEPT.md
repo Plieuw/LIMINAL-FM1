@@ -1,6 +1,8 @@
 # LIMINAL — THE LIVING VOYNICH CODEX
 
 > Shared folio source of truth: [LIMINAL — Voynich Folio Atlas](../architecture/LIMINAL_VOYNICH_FOLIO_ATLAS.md).
+
+> Shared folio source of truth: [LIMINAL — Voynich Folio Atlas](../architecture/LIMINAL_VOYNICH_FOLIO_ATLAS.md).
 ## Core concept and shared design architecture
 
 **Status:** Shared conceptual baseline for firmware, DSP, UI, sequencing, memory and creative agents  
