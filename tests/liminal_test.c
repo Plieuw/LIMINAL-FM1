@@ -482,7 +482,7 @@ static void lifecycle_fuzz(void)
 static uint32_t behaviour_run(uint32_t character, uint32_t *notes_out)
 {
     uint32_t ev0, k;
-    static const uint32_t keys[4] = {7, 11, 14, 19};   /* (C4 E4 G4 D5) */
+    static const uint32_t keys[4] = {0, 3, 7, 10};   /* four notes inside the local octave */
     reset();
     character_load_test(character);
     sys.mode = MODE_ECO;
@@ -709,12 +709,12 @@ static void model_tests(void)
     sys.model = PM_FLUX;                         /* FLUX: one voice, gliding */
     run_ms(2);
     press(7);
-    press(12);
-    check("FLUX: a second key glides the one voice there (no new note)", held() == 1u && sys.last_note == 65u &&
-          voice[0].glide == NOTE_INC[65]);
+    press(11);
+    check("FLUX: a second pitch key glides the one voice there (no new note)", held() == 1u && sys.last_note == 64u &&
+          voice[0].glide == NOTE_INC[64]);
     run_ms(100);
     check("... the pitch arrives", voice[0].inc == NOTE_INC[65]);
-    lift(12);
+    lift(11);
     check("... letting go glides back to the key still held", held() == 1u && voice[0].note == 60u);
     lift(7);
     check("... the last one ends it", held() == 0u && ev_held[60] == 0u && ev_held[65] == 0u);
@@ -723,14 +723,14 @@ static void model_tests(void)
     run_ms(2);
     press(2); lift(2);
     check("TOTEM: a low key's drone stays after the key is let go", held() == 1u);
-    press(12); lift(12);
+    press(4); lift(4);
     {
         uint32_t j, ok = 0;
         for (j = 0; j < NVOICE; j++)
-            ok |= voice[j].note == 65u && voice[j].stage != ST_OFF && voice[j].dim[D_RHYTHM] >= 48;
+            ok |= voice[j].note == 57u && voice[j].stage != ST_OFF && voice[j].dim[D_RHYTHM] >= 48;
         check("... a middle key's rhythm cell pulses at RHYTHM 0", held() == 2u && ok);
     }
-    press(20); lift(20);
+    press(8); lift(8);
     check("... a top key's chord (three notes)", held() == 5u);
     press(2); lift(2);
     check("... pressed again: the drone ends", held() == 4u);
