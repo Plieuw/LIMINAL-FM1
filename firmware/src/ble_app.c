@@ -254,14 +254,10 @@ static void ble_app_poll(void)
             for (k = 0; k < nb; k++)
                 ba_sx_byte((uint8_t)(pkt >> (8u * (k + 1u))));
         } else if (cin >= 8u && cin <= 0xEu && (st >> 4) == cin) {
-            uint32_t ch = st & 15u;
-            uint32_t note = (pkt >> 16) & 127u;
-            if (cin == 9u && ((pkt >> 24) & 127u))
-                ba_held[ch][note >> 3] |= (uint8_t)(1u << (note & 7u));
-            else if (cin == 8u || cin == 9u)
-                ba_held[ch][note >> 3] &= (uint8_t)~(1u << (note & 7u));
-            if (!midi_enqueue_at(pkt, 3u, when_ms))
-                midi_in_overflow = 1;
+            /* External BLE channel voice is deliberately not a note/control ingress.
+               TONE/TIME/PLACE get dedicated, opt-in paths; no BLE packet may enter
+               midi_in_q and thereby create notes, gates, pitch or voice allocation. */
+            (void)when_ms;
         }
     }
 
