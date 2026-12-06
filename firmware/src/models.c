@@ -47,6 +47,13 @@ static void model_controls_reset(void)
     morphic_held = 0;
     for (g = 0; g < 5u; g++) { morphic_depth[g] = 0; synth_morphic_set((uint8_t)g, 0); }
 }
+static void model_controls_sync(uint32_t physical)
+{
+    uint32_t k;
+    for (k = 12u; k < NKEYS; k++)
+        if (((morphic_held >> (k - 12u)) & 1u) != ((physical >> k) & 1u))
+            model_control_update(k, (physical >> k) & 1u);
+}
 static uint32_t myc_rnd = 0x2468ACEu;
 
 static void key_out(uint32_t on, uint32_t note, uint32_t ch)   /* the keys' notes to USB (and BLE) MIDI */
@@ -172,7 +179,7 @@ static void model_down(uint32_t k)
         totem_on[k] = 1;
         totem_n[k] = 1;
         totem_note[k][0] = (uint8_t)n;
-        if (k >= 18u) {                          /* a chord: the triad on it (major; minor on the black keys) */
+        if (k >= 8u) {                           /* the upper four pitch keys: a chord object */
             uint32_t m = (uint32_t)n % 12u, minor = m == 1u || m == 3u || m == 6u || m == 8u || m == 10u;
             totem_note[k][1] = (uint8_t)clamp(n + (minor ? 3 : 4), 0, 127);
             totem_note[k][2] = (uint8_t)clamp(n + 7, 0, 127);
@@ -181,7 +188,7 @@ static void model_down(uint32_t k)
         {
             uint32_t j;
             for (j = 0; j < totem_n[k]; j++) {
-                note_on_key(totem_note[k][j], KEY_VEL, k, k >= 9u && k < 18u ? ZONE_PULSE : 0u);
+                note_on_key(totem_note[k][j], KEY_VEL, k, k >= 4u && k < 8u ? ZONE_PULSE : 0u);
                 key_out(1, totem_note[k][j], ch);
             }
         }
