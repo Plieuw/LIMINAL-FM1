@@ -85,8 +85,10 @@ class Link {
   }
   get lost() { return this.input.state === "disconnected" || this.output.state === "disconnected"; }
   // false when the port is gone (unplugged): WebMIDI throws on a disconnected output
-  send(bytes) {
-    try { this.output.send(bytes); return true; } catch (_) { return false; }
+  // at: a performance.now() time to send at. Web MIDI schedules it itself, with no JavaScript timer: Chrome slows
+  // timers in a tab that is not in front (to 1 a second, later 1 a minute), which made installs crawl
+  send(bytes, at) {
+    try { if (at) this.output.send(bytes, at); else this.output.send(bytes); return true; } catch (_) { return false; }
   }
   drain() { this.q.length = 0; }
   async read(ms) {
@@ -175,8 +177,8 @@ export class Updater {
         continue;
       }
       if (r.len > MAXDATA || r.addr + r.len > image.length) throw fail("badreq", `bad request ${r.addr.toString(16)}+${r.len}`);
-      await sleep(10);
-      if (!link.send(response(r.addr, Array.from(image.subarray(r.addr, r.addr + r.len)), r.fl))) {
+      // (10 ms after the request, as before, but timed by Web MIDI, not by a timer: see Link.send)
+      if (!link.send(response(r.addr, Array.from(image.subarray(r.addr, r.addr + r.len)), r.fl), performance.now() + 10)) {
         return { served, finished: false, lost: true };
       }
       served++;

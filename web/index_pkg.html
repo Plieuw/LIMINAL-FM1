@@ -115,7 +115,7 @@ const TEXT = {
     noreturn: "De FM-1 kwam niet terug. Zet hem uit en weer aan.",
     mismatch: "Geschreven, maar de FM-1 meldt een andere versie: ",
     badpkg: "Het firmwarebestand is beschadigd. Herlaad de pagina.",
-    leave: "Bezig met schrijven. Sluit de pagina niet.",
+    leave: "Bezig met schrijven. Sluit de pagina niet en houd dit tabblad vooraan.",
     ready: "Klaar om te installeren: ",
   },
   en: {
@@ -149,7 +149,7 @@ const TEXT = {
     noreturn: "The FM-1 did not come back. Power-cycle it.",
     mismatch: "Written, but the FM-1 reports another version: ",
     badpkg: "The firmware file is damaged. Reload the page.",
-    leave: "Writing. Do not close the page.",
+    leave: "Writing. Do not close the page; keep this tab in front.",
     ready: "Ready to install: ",
   },
 };
@@ -172,7 +172,14 @@ $("ver").textContent = meta.version ? "versie / version " + meta.version : "";
 if (meta.source) $("src").innerHTML = `Source: <a href="${meta.source}" target="_blank" rel="noopener">${meta.source.replace(/^https:\/\//, "")}</a>`;
 
 let writing = false, stock = null, own = null;
-const lock = (on) => { writing = on; $("go").disabled = on || !image; $("stock-go").disabled = on || !stock; $("stock-file").disabled = on;
+let wake = null;                                    /* (a screen kept on while writing: a locked screen hides the tab) */
+const keepAwake = async (on) => {
+  try {
+    if (on && !wake && navigator.wakeLock) wake = await navigator.wakeLock.request("screen");
+    if (!on && wake) { await wake.release(); wake = null; }
+  } catch (_) { wake = null; }
+};
+const lock = (on) => { writing = on; keepAwake(on); $("go").disabled = on || !image; $("stock-go").disabled = on || !stock; $("stock-file").disabled = on;
                        $("own-go").disabled = on || !own; $("own-file").disabled = on; };
 $("own").hidden = false;                             /* a file of your own (a beta): always there, closed */
 if (new URLSearchParams(location.search).has("beta")) $("own").open = true;   /* (?beta: opened) */
