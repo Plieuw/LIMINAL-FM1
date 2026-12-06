@@ -165,6 +165,161 @@ Every physical gesture follows one coherent cycle:
 
 No touchscreen, encoder push, pressure sensing, velocity sensing or virtual controls may be assumed. Interaction uses the verified physical controls and their existing event paths. The UI is observational and responsive; the DSP remains authoritative.
 
+
+
+## 11. Ensoniq capability study: what to borrow, what to reinterpret
+
+The reference point is the **Ensoniq DP/4 and DP/4+ effect vocabulary**, not a requirement to reproduce its hardware architecture. The DP/4 manual describes algorithms that combine multiple processes in one program, with editable parameters and modulation assignments. Its documented families include room/plate/hall and reverse/gated/nonlinear reverbs; multi-tap, dual and tempo delays; chorus, vibrato, panner, flanger, tremolo and phaser structures; pitch shifting and pitch-shift delay; VCF distortion and amp/speaker/rotary treatments; plus EQ, compression and dynamics. The manual also describes modulation sources and destinations, and pitch-shifter configurations with delay, feedback and stereo placement.
+
+Useful references:
+- Ensoniq DP/4 Musician's Manual — algorithm list and glossary: https://www.handelima.net/studiogear/manuals/Ensoniq/ENSONIQ%20DP4/DP4_manual.pdf
+- Ensoniq DP/4 algorithm list and pitch-shifter parameter examples: https://umlsrt.com/StudioDocuments/Ensoniq%20DP4%20Manual%20.pdf
+- Ensoniq DP/Pro Reference Manual — alternative algorithm/routing vocabulary: https://snw.lonningdal.no/dppro/EnsoniqDP-ProManual.pdf
+
+### 11.1 The important Ensoniq idea
+
+Do not copy the large list as a list of menu items. The more valuable lesson is that one algorithm can be a **small musical system**: delay plus modulation plus filtering; pitch movement plus echoes; distortion plus a moving filter; reverb whose envelope or feedback creates a playable gesture.
+
+LIMINAL should preserve that compositional richness while reducing the number of top-level choices. Each organism is a coherent instrument behaviour, not a single effect label.
+
+### 11.2 Capability map for LIMINAL
+
+The following is a design feasibility classification, not a claim that every process is already implemented. DSP cost must be measured on the actual FM1 target before enabling a feature.
+
+| Ensoniq-inspired process | LIMINAL musical use | Priority / feasibility |
+|---|---|---|
+| Tempo / dual / multi-tap delay | rhythmic memory, canon-like echoes, asymmetric call-and-response | **Core candidate**; bounded delay memory, start with few taps |
+| Chorus / vibrato / flanger / phaser | animated pitch and phase relationships, widening and motion | **Core candidate**; short delay or all-pass structures |
+| Tremolo / panner / rotary movement | rhythmic breathing and spatial orbit | **Core candidate**; low-cost modulation, preserve mono compatibility |
+| Resonant filtering / comb modes | tuned reflections, metallic or vocal-like colour | **Core candidate**; a few stable modes, not a large resonator bank |
+| VCF distortion / amp / cabinet colour | matter, edge, warmth and controlled harmonic density | **Core candidate**; bounded waveshaper plus simple tone shaping |
+| Plate / room / hall / nonlinear / gated / reverse reverb | near/far space, bloom, abrupt gates, backwards-feeling swells | **Later / constrained**; begin with compact diffusion and envelope-shaped tails; true reverse needs buffering and latency |
+| Pitch shift / pitch-shift delay | interval echoes, octave shadows, detuned doubles | **Later / expensive**; begin with subtle modulation/detune; high-quality independent pitch shifting is not assumed |
+| EQ / compressor / expander / de-esser | spectral balance and transient control | **Selective utility**; use simple fixed-cost tone shaping first; dynamics only where musical benefit justifies CPU |
+| Vocoder / complex multi-unit routing | timbral transformation and external modulation | **Not a first target**; depends on available signal inputs, memory and CPU, and would complicate the small instrument UI |
+
+A genuine reverse buffer, long stereo delay, high-quality pitch shifter, convolution reverb, or multi-band dynamics system must not be promised before RAM, CPU, latency and audio-path measurements. The initial design should sound musically complete with short memory, a few taps, bounded resonant modes, modulation and nonlinear shaping.
+
+### 11.3 Six playable FX organisms
+
+Keep the existing four-lens UI and three-dimensional TIME / DEPTH / SPACE field. The organisms below are selectable sound behaviours inside that field; they do not become six new screens.
+
+1. **ORBIT — moving identity**
+   - Chorus, vibrato, restrained flanging/phasing, rotary-like movement and optional gentle stereo orbit.
+   - Best for sustained strings, pads, held notes and ensemble-like widening.
+   - TIME changes movement period; DEPTH changes detune/phase excursion; SPACE changes width and orbit.
+   - Avoid excessive pitch wobble on fast passages.
+
+2. **ECHO — musical memory**
+   - Tempo delay, dual/multi-tap patterns, filtered repeats and carefully bounded cross-feedback.
+   - Best for rhythmic motifs, arpeggios, call-and-response and phrase endings.
+   - TIME selects musical divisions and tap relationships; DEPTH determines how many generations remain audible; SPACE distributes taps.
+   - Beat sync is a relationship, not a hard quantisation of the player's notes.
+
+3. **GLASS — tuned reflection**
+   - A small set of resonant/comb modes, pitch-aware emphasis and diffused reflections.
+   - Best for bell-like, metallic, hollow and harmonic-shadow textures.
+   - TIME controls decay/spacing; DEPTH controls resonance and spectral focus; SPACE distributes the modes.
+   - Resonance must remain bounded and must not self-oscillate uncontrollably.
+
+4. **ASH — transformed matter**
+   - Waveshaping, soft clipping, pre/post tone shaping and transient-sensitive colour.
+   - Best for adding presence, grain and harmonic density without losing note identity.
+   - TIME influences transient emphasis and modulation; DEPTH controls nonlinear amount; SPACE controls parallel wet placement.
+   - Loudness compensation is required so louder does not simply mean better.
+
+5. **BALNEA — liquid space**
+   - Compact diffusion, short reflection networks and envelope-shaped tails; later, carefully budgeted room/plate-like structures.
+   - Best for making notes dissolve into a shared pool rather than producing a conventional long reverb wash.
+   - TIME controls tail movement; DEPTH controls diffusion density; SPACE controls the pool's apparent size and stereo spread.
+   - First version should be a compact diffuser, not a long reverb engine.
+
+6. **ASTROLABE — cyclic transformation**
+   - Tempo/LFO-synchronised tremolo, panning, phase movement and filter/resonance motion.
+   - Best for pulsing textures, slow rotations, rhythmic breathing and evolving drones.
+   - TIME controls cycle ratios; DEPTH controls modulation excursion; SPACE controls phase relationship and spatial path.
+   - Must remain phase-continuous when tempo or parameters change.
+
+ORBIT/ECHO/GLASS/ASH remain the first four implementation priorities. BALNEA and ASTROLABE are designed as later combinations of the same primitives, not separate heavyweight DSP engines.
+
+### 11.4 FX should offer musical actions, not parameter hunting
+
+The player chooses a **behaviour**, then shapes it through three dimensions. The interface should expose a few high-value musical choices:
+
+- **TIME:** FREE / BEAT / PHRASE — continuous free movement, tempo-related divisions, or longer phrase-linked cycles.
+- **DEPTH:** SURFACE / BODY / INNER / DEEP — direct signal, resonant body, interacting layers, or longer remembered energy.
+- **SPACE:** CLOSE / WIDE / ORBIT / DISTANT — intimate centre, stereo width, moving field, or diffused distance.
+
+These are semantic regions, not extra physical switches. The four encoders continuously move within the active region; the OLED shows the selected region and the actual value. SELECT chooses organism. The existing five key triads provide expressive ROOT/GROW/BLOOM gestures and must not become a maze of nested menus.
+
+Each organism translates the same three dimensions into its own DSP destinations. The player learns one stable grammar, then discovers how each organism interprets it.
+
+### 11.5 Five physical triads as playable FX gestures
+
+The physical key layout remains fixed. In FX mode, each triad is a gesture family; ROOT establishes the relation, GROW develops it, BLOOM intensifies or unfolds it. All are momentary and organically eased.
+
+| Triad | General musical role | ORBIT | ECHO | GLASS | ASH |
+|---|---|---|---|---|---|
+| MATERIE | character | detune colour | repeat tone | harmonic brightness | drive / edge |
+| LEVEN | movement | modulation | evolving tap motion | resonant breathing | transient movement |
+| PULSE | temporal relation | modulation rate | tap subdivision | reflection spacing | rhythmic gating/shape |
+| WERELD | spatial relation | width/orbit | tap placement | mode distribution | parallel wet field |
+| VERBINDING | continuity | voice coupling | feedback | resonant sustain | dry/wet interaction |
+
+The same physical gesture should have a predictable semantic meaning across organisms. It changes the destination, not the player's learned physical grammar. A key release always returns toward the encoder's base value. Multiple triads may overlap; the audio engine combines their bounded offsets without overwriting saved base settings.
+
+### 11.6 Modulation as a musical conversation
+
+Use a compact modulation vocabulary with clear cause and effect:
+
+- **ENV:** each sounding voice's envelope opens or closes an effect dimension.
+- **LFO:** phase-continuous cyclic movement, free or beat-related.
+- **BEAT:** tempo and beat phase for tap timing and rhythmic motion.
+- **PITCH:** note register gently biases resonant or interval relationships.
+- **MORPH:** current Morphic coupling contributes a bounded relationship between dimensions.
+- **MEMORY:** optional phrase contour influences the next evolution, only after the basic engine is stable.
+
+Avoid a deep modulation-matrix editor. The player selects a small number of musical behaviours through the organism and gestures; the display shows which sources are actually contributing. Modulation must never change the user's saved base values invisibly.
+
+### 11.7 Feedback and growth: a closed musical loop
+
+The experience should form a legible loop:
+
+**player gesture → DSP response → visual growth → musical consequence → player discovers a new gesture.**
+
+- A gesture changes a real DSP destination.
+- The display responds with the corresponding TIME / DEPTH / SPACE geometry.
+- Notes excite that geometry; envelopes and releases shape its growth and decay.
+- A repeat, resonance or spatial trace may remain briefly as musical memory.
+- The next gesture can extend, redirect or soften the existing field.
+
+The UI must not invent a growing visual object when the DSP is static. Visual growth is driven by actual smoothed parameter values, envelope levels, delay-tap energy, resonator state and modulation phase. If a signal measure is unavailable, show the known control state rather than implying an audio analysis that does not exist.
+
+### 11.8 Interaction and safety rules
+
+- FX is an overlay/context on the existing performance UI, not a new top-level dashboard.
+- FX button enters/exits; SELECT selects organism; KNOB 1–4 shape the active organism's four base dimensions.
+- Keep the 12 pitch keys as notes in every FX organism.
+- Keep the 15 non-note keys as momentary FX gestures only while FX mode is active.
+- Preserve octave buttons, SAVE, GLO, MIDI note streams and the update-mode chord.
+- On FX exit, clear temporary gestures and smoothly return to the stored FX base values; do not abruptly clear delay memory unless reset is requested.
+- Provide a clear, immediate dry/bypass route and a safe feedback ceiling.
+- Do not silently persist performance gestures. Preset/save integration needs a versioned settings design.
+- Keep the four visual lenses and render the same DSP reality in each; MANUSCRIPT is the richest expression, not a different engine.
+- The UI can request parameter changes, but audio processing never waits for display rendering or input animation.
+
+### 11.9 Implementation gates
+
+1. **Inventory:** confirm current audio block size/rate, stereo path, linker RAM, existing delay/state memory, CPU guard and one-core fallback.
+2. **Control prototype:** implement FX context and gesture routing with no new DSP buffers; test all physical input paths.
+3. **Primitive prototype:** add one small modulated-delay primitive and one bounded nonlinear/resonant primitive behind a dry path.
+4. **Measure:** record worst-case CPU, RAM, peak, DC, feedback decay, parameter transition behaviour and latency.
+5. **Organism composition:** assemble ORBIT and ECHO first; GLASS and ASH next; BALNEA/ASTROLABE only when budget permits.
+6. **Interactive UI:** bind the visual field to actual DSP state and verify that each physical gesture has immediate, readable and reversible feedback.
+7. **Hardware listening:** test chords, fast note passages, sustained notes, MIDI input, all-off, reset and one-core operation on the real FM1.
+
+Do not mark an organism complete because its screen animation exists. It is complete only when the physical gesture, DSP behaviour, musical use, visual feedback and safety tests all agree.
+
 ## 6. Button and navigation behaviour
 
 - FX press toggles the FX layer on/off.

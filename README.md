@@ -51,6 +51,8 @@ visual detail, then rests the Behaviour Engine, then turns the wavefolder off, a
 flash chips the FM-1 ships with.
 
 ## Living effects
+The first playable FX milestone is ORBIT + ECHO. Cross-agent responsibilities, DSP/UI/input contracts and reciprocal feedback requirements are in [the ORBIT/ECHO agent handoff](docs/engineering/LIMINAL_FX_ORBIT_ECHO_AGENT_HANDOFF.md).
+
 
 The [Living Effects architecture](docs/architecture/LIMINAL_LIVING_EFFECTS.md) defines an Ensoniq-inspired, LIMINAL-native FX layer: ORBIT, ECHO, GLASS and ASH; FX-button navigation; the 15 non-note Morphic keys as momentary effect gestures; contextual encoder roles; and modulation from envelope, LFO, beat, pitch and Morphic coupling. This is a design contract, not yet an implemented or hardware-validated FX engine.
 
