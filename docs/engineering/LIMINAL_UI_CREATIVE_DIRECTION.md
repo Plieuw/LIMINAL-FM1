@@ -229,3 +229,21 @@ CONSTELLATION now interprets the pitch relationship between consecutive remember
 This is a visual reading of melodic movement, not a claim that the firmware has inferred harmony. ORGANISM and TERRAIN keep their own existing grammars. The screenshot fixture now includes ascending, descending, repeated and wider-leap motion, alongside varied note lengths.
 
 The work is bounded to the existing maximum of eight remembered notes. It adds no audio-thread work, allocation, BLE activity or LED behaviour.
+
+
+## 14. MANUSCRIPT — the Unreadable Garden
+
+**Status:** IMPLEMENTED in source; CI verification pending; hardware rendering not yet checked.
+
+MANUSCRIPT is now a fourth selectable canvas world, inspired by the visual atmosphere explored in the Voynich conversations. It is an original interpretation, not a reproduction or a claim to decipher the manuscript.
+
+The 240 × 78 field is treated as a tiny illuminated folio:
+
+- **HERBARIUM:** each active voice grows a botanical specimen: stem, paired leaves and a note-shaped bud. Pitch determines its place; the live envelope determines its height.
+- **ASTROLABE:** a compact orbit diagram sits in the margin, giving the page a second, celestial reading.
+- **GLYPH:** invented marginal marks and remembered-note glyphs make the phrase feel like an unknown notation. Their shapes are deterministic and derived from musical memory, not random filler.
+- **Folio structure:** restrained rulings, a narrow illuminated margin and small labels create the feeling of a page from a larger, strange book.
+
+The wider Voynich family remains the creative source for future development: BALNEA (fluid vessels), COSMOGRAPH (nested maps and scales) and APOTHECA (spectral recipes) can become additional page grammars or hybrid layers. MANUSCRIPT is not a literal historical facsimile; it aims for the peculiar combination of botanical observation, alchemical diagram, unfamiliar writing and playful scientific curiosity.
+
+The world is selectable with the existing HOME + SELECT control. Existing saved world values 0–2 retain their meaning; new saves can store MANUSCRIPT as value 3. Screenshot coverage now includes all four worlds, transient marks and remembered motifs.

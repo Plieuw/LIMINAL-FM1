@@ -179,7 +179,7 @@ int main(int argc, char **argv)
         snprintf(name, sizeof name, "%02u_%s", ch + 1u, CHARACTERS[ch].name);
         shot(dir, name, 1);
     }
-    for (ch = 0; ch < 3u; ch++) {                /* the visual worlds */
+    for (ch = 0; ch < 4u; ch++) {                /* the visual worlds, including the Voynich folio */
         char name[32];
         character_load(2);
         sys.world = (uint8_t)ch;
@@ -191,7 +191,7 @@ int main(int argc, char **argv)
         snprintf(name, sizeof name, "1%u_world_%s", ch, WORLD_NAME[ch]);
         shot(dir, name, 1);
     }
-    for (ch = 0; ch < 3u; ch++) {                /* the Playable Canvas: marks of a player's, a peer's, a later note */
+    for (ch = 0; ch < 4u; ch++) {                /* the Playable Canvas: marks of a player's, a peer's, a later note */
         char name[32];
         lm_ev_t e = {EV_NOTE_ON, SRC_KEY, 60, 100, 7, ZONE_ALL};
         sys.world = (uint8_t)ch;
@@ -218,7 +218,7 @@ int main(int argc, char **argv)
             beh_mem.len[i] = ml[i];
         }
         synth_kill();
-        for (ch = 0; ch < 3u; ch++) {
+        for (ch = 0; ch < 4u; ch++) {
             sys.world = (uint8_t)ch;
             snprintf(name, sizeof name, "15_memory_%s", WORLD_NAME[ch]);
             shot(dir, name, 1);

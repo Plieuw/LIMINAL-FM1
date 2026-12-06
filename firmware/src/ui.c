@@ -11,7 +11,7 @@
  *   KNOB 1..4 the levels of TIMBRE, MOTION, RHYTHM, SPACE
  *   ALGORITHM the tempo (RHYTHM); with HOME held: how strongly the couplings act
  *   HOME held + PRESETS  the play model (KEYS, ORBIT, MYCELIUM, FLUX, TOTEM: models.c)
- *   HOME held + SELECT   the visual world (CONSTELLATION, ORGANISM, TERRAIN)
+ *   HOME held + SELECT   the visual world (CONSTELLATION, ORGANISM, TERRAIN, MANUSCRIPT)
  *   OCT- / OCT+ the octave (both held 5 s: update mode, main.c); SAVE keeps all of it
  *   GLO       the NETWORK view (BLE MIDI, the start of SYNAPTIC), connected as on HAWK CHUA's BLE MIDI page:
  *             KNOB 1 BLE MODE (OFF, DEVICE, HOST: turning it starts the radio), KNOB 2 SCAN, KNOB 3 the DEVICE,
@@ -157,7 +157,7 @@ static void settings_boot(void)          /* power-on, before the audio */
             sys.bpm = (uint8_t)clamp(r.v3.bpm, 40, 240);
             sys.coupling = r.v3.coupling & 127u;
             sys.model = (uint8_t)(r.v3.model % NPM);
-            sys.world = (uint8_t)(r.v3.world % 3u);
+            sys.world = (uint8_t)(r.v3.world % 4u);
             syn_id = r.v3.node_id & 0x3FFFu;
             if (r.v3.seed)
                 sys.seed = r.v3.seed;
@@ -183,7 +183,7 @@ static void settings_boot(void)          /* power-on, before the audio */
             if (n >= (int)sizeof(settings2_t)) {
                 syn_id = r.v2.node_id & 0x3FFFu;
                 sys.model = (uint8_t)(r.v2.model % NPM);
-                sys.world = (uint8_t)(r.v2.world % 3u);
+                sys.world = (uint8_t)(r.v2.world % 4u);
             }
         } else if (n > 0)
             settings_from = 0xBADu;              /* (damaged or unknown: the defaults play, the next SAVE replaces it) */
@@ -545,7 +545,7 @@ static void draw_top(void)                       /* rows 0 .. 115 */
 
 /* the visual worlds (the first design document): the sounding voices, drawn three ways, in the 240 x 78 above the
  * text. A snapshot of the audio side's voices: it moves on, the picture follows a frame later */
-static const char *const WORLD_NAME[3] = {"CONSTELLATION", "ORGANISM", "TERRAIN"};
+static const char *const WORLD_NAME[4] = {"CONSTELLATION", "ORGANISM", "TERRAIN", "MANUSCRIPT"}
 
 /* the Playable Canvas (phase 4): every note that starts leaves a mark that fades in ~0.6 s, drawn in the world's own
  * grammar (a ripple, a bud, a pulse) and coloured by who started it: the player, a peer, or the instrument itself
@@ -617,6 +617,14 @@ static void canvas_marks(void)                   /* (after the world: on top of 
             for (i = 0; i < h; i += 3)
                 cv_rect(x - 1, 76 - i, 3, 1, c);
             cv_rect(x - 2, 74 - h, 5, 3, c);     /* (its head) */
+        } else if (sys.world == 3u) {           /* MANUSCRIPT: a living marginal glyph, inked by this note */
+            y = clamp(68 - ((int32_t)mark[k].note - 24) * 54 / 84, 8, 68);
+            r = 2 + (int32_t)(age < MARK_MS / 2u ? age : MARK_MS - age) / 90;
+            cv_line(x, y + 5, x, y - 5, c);
+            cv_line(x, y, x + r + 2, y - 3, c);
+            cv_line(x, y + 2, x - r, y + 5, c);
+            cv_frame(x - 1, y - 1, 3, 3, c);
+            cv_pset(x + r + 2, y - 3, c);
         } else {                                 /* CONSTELLATION: a ripple spreading from its place */
             y = clamp(74 - ((int32_t)mark[k].note - 24) * 68 / 84, 4, 76);
             r = 2 + (int32_t)age / 25;
@@ -660,6 +668,19 @@ static void canvas_memory(void)
             cv_line(x - 2, y - dur * 2, x + 2, y - dur * 2, T_MID);
             px = x;
             py = y;
+        } else if (sys.world == 3u) {          /* MANUSCRIPT: each remembered note becomes a glyph in phrase-script */
+            int32_t gy = clamp(y, 15, 66);
+            int32_t width = 2 + dur / 3;
+            if (i)
+                cv_line(px, py, x, gy, T_DIM);
+            cv_line(x, gy + 5, x, gy - 5, T_MID);
+            cv_line(x, gy, x + width, gy - 3, T_MID);
+            cv_line(x, gy + 2, x - width, gy + 4, T_MID);
+            if (beh_mem.note[i] & 1u)
+                cv_line(x + 1, gy - 4, x + width + 2, gy - 1, T_DIM);
+            cv_frame(x - 1, gy - 1, 3 + dur / 4, 3 + dur / 4, T_MID);
+            px = x;
+            py = gy;
         } else {                               /* CONSTELLATION: interval direction and size bend the phrase bridge */
             if (i) {
                 int32_t interval = (int32_t)beh_mem.note[i] - (int32_t)beh_mem.note[i - 1u];
@@ -772,6 +793,76 @@ static void world_terrain(void)                  /* the notes as places: the key
         }
 }
 
+
+/* MANUSCRIPT — the Unreadable Garden. A small illuminated folio, not a literal scan:
+ * botanical specimens, marginal glyphs and an astrolabe share one page. Every living mark
+ * is caused by a sounding voice; the grammar is fixed and bounded for the 240 x 78 field. */
+static void world_manuscript(void)
+{
+    uint32_t k, j;
+    cv_line(14, 5, 14, 76, T_DIM);
+    cv_line(18, 8, 230, 8, T_DIM);
+    cv_line(18, 74, 230, 74, T_DIM);
+    cv_text(22, 1, &AF_S, "HERBARIUM", T_THEME);
+    cv_text_r(228, 1, &AF_S, "FOLIO 01", T_MID);
+    for (j = 0; j < 5u; j++) {
+        int32_t gy = 17 + (int32_t)j * 11;
+        int32_t gx = 7 + (int32_t)(j & 1u) * 2;
+        cv_line(gx, gy - 3, gx, gy + 3, T_MID);
+        cv_line(gx, gy, gx + 4, gy - 2, T_DIM);
+        cv_pset(gx + 4, gy - 2, T_MID);
+    }
+    /* A small astrolabe: eight linked stations and a second, interrupted orbit. */
+    {
+        int32_t px = 0, py = 0, ox = 0, oy = 0;
+        for (j = 0; j <= 8u; j++) {
+            uint32_t th = j * 0x20000000u;
+            int32_t x = 202 + (int32_t)((int64_t)sine_at(th + 0x40000000u) * 13 >> 23);
+            int32_t y = 27 + (int32_t)((int64_t)sine_at(th) * 13 >> 23);
+            int32_t ix = 202 + (int32_t)((int64_t)sine_at(th + 0x40000000u) * 8 >> 23);
+            int32_t iy = 27 + (int32_t)((int64_t)sine_at(th) * 8 >> 23);
+            if (j) {
+                cv_line(px, py, x, y, T_DIM);
+                cv_line(ox, oy, ix, iy, T_MID);
+            }
+            px = x; py = y; ox = ix; oy = iy;
+            if (j < 8u)
+                cv_pset(x, y, T_THEME);
+        }
+        cv_line(202, 14, 202, 40, T_DIM);
+        cv_line(189, 27, 215, 27, T_DIM);
+        cv_rect(200, 25, 5, 5, T_ACCENT);
+    }
+    /* Each active voice becomes a botanical specimen: stem, paired leaves, note-bud. */
+    for (k = 0; k < NVOICE; k++) {
+        const voice_t *vo = &voice[k];
+        int32_t x, h, top, mid, side;
+        if (vo->stage == ST_OFF)
+            continue;
+        x = clamp(note_x(vo->note), 34, 178);
+        h = 12 + (int32_t)(vo->env >> 16) * 42 / 256;
+        top = 72 - h;
+        mid = top + h / 2;
+        side = (vo->note & 1u) ? 1 : -1;
+        cv_line(x, 72, x, top, T_THEME);
+        cv_line(x, mid, x + side * 8, mid - 5, T_MID);
+        cv_line(x + side * 8, mid - 5, x + side * 3, mid - 1, T_MID);
+        cv_line(x, top + 5, x - side * 7, top + 1, T_MID);
+        cv_line(x - side * 7, top + 1, x - side * 2, top + 4, T_MID);
+        cv_frame(x - 2, top - 3, 5, 5, vo->stage == ST_REL ? T_MID : T_ACCENT);
+        cv_pset(x, 72, T_DIM);
+    }
+    /* Invented marginal glyphs, never claimed as Voynich transcription. */
+    for (j = 0; j < 4u; j++) {
+        int32_t gx = 28 + (int32_t)j * 9;
+        int32_t gy = 19 + (int32_t)((sys.seed >> (j * 3u)) & 7u);
+        cv_line(gx, gy + 7, gx, gy - 5, T_DIM);
+        cv_line(gx, gy, gx + 4, gy - 3, T_MID);
+        cv_line(gx, gy + 3, gx - 3, gy + 5, T_MID);
+        cv_pset(gx + 4, gy - 3, T_THEME);
+    }
+}
+
 static void draw_bottom(void)                    /* rows 116 .. 239 */
 {
     char b[40], v[12];
@@ -781,6 +872,8 @@ static void draw_bottom(void)                    /* rows 116 .. 239 */
         world_organism();
     else if (sys.world == 2u)
         world_terrain();
+    else if (sys.world == 3u)
+        world_manuscript();
     else
         world_constellation();
     canvas_memory();                           /* the remembered phrase: a quiet trace in the current world */
@@ -1006,7 +1099,7 @@ static void ui_input(void)
         ui_say(PM_NAME[sys.model]);
     }
     if (sys.page == PAGE_MORPHIC && home && (d = panel_enc(EN_SELECT)) != 0) {   /* HOME + SELECT: the visual world */
-        sys.world = (uint8_t)((sys.world + 3 * 8 + d) % 3);
+        sys.world = (uint8_t)((sys.world + 4 * 8 + d) % 4);
         ui_say(WORLD_NAME[sys.world]);
     }
     if (sys.page == PAGE_MORPHIC && (d = panel_enc(EN_PRESET)) != 0) {
