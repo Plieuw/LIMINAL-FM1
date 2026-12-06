@@ -140,3 +140,9 @@ tools/browser-emulator-ci, tools/fx-snapshot-test). Sinds v0.7.0 erbij:
 - Browser-emulator (web/emu) en een schermoverzicht in CI.
 - Op hardware gemeten: alleen v0.3.0-ble. Alles daarna: alleen op de computer getest.
 
+## v1.0.0 (6 dec., avond)
+
+Bluetooth volgens het netwerkdocument: SELECT op het NETWORK-scherm kiest wat Bluetooth mag: TONE (een vaste lijst
+CC's), TIME (de BLE-klok: tempo en tel), PLACE (het gekozen apparaat in de buurt maakt het stereobeeld breder). Nooit
+noten. Op de computer getest; op de FM-1 te testen met een BLE MIDI-apparaat dat CC's en klok stuurt.
+

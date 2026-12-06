@@ -49,9 +49,9 @@ lines) gets them back. Before anything goes onto an FM-1:
   (KIEM). FX opens the effects layer (SELECT: OFF/ORBIT/ECHO; KNOB 1–4: MATTER MOTION TIME SPACE; the 15 keys are FX
   gestures there). PRESETS ends in HYBRID (bred from the last two species played). Physical controls and combinations
   change only by an explicit, documented decision (§14); SCL, ENV, LFO, EDIT stay unassigned until then.
-- Bluetooth since v0.9.9: incoming BLE channel-voice messages and SYNAPTIC note frames are dropped
-  (`ble_influence.h`, `synnet.c`): Bluetooth influences (PLACE, later TONE/TIME), it does not play notes. This turned
-  off the hardware-tested "BLE notes play" and DUET's note modes; it awaits the user's confirmation.
+- Bluetooth is an influence layer (the user's choice, 6 Dec): incoming BLE channel-voice messages and SYNAPTIC note
+  frames are dropped (`ble_influence.h`, `synnet.c`); `influence.c` takes TONE (a CC whitelist), TIME (the BLE clock)
+  and PLACE (the selected presence), each opt-in with SELECT on the NETWORK page. Never notes, gates or pitch.
 - The screen's data: `fx.h`, `glyph.h`, `cosmo.h`, `beh_prepared()`; what may be drawn from what:
   `docs/engineering/LIMINAL_SCREEN_TRUTH.md`. Lay text out with `text_w()` (AF_S: 15-px line, ink rows 3..11).
 - Every note goes through `firmware/src/events.c`; nothing else calls the synth.

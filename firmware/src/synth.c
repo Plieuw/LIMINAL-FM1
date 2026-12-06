@@ -217,6 +217,7 @@ static struct {
     const character_t *ch;
     uint8_t mode, coupling, morph_active, acoustic;
     uint8_t linked;                              /* PAIRS (kiem.c): two dimension groups held couple each other */
+    int16_t place;                               /* PLACE (influence.c): widens the stereo field, 0..127 */
     int8_t link[ND][ND];
     int16_t lvl[ND];                             /* the levels (+ ECOSYSTEM's drift), index by dimension */
     uint32_t beat0, beat_inc;                    /* the shared beat (RHYTHM's grid) at the block's start, per sample */
@@ -355,6 +356,10 @@ static void voice_block(voice_t *v, uint32_t *cinc, uint32_t *minc, int32_t *idx
     if (blk.acoustic == AC_HERBARIUM)
         *idx = (*idx * (24576 + (v->env >> 11))) >> 15;               /* 0..32766: up to pi radians */
     *pan = v->dim[D_SPACE] * 258;
+    if (blk.place) {                             /* PLACE: the spread round the middle, up to x 2 */
+        int32_t c = *pan - 16384;
+        *pan = clamp(16384 + c * (128 + blk.place) / 128, 0, 32767);
+    }
     *steps = v->dim[D_RHYTHM] ? RHYTHM_STEPS[(v->dim[D_RHYTHM] - 1) * 6 / 127] : 0u;
     if (v->arch_amt)                             /* PHASE ARCHAEOLOGY: the trace fades (~0.2 s to a third) */
         v->arch_amt = v->arch_amt > 256 ? v->arch_amt - (v->arch_amt >> 8) - 1 : 0;
@@ -440,6 +445,8 @@ static void c1_voices(uint32_t arg)
 }
 
 /* the block's shared values from the knobs (core 0, before the split); also at a note on */
+#include "influence.c"                           /* (Bluetooth as influence: TONE, TIME, PLACE; never notes) */
+
 static void synth_settle(void)
 {
     uint32_t j, ch = sys.character < NCHAR ? sys.character : 0u, rel;
@@ -452,6 +459,11 @@ static void synth_settle(void)
         uint32_t g;
         int32_t coupling = sys.coupling & 127u;
         blk.morph_active = 0;
+        inf_settle();                            /* (Bluetooth's influence, glided: influence.c) */
+        coupling += inf_cpl_q8 >> 8;
+        blk.place = (int16_t)(inf_place_q8 >> 8);
+        if (inf_cpl_q8 | inf_place_q8 | inf_lvl_q8[0] | inf_lvl_q8[1] | inf_lvl_q8[2] | inf_lvl_q8[3])
+            blk.morph_active = 1;                /* (MATRIX's sounding notes follow it, as a gesture) */
         for (g = 0; g < 5u; g++) {
             if (morph_growth[g] || morph_gesture[g]) blk.morph_active = 1;
             if (g == 4u) coupling += morph_curve(g, cdelta);
@@ -470,6 +482,7 @@ static void synth_settle(void)
         for (j = 1; j < ND; j++) {
             int32_t x = (int32_t)(sys.lvl[j - 1] & 127u);
             x += morph_curve(j - 1u, delta);
+            x += inf_lvl_q8[j - 1u] / 256;           /* (TONE: a BLE peer's whitelisted CCs) */
             x += blk.mode == MODE_ECO ? eco_drift[j] : 0;
             blk.lvl[j] = (int16_t)clamp(x, 0, 127);
         }
@@ -607,6 +620,7 @@ static void synth_kill(void)                     /* (tests) silence at once */
     for (k = 0; k < 5u; k++)                     /* (and the Morphic field's growth: each test starts from rest) */
         morph_growth[k] = 0;
     fx_reset();                                  /* (the effects' memory too) */
+    inf_lvl_q8[0] = inf_lvl_q8[1] = inf_lvl_q8[2] = inf_lvl_q8[3] = inf_cpl_q8 = inf_place_q8 = 0;
     arch_last_note = 0xFFu;                      /* (and PHASE ARCHAEOLOGY's predecessor) */
     for (k = 0; k < NVOICE; k++)
         voice[k].arch_amt = 0;

@@ -44,3 +44,4 @@ Labels: **PROPOSED** (an idea), **IMPLEMENTED** (code present), **HOST-TESTED** 
 | Browser emulator (web/emu, wasm) and the CI screen sheet | IMPLEMENTED | docs/engineering/LIMINAL_BROWSER_EMULATOR_AND_CI.md | not the FM-1 |
 | fx_snapshot coherence test | HOST-TESTED | tests/fx_snapshot_test.c | — |
 | Living light grammar (LEDs, battery indicator) | PROPOSED | docs/architecture/LIMINAL_LIVING_LIGHT_GRAMMAR.md | needs the board's schematic first |
+| Bluetooth influence (influence.c), opt-in by SELECT on NETWORK: TONE (CC 74/1/10/16-20 whitelist, ±40, glided), TIME (BLE clock: lock after two steady beats, outlier rejection, tempo + beat phase, 2-s holdover), PLACE (selected presence widens the stereo field); never notes or gates | HOST-TESTED | liminal_test influence_tests (off, TONE, bound, ignored CC, link loss, no notes, clock with jitter and a lost pulse, holdover, TIME not chosen, PLACE, stale) | with a BLE MIDI device and a clock source on the FM-1 |

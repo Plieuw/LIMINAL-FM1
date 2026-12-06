@@ -282,12 +282,11 @@ Implement in layers:
 - The NETWORK folio now renders six orbit positions. Filtered strength changes the orbit radius; confidence changes visual emphasis. The orbit is a musical visualization, not physical direction or measured distance.
 - PRESETS selects the PLACE orbit; HOME+PRESETS clears it. K3 continues to select the separate BLE-MIDI connection peer.
 
+**Implemented in `main` since v1.0.0 (`firmware/src/influence.c`, host-tested):** checkpoint 1 (ingress: notes, gates, pitch never enter; a CC whitelist for TONE), checkpoint 2 for one connected peer (clock estimate with outlier rejection, lock, tempo and beat phase, holdover; divisions beyond the beat not yet), and PLACE's first sound mapping (the selected presence widens the stereo field). The influence classes are opt-in with SELECT on the NETWORK page (OFF / TONE / TIME / PLACE / ALL), not saved.
+
 **Not implemented / not yet validated:**
 - No RSSI calibration to metres, physical bearing, or stable identity across BLE private-address rotation.
-- No explicit mapping from PLACE into audio parameters; PLACE currently changes only the UI.
-- No external BLE Clock / Start / Continue / Stop ingestion or clock divisions yet.
-- No external BLE Clock / Start / Continue / Stop ingestion or clock divisions yet.
-- No TONE CC whitelist or destination mappings yet.
+- Clock divisions / PHASE / DIVIDER roles not yet (the clock sets tempo and beat phase only); Stop is ignored.
 - No concurrent GATT peer support; the current Host still supports one active connection.
 - Host regression coverage was extended for scanner filtering and presence-only advertisers. The prior CI firmware build completed, while the integrated tests exposed legacy SYNAPTIC note-relay expectations that conflicted with the no-remote-note contract; those assertions have now been rewritten to verify remote note/HELD isolation and preservation of local keyboard notes. The revised test suite is awaiting a fresh CI result. No FM-1 hardware validation is claimed.
 

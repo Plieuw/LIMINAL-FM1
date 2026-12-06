@@ -13,6 +13,7 @@
 #include "ble/ble.h"
 #include "ble/ble_util.h"
 #include "ble_influence.h"
+#include "influence.h"                         /* (TONE / TIME from BLE: influence.c) */
 #if FELUCCA_BLE_RUNTIME
 #include "ble/ble_scan.h"
 static void ble_app_audio_hold(int hold); /* implemented after audio.c in main.c */
@@ -256,14 +257,16 @@ static void ble_app_poll(void)
             uint32_t k, nb = cin == 4u || cin == 7u ? 3u : cin == 6u ? 2u : 1u;
             for (k = 0; k < nb; k++)
                 ba_sx_byte((uint8_t)(pkt >> (8u * (k + 1u))));
-        } else if (ble_influence_is_channel_voice(pkt)) {
-            /* Deliberately dropped: no BLE channel voice may enter midi_in_q.
-               Dedicated TONE/TIME/PLACE adapters will be separately opt-in. */
+        } else if (ble_influence_is_channel_voice(pkt) || cin == 0xFu) {
+            /* No BLE channel voice may enter midi_in_q (no notes, no gates). The influence layer takes what it
+               may (a CC whitelist, the clock) and nothing else: influence.c, opt-in on the NETWORK page. */
             (void)when_ms;
+            inf_rx(pkt);
         }
     }
 
     if (was_live && !live) {
+        inf_reset();                             /* (the peer's CC states and clock go: back to neutral) */
         release_pending = 1u;
         release_cursor = 0u;
     }

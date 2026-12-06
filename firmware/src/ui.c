@@ -420,7 +420,7 @@ static void draw_network(void)                   /* shared live folio: MIDI link
     int selected = 0;
     cv_begin(240, 116, T_BG);
     cv_text(8, 4, &AF_S, "LIMINAL  /  NETWORK", T_THEME);
-    cv_text_r(232, 4, &AF_S, "PLACE", T_ACCENT, T_BG);   /* (the left title is 190 px: one word fits) */
+    cv_text_r(232, 4, &AF_S, INF_NAME[inf_sel % 5u], inf_enable ? T_ACCENT : T_DIM, T_BG);   /* (SELECT: the influence) */
 #if !FELUCCA_BLE_RUNTIME
     cv_text(ink_in(&AF_M, "NO BLE IN THIS BUILD", 240), 40, &AF_M, "NO BLE IN THIS BUILD", T_TEXT);
     cv_text(ink_in(&AF_S, "INSTALL LIMINAL-BLE.FWSC", 240), 64, &AF_S, "INSTALL LIMINAL-BLE.FWSC", T_MID);
@@ -1695,6 +1695,19 @@ static void ui_input(void)
         sys.page = sys.page == PAGE_MORPHIC ? PAGE_NETWORK : sys.page == PAGE_NETWORK ? PAGE_SYNAPTIC :
                    sys.page == PAGE_SYNAPTIC ? PAGE_DIAG : PAGE_MORPHIC;
         ui_force = 1;
+    }
+    if (sys.page == PAGE_NETWORK && (d = panel_enc(EN_SELECT)) != 0) {   /* SELECT: what Bluetooth may influence */
+        char t[24];
+        inf_sel = (uint8_t)((inf_sel + 5 * 8 + d) % 5);
+        inf_enable = INF_CYCLE[inf_sel];
+        str_cpy(t, "INFLUENCE ", sizeof t);
+        ui_cat(t, sizeof t, INF_NAME[inf_sel]);
+        ui_say(t);
+    }
+    if (inf_clk.event) {                         /* (the BLE clock locked or lost: said once) */
+        ui_say(inf_clk.event == 1u ? (inf_enable & INF_TIME ? "BLE CLOCK: FOLLOWING" : "BLE CLOCK: SELECT TIME")
+                                   : "BLE CLOCK LOST: OWN TEMPO");
+        inf_clk.event = 0;
     }
     if (sys.page == PAGE_NETWORK) {              /* K1..K4 retain BLE roles; PRESETS chooses the PLACE orbit */
         if ((d = panel_enc(EN_PRESET)) != 0) {

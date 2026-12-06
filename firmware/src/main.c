@@ -319,6 +319,7 @@ static void fm1_main(void)
         master_poll();
         ble_app_task();                                 /* BLE scanning, reconnect: main loop, never an ISR */
         syn_service();                                  /* SYNAPTIC: frames, peers, interactions */
+        inf_service();                                  /* Bluetooth influence: TONE, TIME, PLACE (influence.c) */
         beh_service();                                  /* the Behaviour Engine (ECOSYSTEM): listen, propose */
         uboot_combo();
 #if FELUCCA_CPU2

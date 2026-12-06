@@ -68,6 +68,18 @@ static int c1_wait(void)
 /* SYNAPTIC against a fake peer: its own router (synaptic.c) on the other end of the BLE link */
 static uint8_t ble_ready = 1;
 uint8_t ble_app_status(void) { return ble_ready ? BLE_APP_ST_READY : BLE_APP_ST_OFF; }
+/* (BLE presence for PLACE: one fake presence, selected or not, its strength, confidence and age) */
+static uint8_t fake_pres_n, fake_pres_sel, fake_pres_s = 200, fake_pres_c = 255;
+static uint32_t fake_pres_age;
+uint8_t ble_app_presence_count(void) { return fake_pres_n; }
+int ble_app_presence_device(uint8_t index, char name[24], uint8_t *strength, uint8_t *confidence, uint32_t *age_ms,
+                            int *selected)
+{
+    if (index >= fake_pres_n) return -1;
+    name[0] = 0; *strength = fake_pres_s; *confidence = fake_pres_c; *age_ms = fake_pres_age; *selected = fake_pres_sel;
+    return 0;
+}
+int ble_app_presence_select(int index) { fake_pres_sel = index == 0; return index; }
 #include "../firmware/src/synaptic.c"
 static sn_node_t fake;                           /* the peer */
 static uint8_t inbox[16][SN_FRAME_MAX];
@@ -913,6 +925,80 @@ static void prepared_tests(void)
     reset();
 }
 
+/* Bluetooth as influence (influence.c): TONE, TIME, PLACE, opt-in; never a note */
+static void inf_run(uint32_t ms)                 /* (the main loop's inf_service with the audio) */
+{
+    uint32_t k;
+    for (k = 0; k < ms; k++) {
+        run_ms(1);
+        inf_service();
+    }
+}
+static void influence_tests(void)
+{
+    uint32_t ev0, k, t;
+    int16_t base;
+    reset();
+    sys.character = 0; sys.mode = MODE_MATRIX; sys.lvl[0] = 64; sys.bpm = 120;
+    inf_enable = 0;
+    inf_reset();
+    inf_rx(0x0Bu | 0xB0u << 8 | 74u << 16 | 127u << 24);   /* CC 74 = 127 */
+    inf_run(300);
+    base = blk.lvl[D_TIMBRE];
+    check("INFLUENCE off: a BLE peer's CC changes nothing", base == 64);
+    inf_enable = INF_TONE;
+    inf_run(300);
+    check("TONE: CC 74 opens TIMBRE (+31, glided)", blk.lvl[D_TIMBRE] >= 93 && blk.lvl[D_TIMBRE] <= 96);
+    inf_rx(0x0Bu | 0xB0u << 8 | 16u << 16 | 127u << 24);   /* another LIMINAL's MATERIE BLOOM (CC 16 = 127) */
+    inf_rx(0x0Bu | 0xB0u << 8 | 7u << 16 | 0u << 24);      /* CC 7 (volume): not on the list */
+    inf_run(300);
+    check("... CC 16 (a LIMINAL's Morphic triad) adds its depth, bounded (+40 in all); CC 7 is ignored",
+          blk.lvl[D_TIMBRE] >= 102 && blk.lvl[D_TIMBRE] <= 104 && sys.master_q12 == 4096);   /* (64 + the bound, 40) */
+    inf_reset();                                 /* (the link goes) */
+    inf_run(400);
+    check("... the link goes: back to the knob's value", blk.lvl[D_TIMBRE] == 64);
+    ev0 = sys.ev_count;
+    inf_rx(0x9u | 0x90u << 8 | 60u << 16 | 100u << 24);    /* (a note on handed to the influence path anyway) */
+    run_ms(20);
+    check("... a note is never an influence: nothing sounds", sys.ev_count == ev0 && held() == 0u);
+
+    inf_enable = INF_TIME;                       /* TIME: a 100 BPM clock with +-1 ms jitter, one pulse missing */
+    inf_reset();
+    t = fm1_ms;
+    for (k = 0; k < 24u * 6u; k++) {
+        uint32_t due = t + 1u + k * 600u / 24u + (k * 7u % 3u) - 1u;   /* (25 ms a pulse at 100 BPM, +-1 ms) */
+        while ((int32_t)(fm1_ms - due) < 0) { block(); ms_frac += CTL; while (ms_frac >= FS / 1000u) { ms_frac -= FS / 1000u; fm1_ms++; inf_service(); } }
+        if (k != 50u)
+            inf_rx(0xFu | 0xF8u << 8);
+    }
+    inf_run(5);
+    check("TIME: the BLE clock locks and the tempo follows (100 BPM), jitter and a lost pulse ridden over",
+          inf_clk.locked && sys.bpm >= 99u && sys.bpm <= 101u && sys.ev_count == ev0);
+    inf_run(2500);
+    check("... no clock for 2 s: unlocked, the tempo holds (holdover), the time goes on",
+          !inf_clk.locked && sys.bpm >= 99u && sys.bpm <= 101u);
+    sys.bpm = 120;
+    inf_enable = INF_TONE;                       /* (TIME off: a clock leaves the tempo alone) */
+    for (k = 0; k < 24u * 4u; k++) {
+        inf_run(25);
+        inf_rx(0xFu | 0xF8u << 8);
+    }
+    check("... TIME not chosen: the clock is seen, the tempo stays", sys.bpm == 120u);
+
+    inf_enable = INF_PLACE;                      /* PLACE: the selected presence widens the field */
+    fake_pres_n = 1; fake_pres_sel = 1; fake_pres_s = 255; fake_pres_c = 255; fake_pres_age = 100;
+    inf_run(300);
+    check("PLACE: a near, certain presence widens the stereo field", blk.place >= 120);
+    fake_pres_age = 5000;
+    inf_run(300);
+    check("... stale: back to neutral", blk.place == 0);
+    fake_pres_n = 0;
+    inf_enable = 0;
+    inf_reset();
+    sys.bpm = 120;
+    reset();
+}
+
 static void behaviour_tests(void)
 {
     static uint32_t a[128], b[128];
@@ -1561,6 +1647,7 @@ int main(int argc, char **argv)
     arch_tests();
     glyph_tests();
     prepared_tests();
+    influence_tests();
     memory_tests();
     breed_tests();
     primitive_tests();

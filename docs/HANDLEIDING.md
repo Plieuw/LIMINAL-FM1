@@ -146,9 +146,19 @@ Rood PLAY-lampje: er is een BLE-peer verbonden. De toetsen gaan via BLE uit. **S
 BLE binnenkomen hier niet meer** (ontwerpkeuze uit `LIMINAL_LIVING_FOLIO_BLUETOOTH_NETWORK.md`: Bluetooth beïnvloedt,
 maar speelt geen noten); USB en TRS spelen wel gewoon. Valt de verbinding weg, dan wordt alles van de peer losgelaten.
 
-**PLACE (sinds v0.9.9):** het NETWORK-scherm toont Bluetooth-apparaten in de buurt als een baan (sterkte en
-betrouwbaarheid van het signaal; geen afstand of richting). PRESETS kiest er één als PLACE, HOME + PRESETS laat los.
-Het verandert nu alleen het scherm, nog niet de klank.
+**Wat Bluetooth mag beïnvloeden (sinds v1.0.0): SELECT op het NETWORK-scherm** kiest OFF (standaard), TONE, TIME,
+PLACE of ALL; rechtsboven staat de keuze. Het wordt niet opgeslagen.
+- **TONE**: een vaste lijst CC's van het verbonden BLE-apparaat duwt de klank, glijdend en begrensd (±40):
+  CC 74 (helderheid) TIMBRE, CC 1 (modulatiewiel) MOTION, CC 10 (pan) SPACE; CC 16–19 (de Morphic-toetsen van een
+  andere LIMINAL) dezelfde diepten als jouw eigen toetsen; CC 20 (VERBINDING) de koppeling. Andere CC's: genegeerd.
+- **TIME**: de MIDI-klok van het BLE-apparaat; na twee vaste tellen volgt het tempo hem en wordt de tel gelijk
+  getrokken ("BLE CLOCK: FOLLOWING"). Valt de klok 2 s weg, dan blijft het tempo staan en loopt LIMINAL zelf door.
+- **PLACE**: het Bluetooth-apparaat dat je met PRESETS als PLACE kiest, maakt het stereobeeld breder naarmate het
+  signaal sterker en zekerder is (geen afstand of richting); oud of onzeker: terug naar normaal.
+Noten, gates en toonhoogte komen nooit via Bluetooth binnen. Valt de verbinding weg, dan glijdt alles terug.
+
+**PLACE-baan:** het NETWORK-scherm toont Bluetooth-apparaten in de buurt als een baan (sterkte en betrouwbaarheid van
+het signaal). PRESETS kiest er één als PLACE, HOME + PRESETS laat los.
 
 ## SYNAPTIC (GLO 2×)
 
