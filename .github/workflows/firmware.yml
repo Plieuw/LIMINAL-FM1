@@ -119,7 +119,10 @@ jobs:
           grep -E "^  (ok|FAIL) " build-log.txt | sed 's/^/::notice title=build check::/' || true
 
       - name: Tests
-        run: sh tests/run_tests.sh
+        # (ASan dies at start-up on some runners with high mmap randomisation: lower it for the test run)
+        run: |
+          sudo sysctl -w vm.mmap_rnd_bits=28 || true
+          sh tests/run_tests.sh
 
       - name: Installer site
         env:
