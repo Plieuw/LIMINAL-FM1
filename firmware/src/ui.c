@@ -231,8 +231,8 @@ static int settings_save(void)           /* 0 = saved */
 }
 
 /* ------------------------------------------------------------ screen --- */
-static const char *const ZONE_NAME[ND] = {"PITCH", "TIMBRE", "MOTION", "RHYTHM", "SPACE"};
-static const char *const ZONE_CELL[ND] = {"PITCH", "TIMBRE", "MOTION", "RHYTM", "SPACE"};   /* (what fits a cell) */
+static const char *const ZONE_NAME[ND] = {"PITCH", "MATERIE", "LEVEN", "PULSE", "WERELD"};
+static const char *const ZONE_CELL[ND] = {"PITCH", "MATERIE", "LEVEN", "PULSE", "WERELD"};
 
 static void note_name(char *b, uint32_t n)
 {
@@ -510,7 +510,7 @@ static void draw_top(void)                       /* rows 0 .. 115 */
     char b[24], v[8];
     cv_begin(240, 116, T_BG);
     if (sys.world == 3u) {                       /* MANUSCRIPT: controls become an illuminated folio index */
-        static const char *const FOLIO_ZONE[5] = {"PITCH", "TIMBR", "MOTION", "RHYTHM", "SPACE"};
+        static const char *const FOLIO_ZONE[5] = {"PITCH", "MATERIE", "LEVEN", "PULSE", "WERELD"};
         int32_t j;
         cv_line(7, 15, 233, 15, T_DIM);
         cv_text(8, 2, &AF_S, "LIMINAL  /  CODEX", T_THEME);
@@ -561,8 +561,10 @@ static void draw_top(void)                       /* rows 0 .. 115 */
             cv_line(cx, 94 - h, cx + 5, 98 - h, T_THEME);
             cv_text(x, 101, &AF_S, FOLIO_ZONE[j], lv ? T_TEXT : T_DIM);
             if (j) {
+                static const char *const KNOB_ID[5] = {"", "K1", "K2", "K3", "K4"};
                 fmt_int(v, lv);
                 cv_text_r(x + 34, 82, &AF_S, v, T_MID, T_BG);
+                cv_text_r(x + 44, 101, &AF_S, KNOB_ID[j], T_MID, T_BG);
             } else cv_text_r(x + 34, 82, &AF_S, "KEY", T_MID, T_BG);
         }
         cv_blit(0, 0);
@@ -979,8 +981,15 @@ static void world_manuscript(void)
 static void draw_key_register(void)
 {
     uint32_t k;
+    char lo_name[8], hi_name[8], range[20];
+    int32_t lo = KEY_BASE_NOTE + 12 * sys.octave;
+    note_name(lo_name, (uint32_t)lo);
+    note_name(hi_name, (uint32_t)(lo + (int32_t)NKEYS - 1));
+    str_cpy(range, lo_name, sizeof range);
+    ui_cat(range, sizeof range, " - ");
+    ui_cat(range, sizeof range, hi_name);
     cv_text(2, 76, &AF_S, "KEYS", T_THEME);
-    cv_text_r(238, 76, &AF_S, "F3 - G5", T_MID, T_BG);
+    cv_text_r(238, 76, &AF_S, range, T_MID, T_BG);
     cv_line(25, 82, 176, 82, T_DIM);
     for (k = 0; k < NKEYS; k++) {
         int32_t x = 26 + (int32_t)(k * 150u) / (NKEYS - 1u);
