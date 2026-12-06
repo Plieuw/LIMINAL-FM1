@@ -110,7 +110,11 @@ The renderer reads shared state; it does not create musical state, alter DSP, se
 
 A pass is complete only when firmware, tests and documentation agree. A research map is not proof of implementation, and a passing host test is not FM-1 hardware validation.
 
-## 8. Primary references
+## 8. Play-model interface contract
+
+The five playable keyboard models each have a distinct full-screen, source-driven Voynich composition. See [LIMINAL Play-model Folio UI](LIMINAL_PLAY_MODEL_FOLIO_UI.md) for the model-to-folio mapping, shared encoder grammar, safe state contract and acceptance tests. The folio atlas remains the source of truth for page selection; the play-model document defines how those pages become a practical FM-1 interface.
+
+## 9. Primary references
 
 - [The Voynich Manuscript — folio index and section overview](https://thevoynich.org/manuscript)
 - [René Zandbergen — illustration descriptions](https://voynich.nu/illustr.html)
