@@ -432,7 +432,7 @@ static void draw_network(void)                   /* shared live folio: MIDI link
         const int32_t cx = 120, cy = 40, radius = 27;
         cv_frame(cx - 5, cy - 5, 11, 11, T_THEME);
         cv_rect(cx - 1, cy - 1, 3, 3, T_ACCENT);
-        for (i = 0; i < BLE_SCAN_N; i++) {
+        for (i = 0; i < 6u; i++) {
             uint32_t th = i * 0x2AAAAAAAu;
             int32_t x = cx + (int32_t)((int64_t)sine_at(th + 0x40000000u) * radius >> 23);
             int32_t y = cy + (int32_t)((int64_t)sine_at(th) * radius >> 23);
