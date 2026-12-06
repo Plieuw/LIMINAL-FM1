@@ -54,6 +54,14 @@ static void ev_init(void)
 
 static void net_tap(const lm_ev_t *e);          /* (below: what SYNAPTIC sends of it) */
 
+/* the Playable Canvas (blueprint §7, phase 4): every note that starts, with who started it, for the screen. Audio ->
+ * main, lossy on purpose (the screen shows the latest 32 at most; nothing waits on it): one 16-bit entry, then the
+ * index published */
+enum { VIS_PLAYER, VIS_PEER, VIS_LATER };
+#define VISQ 32u
+static uint16_t vis_q[VISQ];
+static volatile uint32_t vis_w;
+
 static void ev_dispatch(const lm_ev_t *e)
 {
     uint8_t *on = e->src >= SRC_USB && e->src <= SRC_BLE ? src_on[e->src - SRC_USB] : 0;
@@ -70,6 +78,10 @@ static void ev_dispatch(const lm_ev_t *e)
         }
         if (on)
             on[at] |= (uint8_t)bit;
+        vis_q[vis_w % VISQ] = (uint16_t)(e->note | (e->src == SRC_NET ? VIS_PEER : e->src == SRC_ECHO ? VIS_LATER :
+                                                    VIS_PLAYER) << 8);
+        RING_PUBLISH();
+        vis_w++;
         if (ev_held[e->note] < 255u)
             ev_held[e->note]++;
         synth_note_on(e->note, e->vel, e->zones);   /* (again while held: the synth takes its own voice over) */

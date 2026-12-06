@@ -16,7 +16,11 @@
  *               REST     nothing, for two beats
  *   yield     at most three proposals a motif; any note the player plays stops the proposal at once (what it holds
  *             ends) and starts listening again. The player can always ignore it or play over it.
- * Deterministic: the species' seed and the step decide every choice (blueprint §5 Determinism). */
+ * Deterministic: the species' seed and the step decide every choice (blueprint §5 Determinism).
+ *
+ * Memory (blueprint §6, after the MVP): the last motif of two or more notes is kept (beh_mem) and SAVE stores it
+ * (ui.c). In ECOSYSTEM a single note, then a beat of silence, calls it up: the remembered motif, moved to start on
+ * that note, is what the next proposals work on. One touch evokes a memory; it never starts by itself. */
 enum { BH_REPEAT, BH_ANSWER, BH_VARIATE, BH_BRANCH, BH_REST, NBH };
 static const char *const BH_NAME[NBH] = {"REPEAT", "ANSWER", "VARIATE", "BRANCH", "REST"};
 static const uint8_t BH_PROFILE[4][3] = {        /* character_t.behave: what follows a motif, in order */
@@ -39,6 +43,7 @@ static struct {
     uint32_t act_until;
     uint32_t proposals, cancels;                 /* (counters: the tests, DIAG) */
     uint32_t trace;                              /* (a hash of what was proposed: the tests check it repeats) */
+    uint32_t recalls;                            /* (memories called up) */
 } beh = {.acting = NBH};
 
 static int beh_player_holds(void)               /* keys down, or a MIDI source holding a note (a byte snapshot) */
@@ -53,6 +58,41 @@ static int beh_player_holds(void)               /* keys down, or a MIDI source h
 }
 
 static uint32_t beh_beat_ms(void) { return 60000u / (sys.bpm ? sys.bpm : 120u); }
+
+static struct {                                  /* the remembered motif (SAVE keeps it) */
+    uint8_t n, note[BH_MOTIF];
+    uint16_t at[BH_MOTIF], len[BH_MOTIF];
+} beh_mem;
+
+static void beh_remember(void)                   /* the motif heard so far, as the memory */
+{
+    uint32_t i;
+    if (beh.n < 2u)
+        return;
+    beh_mem.n = beh.n;
+    for (i = 0; i < beh.n; i++) {
+        beh_mem.note[i] = beh.note[i];
+        beh_mem.at[i] = beh.at[i];
+        beh_mem.len[i] = beh.len[i] ? beh.len[i] : 200u;
+    }
+}
+
+static int beh_recall(void)                      /* one note heard: the memory, moved to start on it */
+{
+    uint32_t i;
+    int32_t shift;
+    if (beh.n != 1u || beh_mem.n < 2u)
+        return 0;
+    shift = (int32_t)beh.note[0] - beh_mem.note[0];
+    beh.n = beh_mem.n;
+    for (i = 0; i < beh_mem.n; i++) {
+        beh.note[i] = (uint8_t)clamp(beh_mem.note[i] + shift, 24, 108);
+        beh.at[i] = beh_mem.at[i];
+        beh.len[i] = beh_mem.len[i];
+    }
+    beh.recalls++;
+    return 1;
+}
 
 static uint32_t beh_rand(uint32_t salt)          /* deterministic: the species' seed, the motif, the step */
 {
@@ -194,7 +234,11 @@ static void beh_service(void)
     }
     if (beh.acting != NBH && (int32_t)(now - beh.act_until) >= 0)
         beh.acting = NBH;
-    if (!active || beh_player_holds() || beh.n < 2u || (int32_t)(now - beh.next_ms) < 0 || beh.step >= BH_MAX_PROPOSALS)
+    if (!active || beh_player_holds() || !beh.n || (int32_t)(now - beh.next_ms) < 0 || beh.step >= BH_MAX_PROPOSALS)
         return;
+    if (beh.step == 0u && beh.n == 1u && !beh_recall())
+        return;                                  /* (one note and nothing remembered: nothing to work on) */
+    if (beh.step == 0u)
+        beh_remember();                          /* (a motif of its own: it becomes the memory) */
     beh_propose(now);
 }

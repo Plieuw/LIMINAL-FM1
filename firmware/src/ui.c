@@ -67,8 +67,12 @@ typedef struct {
     uint8_t bpm, coupling, model, world;
     uint16_t node_id, pad;
     uint32_t seed;
+    uint8_t motif_n, motif_note[8];      /* (v0.5: the Behaviour Engine's memory; older records end before it) */
+    uint8_t pad2[3];
+    uint16_t motif_at[8], motif_len[8];
     uint32_t crc;                        /* CRC-32 of everything before it */
 } settings_t;
+#define SET3_MIN 32u                     /* the first LIM3 records (v0.3, v0.4): up to the seed and the CRC */
 typedef struct {                         /* LIM2 (v0.1 .. v0.2): read, never written */
     uint32_t magic;
     int8_t octave;
@@ -125,14 +129,14 @@ static void settings_boot(void)          /* power-on, before the audio */
     settings_from = 0;
     syn_id = 0;
     if (flash_ok) {
-        union { settings_t v3; settings2_t v2; uint8_t raw[64]; } r;
+        union { settings_t v3; settings2_t v2; uint8_t raw[128]; } r;
         int n;
         memset(&r, 0, sizeof r);
         n = st_load(OBJ_SETTINGS, &r, sizeof r);
         uint32_t want = 0;
-        if (n >= (int)sizeof(settings_t) && r.v3.size >= sizeof(settings_t) && r.v3.size <= (uint32_t)n)
+        if (n >= (int)SET3_MIN && r.v3.size >= SET3_MIN && r.v3.size <= (uint32_t)n)
             memcpy(&want, r.raw + r.v3.size - 4u, 4);    /* (the CRC sits last; memcpy: any alignment) */
-        if (n >= (int)sizeof(settings_t) && r.v3.magic == SET_MAGIC3 && r.v3.size >= sizeof(settings_t) &&
+        if (n >= (int)SET3_MIN && r.v3.magic == SET_MAGIC3 && r.v3.size >= SET3_MIN &&
             r.v3.size <= (uint32_t)n && crc32(&r.v3, r.v3.size - 4u) == want) {
             /* (a later, longer record: its first fields are these) */
             uint32_t j;
@@ -149,6 +153,15 @@ static void settings_boot(void)          /* power-on, before the audio */
             syn_id = r.v3.node_id & 0x3FFFu;
             if (r.v3.seed)
                 sys.seed = r.v3.seed;
+            beh_mem.n = 0;
+            if (r.v3.size >= sizeof(settings_t) && r.v3.motif_n >= 2u && r.v3.motif_n <= 8u) {   /* (v0.5 on) */
+                beh_mem.n = r.v3.motif_n;
+                for (j = 0; j < beh_mem.n; j++) {
+                    beh_mem.note[j] = r.v3.motif_note[j] & 127u;
+                    beh_mem.at[j] = (uint16_t)clamp(r.v3.motif_at[j], 0, 20000);
+                    beh_mem.len[j] = (uint16_t)clamp(r.v3.motif_len[j], 1, 8000);
+                }
+            }
         } else if (n >= 16 && r.v2.magic == SET_MAGIC) {   /* LIM2: moved over (no CRC to check: every field clamped) */
             uint32_t j;
             settings_from = 2;
@@ -195,6 +208,14 @@ static int settings_save(void)           /* 0 = saved */
     s.world = sys.world;
     s.node_id = syn_id;
     s.seed = sys.seed;
+    if (beh.n >= 2u && beh.step == 0u)           /* (a motif just played and not yet answered: that one) */
+        beh_remember();
+    s.motif_n = beh_mem.n;
+    for (j = 0; j < beh_mem.n && j < 8u; j++) {
+        s.motif_note[j] = beh_mem.note[j];
+        s.motif_at[j] = beh_mem.at[j];
+        s.motif_len[j] = beh_mem.len[j];
+    }
     s.crc = crc32(&s, sizeof s - 4u);
     return st_save(OBJ_SETTINGS, &s, sizeof s);
 }
@@ -516,6 +537,84 @@ static void draw_top(void)                       /* rows 0 .. 115 */
  * text. A snapshot of the audio side's voices: it moves on, the picture follows a frame later */
 static const char *const WORLD_NAME[3] = {"CONSTELLATION", "ORGANISM", "TERRAIN"};
 
+/* the Playable Canvas (phase 4): every note that starts leaves a mark that fades in ~0.6 s, drawn in the world's own
+ * grammar (a ripple, a bud, a pulse) and coloured by who started it: the player, a peer, or the instrument itself
+ * (echoes, branches, the Behaviour Engine's proposals). At most CANVAS_MARKS; the first thing dropped under CPU
+ * pressure (blueprint §9). Fixed state, no allocation, a bounded redraw */
+#define CANVAS_MARKS 12u
+#define MARK_MS 600u
+static struct { uint8_t note, kind, used; uint32_t born; } mark[CANVAS_MARKS];
+static uint32_t vis_r, mark_w;
+
+static void canvas_take(void)                    /* the notes started since the last frame */
+{
+    uint32_t w = vis_w;
+    if (w - vis_r > VISQ)
+        vis_r = w - VISQ;                        /* (the screen fell behind: the latest only) */
+    while (vis_r != w) {
+        uint16_t v = vis_q[vis_r % VISQ];
+        vis_r++;
+        mark[mark_w % CANVAS_MARKS].note = (uint8_t)(v & 127u);
+        mark[mark_w % CANVAS_MARKS].kind = (uint8_t)(v >> 8);
+        mark[mark_w % CANVAS_MARKS].born = fm1_ms;
+        mark[mark_w % CANVAS_MARKS].used = 1;
+        mark_w++;
+    }
+}
+
+static uint16_t mark_ink(uint32_t k, uint32_t age)
+{
+    if (age > MARK_MS * 2u / 3u)
+        return T_DIM;
+    return k == VIS_PEER ? T_TEXT : k == VIS_LATER ? T_THEME : T_ACCENT;
+}
+
+static int32_t note_x(uint32_t note)            /* a note's place across the screen (the keyboard's range) */
+{
+    int32_t lo = KEY_BASE_NOTE + 12 * sys.octave;
+    return clamp(((int32_t)note - lo) * 239 / (int32_t)(NKEYS - 1u), 0, 239);
+}
+
+static void canvas_marks(void)                   /* (after the world: on top of it) */
+{
+    uint32_t k;
+    if (synth_pressure)
+        return;
+    for (k = 0; k < CANVAS_MARKS; k++) {
+        uint32_t age = fm1_ms - mark[k].born;
+        int32_t x, y, r, i;
+        uint16_t c;
+        if (!mark[k].used)
+            continue;
+        if (age > MARK_MS) {
+            mark[k].used = 0;
+            continue;
+        }
+        c = mark_ink(mark[k].kind, age);
+        x = note_x(mark[k].note);
+        if (sys.world == 1u) {                   /* ORGANISM: a bud on the membrane, growing out and falling back */
+            uint32_t th = (uint32_t)mark[k].note * 0x0D000000u;
+            int32_t len = (int32_t)(age < MARK_MS / 2u ? age : MARK_MS - age) / 12;
+            int32_t r0 = 18 * 256, r1 = (18 + len) * 256;
+            int32_t x0 = 120 + (int32_t)((int64_t)sine_at(th + 0x40000000u) * r0 >> 23);
+            int32_t y0 = 40 + (int32_t)((int64_t)sine_at(th) * r0 >> 23);
+            int32_t x1 = 120 + (int32_t)((int64_t)sine_at(th + 0x40000000u) * r1 >> 23);
+            int32_t y1 = 40 + (int32_t)((int64_t)sine_at(th) * r1 >> 23);
+            cv_line(x0, y0, x1, y1, c);
+            cv_rect(x1 - 1, y1 - 1, 3, 3, c);
+        } else if (sys.world == 2u) {            /* TERRAIN: a pulse rising from the ground at its place */
+            int32_t h = 70 - (int32_t)age * 70 / (int32_t)MARK_MS;
+            for (i = 0; i < h; i += 3)
+                cv_rect(x - 1, 76 - i, 3, 1, c);
+            cv_rect(x - 2, 74 - h, 5, 3, c);     /* (its head) */
+        } else {                                 /* CONSTELLATION: a ripple spreading from its place */
+            y = clamp(74 - ((int32_t)mark[k].note - 24) * 68 / 84, 4, 76);
+            r = 2 + (int32_t)age / 25;
+            cv_frame(x - r, y - r, 2 * r + 1, 2 * r + 1, c);
+        }
+    }
+}
+
 static void world_constellation(void)            /* every voice where it is: across SPACE, up PITCH, a ring TIMBRE */
 {
     uint32_t k;
@@ -622,6 +721,8 @@ static void draw_bottom(void)                    /* rows 116 .. 239 */
         world_terrain();
     else
         world_constellation();
+    canvas_take();
+    canvas_marks();
     if (sys.last_note < 128u)
         note_name(b, sys.last_note);
     else

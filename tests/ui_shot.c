@@ -190,6 +190,20 @@ int main(int argc, char **argv)
         snprintf(name, sizeof name, "1%u_world_%s", ch, WORLD_NAME[ch]);
         shot(dir, name, 1);
     }
+    for (ch = 0; ch < 3u; ch++) {                /* the Playable Canvas: marks of a player's, a peer's, a later note */
+        char name[32];
+        lm_ev_t e = {EV_NOTE_ON, SRC_KEY, 60, 100, 7, ZONE_ALL};
+        sys.world = (uint8_t)ch;
+        synth_kill();
+        memset(ev_held, 0, sizeof ev_held);
+        ev_dispatch(&e);
+        e.src = SRC_NET; e.note = 67; ev_dispatch(&e);
+        e.src = SRC_ECHO; e.note = 72; ev_dispatch(&e);
+        run_ms(120);
+        snprintf(name, sizeof name, "1%u_canvas_%s", 3u + ch, WORLD_NAME[ch]);
+        shot(dir, name, 1);
+    }
+    run_ms(800);
     sys.world = 0;
     enc_steps[panel.enc[EN_K1]] = 5;                        /* a knob turned: its status line */
     ui_input();
@@ -262,23 +276,54 @@ int main(int argc, char **argv)
             k_check("settings: a LIM2 record of v0.1 (16 bytes) too", settings_from == 2u && sys.character == 4u, &bad);
         }
         {   /* a later, longer LIM3: what this firmware knows is read */
-            uint8_t big[48];
+            uint8_t big[sizeof(settings_t) + 12];
             settings_t v;
+            const uint32_t L = sizeof(settings_t) + 8u;
             character_load(5);
             settings_save();
             memcpy(&v, flash_store[OBJ_SETTINGS], sizeof v);
             memset(big, 0x5A, sizeof big);
-            v.size = 44; v.version = 4;
+            v.size = (uint16_t)L; v.version = 4;
             memcpy(big, &v, sizeof v - 4u);
             {
-                uint32_t crc = crc32(big, 40);
-                memcpy(big + 40, &crc, 4);
+                uint32_t crc = crc32(big, L - 4u);
+                memcpy(big + L - 4u, &crc, 4);
             }
-            memcpy(flash_store[OBJ_SETTINGS], big, 44);
-            saved_len[OBJ_SETTINGS] = 44;
+            memcpy(flash_store[OBJ_SETTINGS], big, L);
+            saved_len[OBJ_SETTINGS] = L;
             character_load(0);
             settings_boot();
             k_check("settings: a later, longer record: its known fields read", settings_from == 3u && sys.character == 5u, &bad);
+        }
+        {   /* the Behaviour Engine's memory: SAVE keeps the motif; a v0.4 record (32 bytes, none) still reads */
+            static const uint8_t mn[3] = {60, 64, 67};
+            uint32_t i;
+            settings_t v;
+            uint8_t old[32];
+            beh_mem.n = 3;
+            for (i = 0; i < 3u; i++) {
+                beh_mem.note[i] = mn[i]; beh_mem.at[i] = (uint16_t)(i * 240u); beh_mem.len[i] = 180;
+            }
+            character_load(6);
+            settings_save();
+            memset(&beh_mem, 0, sizeof beh_mem);
+            settings_boot();
+            k_check("settings: SAVE keeps the remembered motif", settings_from == 3u && beh_mem.n == 3u &&
+                    beh_mem.note[2] == 67u && beh_mem.at[1] == 240u && beh_mem.len[0] == 180u, &bad);
+            memcpy(&v, flash_store[OBJ_SETTINGS], sizeof v);
+            memcpy(old, &v, 28);                 /* (v0.4's LIM3: up to the seed, then its CRC) */
+            ((settings_t *)(void *)old)->size = 32;
+            {
+                uint32_t crc = crc32(old, 28);
+                memcpy(old + 28, &crc, 4);
+            }
+            memcpy(flash_store[OBJ_SETTINGS], old, 32);
+            saved_len[OBJ_SETTINGS] = 32;
+            character_load(0);
+            settings_boot();
+            k_check("settings: a v0.4 record (no memory) reads, nothing remembered", settings_from == 3u &&
+                    sys.character == 6u && beh_mem.n == 0u, &bad);
+            memset(&beh_mem, 0, sizeof beh_mem);
         }
     }
     {   /* a still screen sends next to nothing (two canvases, both remembered: gfx.c) */

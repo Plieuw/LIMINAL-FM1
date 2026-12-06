@@ -459,6 +459,51 @@ static uint32_t behaviour_run(uint32_t character, uint32_t *notes_out)
     notes_out[0] = beh.trace;
     return sys.ev_count - ev0;
 }
+static void memory_tests(void)                  /* the motif remembered; one note calls it up, moved to that note */
+{
+    uint32_t k, n = 0, r0, hit = 0;
+    static uint32_t seen[128];
+    memset(&beh_mem, 0, sizeof beh_mem);
+    behaviour_run(9, seen);
+    check("Memory: the player's motif becomes the memory", beh_mem.n == 4u && beh_mem.note[1] > beh_mem.note[0]);
+    reset();
+    character_load_test(9);
+    sys.mode = MODE_ECO;
+    beh_reset();
+    run_ms(5);
+    r0 = beh.recalls;
+    fm1_in.notes |= 1u << 9;                     /* (one note, another than the motif began on) */
+    run_ms(150);
+    fm1_in.notes &= ~(1u << 9);
+    memset(seen, 0, sizeof seen);
+    for (k = 0; k < 400u; k++) {
+        uint32_t i;
+        run_ms(10);
+        for (i = 0; i < NVOICE; i++)
+            if (voice[i].stage == ST_ATK)
+                seen[voice[i].note]++;
+    }
+    for (k = 0; k < 128u; k++)
+        n += seen[k] != 0u;
+    for (k = 1; k < 4u; k++)                     /* (the memory's later notes, moved to start on the one played) */
+        hit += seen[(beh_mem.note[k] + beh.note[0] - beh_mem.note[0]) & 127u] != 0u;
+    check("Memory: one note and a beat's silence call the motif up", beh.recalls == r0 + 1u && n > 0u && hit > 0u);
+    reset();
+    memset(&beh_mem, 0, sizeof beh_mem);
+    character_load_test(9);
+    sys.mode = MODE_ECO;
+    beh_reset();
+    fm1_in.notes |= 1u << 9;
+    run_ms(150);
+    fm1_in.notes &= ~(1u << 9);
+    run_ms(20);
+    k = beh.proposals;
+    r0 = beh.recalls;
+    run_ms(3000);
+    check("Memory: one note and nothing remembered: silence", beh.proposals == k && beh.recalls == r0 &&
+          beh.step == 0u);
+    reset();
+}
 static void behaviour_tests(void)
 {
     static uint32_t a[128], b[128];
@@ -932,6 +977,7 @@ int main(int argc, char **argv)
     model_tests();
     lifecycle_fuzz();
     behaviour_tests();
+    memory_tests();
     primitive_tests();
     synaptic_tests();
     c1_jobs = 0;
