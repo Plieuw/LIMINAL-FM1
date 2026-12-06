@@ -258,12 +258,14 @@ static void voice_block(voice_t *v, uint32_t *cinc, uint32_t *minc, int32_t *idx
 {
     int32_t j, m, dev;
     if (blk.mode != MODE_MATRIX || blk.morph_active || v->morph_active) {
+        uint32_t moving = 0;
         voice_targets(v);
-        v->morph_active = blk.morph_active;
-        for (j = 1; j < ND; j++) {               /* glide: a quarter of the way a block (~3 ms), at least a step */
+        for (j = 1; j < ND; j++) {               /* bounded glide: momentary controls return smoothly to base */
             int32_t d = v->tgt[j] - v->dim[j];
             v->dim[j] += (int16_t)((d + (d > 0 ? 3 : d < 0 ? -3 : 0)) / 4);
+            moving |= d > 1 || d < -1;
         }
+        v->morph_active = blk.mode == MODE_MATRIX && (blk.morph_active || moving);
     }
     v->lfo_ph += LFO_INC;
     if (blk.ch->motion_chaos) {                  /* CHAOS: a leaky random walk instead of the sine */
