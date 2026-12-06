@@ -1173,41 +1173,40 @@ static void fake_held_send(const uint8_t *on)   /* the peer's HELD: the notes it
 }
 static int fake_says_held(uint32_t n) { return n >= HELD_LO && (fake_held[(n - HELD_LO) / 7u] >> ((n - HELD_LO) % 7u) & 1u); }
 
-static void held_tests(void)                     /* (inside synaptic_tests: the two nodes linked) */
+static void held_tests(void)                     /* remote note lifecycle is deliberately not a local gate source */
 {
     static uint8_t on[128];
-    uint32_t i, e0, rnd = 12345u, stuck = 0, wrong = 0;
+    uint32_t i, e0, rnd = 12345u, wrong = 0;
     memset(on, 0, sizeof on);
     synth_kill();
     memset(ev_held, 0, sizeof ev_held);
-    fake_play(SN_NOTE_ON, 70, 100);              /* its note off never comes */
-    run_ms(20);
     e0 = syn_held_ends;
+    fake_play(SN_NOTE_ON, 70, 100);              /* a peer's note must not open a local gate */
+    run_ms(20);
+    fake_held_send(on);                          /* nor can a remote HELD create/release one */
+    run_ms(20);
     fake_held_send(on);
     run_ms(20);
-    check("HELD: a note heard on, missing once from the peer's HELD, still sounds", held() == 1u);
-    fake_held_send(on);
-    run_ms(20);
-    check("... missing twice: it ends, as if its note off had come", held() == 0u && syn_held_ends == e0 + 1u);
+    check("BLE note and HELD ingress never creates a local voice", held() == 0u &&
+          syn_held_ends == e0 && !ev_held[70]);
     on[72] = 1;
     fake_play(SN_NOTE_ON, 72, 100);
     for (i = 0; i < 4u; i++) {
         fake_held_send(on);
         run_ms(20);
     }
-    check("... a note in every HELD keeps sounding", held() == 1u);
+    check("a remote HELD snapshot cannot hold or retrigger a local note", held() == 0u && !ev_held[72]);
     fake_play(SN_NOTE_OFF, 72, 0);
     on[72] = 0;
     run_ms(20);
-    memset(fake_held, 0, sizeof fake_held);      /* this node's HELD: its key while held, then not */
+    memset(fake_held, 0, sizeof fake_held);
     fm1_in.notes = 1u << key_of_c4();
     run_ms(600);
-    check("... this node's HELD names its held key (C4)", fake_says_held(60));
+    check("local keyboard HELD still reports its held key (C4)", fake_says_held(60));
     fm1_in.notes = 0;
     run_ms(600);
-    check("... and not once it is let go", !fake_says_held(60));
-    e0 = syn_held_ends;
-    for (i = 0; i < 400u; i++) {                 /* a lossy link: a fifth of the note offs lost, HELD as it is */
+    check("local keyboard HELD clears when the key is released", !fake_says_held(60));
+    for (i = 0; i < 400u; i++) {                 /* lossy remote note/HELD traffic remains inert */
         uint32_t n = 40u + (rnd >> 8) % 40u;
         rnd = rnd * 1103515245u + 12345u;
         if (!on[n]) {
@@ -1222,7 +1221,7 @@ static void held_tests(void)                     /* (inside synaptic_tests: the 
         if (i % 64u == 63u)
             fake_held_send(on);
     }
-    for (i = 0; i < 128u; i++)                   /* (the peer lets go of the rest; some of these offs lost too) */
+    for (i = 0; i < 128u; i++)
         if (on[i]) {
             on[i] = 0;
             rnd = rnd * 1103515245u + 12345u;
@@ -1233,19 +1232,18 @@ static void held_tests(void)                     /* (inside synaptic_tests: the 
         fake_held_send(on);
         run_ms(500);
     }
-    stuck = held();
     for (i = 0; i < 128u; i++)
         wrong += ev_held[i] != 0u;
-    check("... a lossy link (a fifth of the note offs lost): nothing hangs after HELD", stuck == 0u && wrong == 0u &&
-          syn_held_ends - e0 >= 10u);
+    check("lossy remote note lifecycle traffic never leaves a hanging local voice",
+          held() == 0u && wrong == 0u && syn_held_ends == e0);
     memset(fake_got, 0, sizeof fake_got);
     fm1_in.notes = 1u << key_of_c4();
     run_ms(20);
-    keys_panic_req = 1;                          /* (everything here ends) */
+    keys_panic_req = 1;
     run_ms(20);
     fm1_in.notes = 0;
     run_ms(20);
-    check("ALL OFF here: the peer is told (its copies of our notes end)", fake_got[SN_ALL_OFF] == 1);
+    check("local ALL OFF is still sent to the peer", fake_got[SN_ALL_OFF] == 1);
     synth_kill();
     memset(ev_held, 0, sizeof ev_held);
 }
