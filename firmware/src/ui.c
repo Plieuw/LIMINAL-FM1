@@ -893,7 +893,7 @@ static void world_manuscript(void)
         int32_t x, h, top, mid, spread, side, bud;
         uint16_t stem, leaf;
         if (vo->stage == ST_OFF) continue;
-        x = clamp(28 + note_x(vo->note) * 145 / 239, 29, 176);
+        x = clamp(34 + note_x(vo->note) * 130 / 239, 34, 164);
         h = 9 + (int32_t)(vo->env >> 16) * 35 / 256;
         top = 69 - h;
         mid = top + h / 2;
@@ -924,7 +924,7 @@ static void world_manuscript(void)
     cv_line(176, 71, 176, 75, T_MID);
     for (k = 0; k < NVOICE; k++)
         if (voice[k].stage != ST_OFF) {
-            int32_t x = clamp(28 + note_x(voice[k].note) * 145 / 239, 29, 176);
+            int32_t x = clamp(34 + note_x(voice[k].note) * 130 / 239, 34, 164);
             cv_line(x, 70, x, 73, T_THEME);
         }
 
