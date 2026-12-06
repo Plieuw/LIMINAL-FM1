@@ -1,5 +1,7 @@
 # LIMINAL
 
+> Shared folio source of truth: [LIMINAL — Voynich Folio Atlas](docs/architecture/LIMINAL_VOYNICH_FOLIO_ATLAS.md).
+
 **An experimental instrument firmware for the M-VAVE FM-1**, by **plieuwski**. LIMINAL turns the keyboard into a
 *Morphic Keyboard*: one key press can drive pitch, timbre, motion, rhythm and space at once
 (the concept: [docs/LIMINAL_Morphic_Keyboard_Werkdocument.pdf](docs/LIMINAL_Morphic_Keyboard_Werkdocument.pdf)).
