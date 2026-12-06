@@ -12,6 +12,7 @@
  */
 #include "ble/ble.h"
 #include "ble/ble_util.h"
+#include "ble_influence.h"
 #if FELUCCA_BLE_RUNTIME
 #include "ble/ble_scan.h"
 static void ble_app_audio_hold(int hold); /* implemented after audio.c in main.c */
@@ -60,6 +61,7 @@ static struct ble_scan_tab ba_scan BLE_POOL;
 static struct ble_peer ba_peer BLE_POOL; /* last peer selected by the user; RAM-only */
 static uint8_t ba_peer_valid, ba_reconnect;
 static uint32_t ba_reconnect_at;
+static uint8_t ba_place_addr[6], ba_place_rand, ba_place_valid; /* explicit, RAM-only PLACE selection */
 #endif
 #endif
 
@@ -76,6 +78,8 @@ void ble_app_init(void)
     ble_zero((uint8_t *)&ba_peer, sizeof ba_peer);
     ba_peer_valid = ba_reconnect = 0u;
     ba_reconnect_at = 0u;
+    ble_zero(ba_place_addr, sizeof ba_place_addr);
+    ba_place_rand = ba_place_valid = 0u;
 #endif
 #endif
 }
@@ -247,21 +251,15 @@ static void ble_app_poll(void)
         uint32_t pkt = ba_in[at].pkt;
         uint32_t when_ms = ba_in[at].when_ms;
         uint32_t cin = pkt & 15u;
-        uint32_t st = (pkt >> 8) & 255u;
         bai_r++;
         if (cin >= 4u && cin <= 7u) {           /* SysEx (SYNAPTIC) */
             uint32_t k, nb = cin == 4u || cin == 7u ? 3u : cin == 6u ? 2u : 1u;
             for (k = 0; k < nb; k++)
                 ba_sx_byte((uint8_t)(pkt >> (8u * (k + 1u))));
-        } else if (cin >= 8u && cin <= 0xEu && (st >> 4) == cin) {
-            uint32_t ch = st & 15u;
-            uint32_t note = (pkt >> 16) & 127u;
-            if (cin == 9u && ((pkt >> 24) & 127u))
-                ba_held[ch][note >> 3] |= (uint8_t)(1u << (note & 7u));
-            else if (cin == 8u || cin == 9u)
-                ba_held[ch][note >> 3] &= (uint8_t)~(1u << (note & 7u));
-            if (!midi_enqueue_at(pkt, 3u, when_ms))
-                midi_in_overflow = 1;
+        } else if (ble_influence_is_channel_voice(pkt)) {
+            /* Deliberately dropped: no BLE channel voice may enter midi_in_q.
+               Dedicated TONE/TIME/PLACE adapters will be separately opt-in. */
+            (void)when_ms;
         }
     }
 
@@ -478,6 +476,67 @@ int ble_app_scan_device(uint8_t index, char name[24], int *rssi)
 #endif
 }
 
+uint8_t ble_app_presence_count(void)
+{
+#if BLE_CENTRAL
+    uint8_t idx[BLE_SCAN_N];
+    return (uint8_t)(ba_up ? ble_scan_presence_list(&ba_scan, idx) : 0u);
+#else
+    return 0u;
+#endif
+}
+
+int ble_app_presence_device(uint8_t index, char name[24], uint8_t *strength,
+                            uint8_t *confidence, uint32_t *age_ms, int *selected)
+{
+#if BLE_CENTRAL
+    uint8_t idx[BLE_SCAN_N];
+    uint32_t n = ba_up ? ble_scan_presence_list(&ba_scan, idx) : 0u, k;
+    const struct ble_found *e;
+    if (index >= n)
+        return -1;
+    e = &ba_scan.e[idx[index]];
+    if (name) {
+        for (k = 0; k < 23u && e->name[k]; k++)
+            name[k] = e->name[k];
+        name[k] = 0;
+    }
+    if (strength) *strength = e->strength;
+    if (confidence) *confidence = e->confidence;
+    if (age_ms) *age_ms = fm1_ms - e->seen_ms;
+    if (selected)
+        *selected = ba_place_valid && ba_place_rand == e->addr_rand &&
+                    ble_eq(ba_place_addr, e->addr, 6u);
+    return 0;
+#else
+    (void)index; if (name) name[0] = 0;
+    if (strength) *strength = 0u; if (confidence) *confidence = 0u;
+    if (age_ms) *age_ms = 0u; if (selected) *selected = 0;
+    return -1;
+#endif
+}
+
+int ble_app_presence_select(int index)
+{
+#if BLE_CENTRAL
+    uint8_t idx[BLE_SCAN_N];
+    uint32_t n = ba_up ? ble_scan_presence_list(&ba_scan, idx) : 0u;
+    if (index < 0) {
+        ba_place_valid = 0u;
+        return 0;
+    }
+    if ((uint32_t)index >= n)
+        return -1;
+    ble_cpy(ba_place_addr, ba_scan.e[idx[index]].addr, 6u);
+    ba_place_rand = ba_scan.e[idx[index]].addr_rand;
+    ba_place_valid = 1u;
+    return 0;
+#else
+    (void)index;
+    return -1;
+#endif
+}
+
 int ble_app_connect(uint8_t index)
 {
 #if BLE_CENTRAL
@@ -608,6 +667,12 @@ int ble_app_scan_start(void) { return -1; }
 uint8_t ble_app_scan_count(void) { return 0u; }
 int ble_app_scan_device(uint8_t index, char name[24], int *rssi)
 { (void)index; if (name) name[0] = 0; if (rssi) *rssi = 0; return -1; }
+uint8_t ble_app_presence_count(void) { return 0u; }
+int ble_app_presence_device(uint8_t index, char name[24], uint8_t *strength,
+                            uint8_t *confidence, uint32_t *age_ms, int *selected)
+{ (void)index; if (name) name[0] = 0; if (strength) *strength = 0u;
+  if (confidence) *confidence = 0u; if (age_ms) *age_ms = 0u; if (selected) *selected = 0; return -1; }
+int ble_app_presence_select(int index) { (void)index; return -1; }
 int ble_app_connect(uint8_t index) { (void)index; return -1; }
 void ble_app_disconnect(void) {}
 #endif
