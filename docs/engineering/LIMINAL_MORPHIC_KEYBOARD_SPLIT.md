@@ -195,3 +195,7 @@ The Morphic Keyboard's external expression and multi-device collaboration are de
 - [LIMINAL — The Open Instrument Network](../architecture/LIMINAL_OPEN_INSTRUMENT_NETWORK.md)
 
 That document defines the transport-independent event layer, USB-device / USB-host / BLE-MIDI routes, the input-only TRS boundary, peer collaboration, musical memory rules, and implementation phases. The Morphic Keyboard remains fully functional locally when no output transport is connected.
+
+## 10. Graphical implementation blueprint
+
+The display and LED expression of the 12+15 Morphic Keyboard is specified in [LIMINAL_MORPHIC_KEYBOARD_VISUAL_BLUEPRINT.md](LIMINAL_MORPHIC_KEYBOARD_VISUAL_BLUEPRINT.md). This blueprint is the visual implementation contract for all four worlds. It explicitly distinguishes the current 27-note firmware behaviour from the intended split, so the UI must not imply that the split is live before the event, model and LED paths are implemented and tested.
