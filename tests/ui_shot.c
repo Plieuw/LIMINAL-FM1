@@ -207,6 +207,7 @@ int main(int argc, char **argv)
     run_ms(800);
     {   /* The Musical Memory Garden: the same saved phrase in each world grammar. */
         static const uint8_t mn[4] = {48, 55, 60, 67};
+        static const uint16_t ml[4] = {120, 260, 480, 900};
         uint32_t i;
         char name[40];
         memset(&beh_mem, 0, sizeof beh_mem);
@@ -214,7 +215,7 @@ int main(int argc, char **argv)
         for (i = 0; i < 4u; i++) {
             beh_mem.note[i] = mn[i];
             beh_mem.at[i] = (uint16_t)(i * 320u);
-            beh_mem.len[i] = 220u;
+            beh_mem.len[i] = ml[i];
         }
         synth_kill();
         for (ch = 0; ch < 3u; ch++) {
