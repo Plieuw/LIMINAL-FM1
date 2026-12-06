@@ -75,6 +75,11 @@ static uint32_t fl_jedec(void) { return 0xB36014u; }
 static int fl_id_ok(uint32_t id) { return id == 0x856014u || id == 0xB36014u; }
 static int fl_emulated(void) { return 0; }
 #define FL_FAR(f) fl_jedec
+#ifdef SHOT_BLE
+#define SHOT_PRESENCE 2u
+#else
+#define SHOT_PRESENCE 0u
+#endif
 #ifdef SHOT_BLE                                  /* (the BLE build's NETWORK view: a fake HOST with two devices) */
 #define FELUCCA_BLE_RUNTIME 1
 static uint8_t fake_mode = BLE_APP_HOST, fake_st = BLE_APP_ST_READY;
@@ -85,7 +90,7 @@ uint8_t ble_app_status(void) { return fake_st; }
 int ble_app_scan_start(void) { return 0; }
 uint8_t ble_app_scan_count(void) { return 2u; }
 int ble_app_scan_device(uint8_t index, char name[24], int *rssi)
-{ str_cpy(name, index ? "WIDI MASTER" : "LIMINAL FM-1", 24); *rssi = -60; return 0; }
+{ if (name) str_cpy(name, index ? "WIDI MASTER" : "LIMINAL FM-1", 24); if (rssi) *rssi = -60; return 0; }   /* (NULL allowed, as ble_app.c) */
 int ble_app_connect(uint8_t index) { (void)index; return 0; }
 void ble_app_disconnect(void) {}
 void ble_app_task(void) {}
@@ -101,6 +106,17 @@ int ble_app_connect(uint8_t index) { (void)index; return -1; }
 void ble_app_disconnect(void) {}
 void ble_app_task(void) {}
 #endif
+/* (BLE presence, from the bluetooth-folio branch: two presences in the BLE shot, none otherwise) */
+uint8_t ble_app_presence_count(void) { return SHOT_PRESENCE; }
+int ble_app_presence_device(uint8_t index, char name[24], uint8_t *strength, uint8_t *confidence, uint32_t *age_ms,
+                            int *selected)
+{
+    if (index >= SHOT_PRESENCE) { name[0] = 0; return -1; }
+    str_cpy(name, index ? "WIDI MASTER" : "LIMINAL FM-1", 24);
+    *strength = index ? 90u : 180u; *confidence = 200u; *age_ms = 500u; *selected = index == 0u;
+    return 0;
+}
+int ble_app_presence_select(int index) { return index < (int)SHOT_PRESENCE ? index : -1; }
 int ble_app_sysex_send(const uint8_t *b, uint32_t n) { (void)b; (void)n; return -1; }
 int ble_app_sysex_take(uint8_t *b, uint32_t max) { (void)b; (void)max; return 0; }
 static uint32_t fm1_ticks(void) { return 12345u; }

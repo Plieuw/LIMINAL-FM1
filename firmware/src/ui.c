@@ -419,12 +419,13 @@ static void draw_network(void)                   /* shared live folio: MIDI link
     uint32_t age = 0;
     int selected = 0;
     cv_begin(240, 116, T_BG);
-    cv_text(8, 4, &AF_S, "LIMINAL  /  NETWORK FOLIO", T_THEME);
-    cv_text_r(232, 4, &AF_S, "PLACE / PRESETS", T_ACCENT, T_BG);
+    cv_text(8, 4, &AF_S, "LIMINAL  /  NETWORK", T_THEME);
+    cv_text_r(232, 4, &AF_S, "PLACE", T_ACCENT, T_BG);   /* (the left title is 190 px: one word fits) */
 #if !FELUCCA_BLE_RUNTIME
     cv_text(ink_in(&AF_M, "NO BLE IN THIS BUILD", 240), 40, &AF_M, "NO BLE IN THIS BUILD", T_TEXT);
     cv_text(ink_in(&AF_S, "INSTALL LIMINAL-BLE.FWSC", 240), 64, &AF_S, "INSTALL LIMINAL-BLE.FWSC", T_MID);
     (void)st; (void)n; (void)pn; (void)i; (void)b; (void)name; (void)val;
+    (void)strength; (void)confidence; (void)age; (void)selected;
 #else
     /* Six small orbit positions share the manuscript's central folio. Their radius is relative signal only,
        never a claim about physical direction or metres. */
@@ -458,7 +459,7 @@ static void draw_network(void)                   /* shared live folio: MIDI link
             (void)ble_app_presence_device(net_place_cursor, name, &strength, &confidence, &age, &selected);
             str_cpy(b, selected ? "ORBIT  " : "UNCLAIMED  ", sizeof b);
             ui_cat(b, sizeof b, name[0] ? name : "ANONYMOUS");
-            cv_text(ink_in(&AF_S, b, 240), 72, &AF_S, b, selected ? T_ACCENT : T_TEXT);
+            cv_text(ink_in(&AF_S, b, 240), 67, &AF_S, b, selected ? T_ACCENT : T_TEXT);
             str_cpy(b, "SIGNAL ", sizeof b);
             fmt_int(val[0], (int32_t)(strength * 100u / 255u)); ui_cat(b, sizeof b, val[0]);
             ui_cat(b, sizeof b, "%  CONF ");
@@ -466,7 +467,7 @@ static void draw_network(void)                   /* shared live folio: MIDI link
             ui_cat(b, sizeof b, "%  AGE ");
             fmt_int(val[0], (int32_t)(age / 100u) / 10); ui_cat(b, sizeof b, val[0]);
             ui_cat(b, sizeof b, "s");
-            cv_text(ink_in(&AF_S, b, 240), 84, &AF_S, b, T_MID);
+            cv_text(ink_in(&AF_S, b, 240), 79, &AF_S, b, T_MID);
         } else {
             cv_text(ink_in(&AF_S, "NO PRESENCE YET  /  TURN K2 TO SCAN", 240), 72, &AF_S,
                     "NO PRESENCE YET  /  TURN K2 TO SCAN", T_MID);
@@ -474,7 +475,7 @@ static void draw_network(void)                   /* shared live folio: MIDI link
     }
     {
         uint32_t k;
-        static const char *const LBL[4] = {"K1 MODE", "K2 SCAN", "K3 MIDI PEER", "K4 LINK"};
+        static const char *const LBL[4] = {"K1 MODE", "K2 SCAN", "K3 PEER", "K4 LINK"};
         str_cpy(val[0], ROLE_NAME[ble_app_mode() % 3u], sizeof val[0]);
         str_cpy(val[1], st == BLE_APP_ST_SCANNING ? "SCANNING" : "START", sizeof val[1]);
         if (n) {
@@ -484,9 +485,18 @@ static void draw_network(void)                   /* shared live folio: MIDI link
         } else str_cpy(val[2], "NONE", sizeof val[2]);
         str_cpy(val[3], BLE_ST_NAME[st < 7u ? st : 6u], sizeof val[3]);
         for (k = 0; k < 4u; k++) {
-            int32_t x = (int32_t)(k & 1u) * 120, y = 96 + (int32_t)(k >> 1) * 10;
-            cv_text(x + 6, y, &AF_S, LBL[k], T_MID);
-            cv_text(x + 65, y, &AF_S, val[k], k == 3u && st == BLE_APP_ST_READY ? T_THEME : T_TEXT);
+            int32_t x = (int32_t)(k & 1u) * 120, y = 91 + (int32_t)(k >> 1) * 12;   /* (AF_S: 12 px a row; 116 tall) */
+            cv_text(x + 4, y, &AF_S, LBL[k], T_MID);
+            {   /* (a long name is cut to the room left of it, with a dot) */
+                int32_t room = 112 - 6 - text_w(&AF_S, LBL[k]);
+                uint32_t len = 0;
+                while (val[k][len]) len++;
+                while (len > 1u && text_w(&AF_S, val[k]) > room) {
+                    val[k][--len] = 0;
+                    val[k][len - 1u] = '.';
+                }
+            }
+            cv_text_r(x + 116, y, &AF_S, val[k], k == 3u && st == BLE_APP_ST_READY ? T_THEME : T_TEXT, T_BG);
         }
     }
 #endif
