@@ -159,8 +159,18 @@ BLE_API void ble_scan_add(struct ble_scan_tab *t, const uint8_t *pdu, uint32_t l
     e = &t->e[i];
     t->kept++;
     e->seen_ms = now_ms;
-    if (rssi)
+    if (rssi) {
+        uint32_t sample = ble_scan_strength(rssi);
         e->rssi = rssi;
+        if (!e->confidence)
+            e->strength = (uint8_t)sample;
+        else
+            e->strength = (uint8_t)((int32_t)e->strength +
+                                    ((int32_t)sample - (int32_t)e->strength) / 4);
+        e->confidence = (uint8_t)(e->confidence > 223u ? 255u : e->confidence + 32u);
+    } else if (e->confidence < 255u) {
+        e->confidence = (uint8_t)(e->confidence + 1u);
+    }
     if (e->hits < 255u)
         e->hits++;
     if (ad.name_type && (ad.name_type == 0x09u || e->name_type != 0x09u)) {
@@ -200,6 +210,7 @@ BLE_API void ble_scan_age(struct ble_scan_tab *t, uint32_t now_ms)
             continue;
         }
         e->hits = (uint8_t)((e->hits + 1u) / 2u);
+        e->confidence = e->confidence > 24u ? (uint8_t)(e->confidence - 24u) : 0u;
     }
 }
 
@@ -247,13 +258,13 @@ BLE_API uint32_t ble_scan_presence_bars(const struct ble_scan_tab *t, uint32_t i
         if (!t->e[idx[k]].rssi)
             by_rssi = 0;
     for (k = 0; k < n; k++) {
-        m = by_rssi ? ble_scan_strength(t->e[idx[k]].rssi) : t->e[idx[k]].hits;
+        m = by_rssi ? t->e[idx[k]].strength : t->e[idx[k]].hits;
         lo = m < lo ? m : lo;
         hi = m > hi ? m : hi;
     }
     if (hi == lo)
         return 3;
-    m = by_rssi ? ble_scan_strength(t->e[i].rssi) : t->e[i].hits;
+    m = by_rssi ? t->e[i].strength : t->e[i].hits;
     return 1u + (2u * (m - lo) + (hi - lo) / 2u) / (hi - lo);
 }
 
