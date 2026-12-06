@@ -133,6 +133,10 @@ The source-audited [Physical Control Audit & UI Reframe](docs/engineering/LIMINA
 The complete creative assignment of every physical FM-1 control — while preserving the familiar workflow — is documented in [LIMINAL — THE PHYSICAL INSTRUMENT](docs/LIMINAL_PHYSICAL_INTERFACE_CRAYON.md).
 
 
+## Usability & living folio UI
+
+The practical [Usability & Living Folio UI Specification](docs/engineering/LIMINAL_USABILITY_LIVING_FOLIO_SPEC.md) defines the PLAY / SHAPE / EXPLORE experience layers, persistent 240×240 layout, Voynich navigation, unified screen/LED/encoder feedback, and bounded musical memory. It is the next UI implementation brief; it does not claim these features are already implemented.
+
 ## Core concept — the living Voynich codex
 
 The shared [LIMINAL Core Concept](docs/engineering/LIMINAL_CORE_CONCEPT.md) defines the instrument as a living, Voynich-inspired musical codex. It separates musical reality, the six Voynich-inspired musical grammars and the four existing visual lenses (CONSTELLATION, ORGANISM, TERRAIN and MANUSCRIPT), so the manuscript identity deepens the experience without creating a maze of new screens.
