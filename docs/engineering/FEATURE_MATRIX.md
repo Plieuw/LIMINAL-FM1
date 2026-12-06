@@ -30,3 +30,4 @@ Labels: **PROPOSED** (an idea), **IMPLEMENTED** (code present), **HOST-TESTED** 
 | Crossbreeding (phase 7): HYBRID under PRESETS, bred from the last two species played (genes: coupling rows whole, envelope/levels halfway, the rest from one parent); parents saved (LIM3 v0.7) | HOST-TESTED | liminal_test breed_tests (deterministic, genes, all 90 pairs in range, two cores bit for bit); ui_shot (parents, PRESETS, SAVE) | no new DSP: costs what its parents cost |
 | Musical Memory beyond one motif (lineage garden, crossbreeding with a peer) | PROPOSED | | — |
 | Multiple BLE links, GATT control plane | PROPOSED | | — |
+| Morphic Keyboard split (UI agent, branch ui/voynich-codex): 12 pitch keys + 15 momentary gesture keys (5 dimensions x ROOT/GROW/BLOOM), CC 16..20 out | HOST-TESTED | liminal_test: gesture priority, CC values, offsets glide back, models in one octave | to play on the FM-1 (a change of the physical layout) |

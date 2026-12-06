@@ -24,6 +24,15 @@ rimpeling, ORGANISM: een knop op het membraan, TERRAIN: een puls uit de grond). 
 (accent), een andere LIMINAL (wit) of het instrument zelf (echo, tak, voorstel van de Behaviour Engine: themakleur).
 Bij CPU-druk verdwijnen deze sporen als eerste.
 
+## Het klavier: één octaaf + het Morphic-veld (v0.10)
+
+- **De onderste 12 toetsen** spelen noten: één chromatisch octaaf (F tot E), te verschuiven met OCT− / OCT+.
+- **De bovenste 15 toetsen** spelen geen noten: het zijn vijf groepjes van drie die zolang je ze vasthoudt een dimensie
+  opduwen: MATERIE (klank), LEVEN (beweging), PULSE (ritme), WERELD (ruimte) en VERBINDING (koppeling). In elk groepje
+  is de eerste toets licht (ROOT), de tweede meer (GROW), de derde het meest (BLOOM); de sterkste die je vasthoudt telt.
+  Loslaten glijdt terug naar wat de knoppen zeggen; SAVE bewaart alleen de knopstanden. Op USB MIDI gaan ze uit als
+  CC 16..20 (0, 32, 80, 127).
+
 ## Bediening
 
 | Knop | Wat |
@@ -50,8 +59,8 @@ Bij CPU-druk verdwijnen deze sporen als eerste.
 - **SPACE**: links .. rechts.
 
 Een karakter bepaalt de niveaus, de **koppelingen** (bijv. bij ORGANISM: hogere noten helderder, helderheid geeft
-beweging), de verhouding van de operators, de envelope, de modus en welke toetsen welke dimensies sturen (MATRIX: lage
-toetsen klank, midden beweging en plaats, hoog ritme).
+beweging), de verhouding van de operators, de envelope, de modus. (Sinds v0.10 spelen alle nottoetsen alle dimensies; de
+bovenste toetsen sturen ze apart, zie hierboven.)
 
 **Werelden als Species** (blauwdruk §3.3): HERBARIUM (groei: noten vertakken, toonhoogte opent het spectrum, getoond
 als ORGANISM), TESLA (gekoppelde elektrische resonantie: een inharmonische operatorverhouding, helder en onrustig,
@@ -88,8 +97,8 @@ voorstellen werken daarmee verder. Zonder onthouden motief gebeurt er na één n
   samen.
 - **MYCELIUM**: een noot groeit: na elke aanslag volgen drie takken (tertsen en kwinten), elk zachter en korter.
 - **FLUX**: één doorlopende stem: een nieuwe toets laat de klinkende noot ernaartoe glijden, loslaten glijdt terug.
-- **TOTEM**: toetsen zijn objecten die blijven: lage toetsen (F3..C#4) een drone, middelste (D4..A#4) een ritmecel,
-  hoge (B4..G5) een akkoord. Nog een keer drukken stopt het object. De lampjes van lopende objecten branden.
+- **TOTEM**: toetsen zijn objecten die blijven: de toetsen 1-4 van het octaaf een drone, 5-8 een ritmecel, 9-12 een
+  akkoord. Nog een keer drukken stopt het object. De lampjes van lopende objecten branden.
 
 ## Visuele werelden (HOME + SELECT)
 
