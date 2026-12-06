@@ -237,7 +237,7 @@ static uint32_t pulses_per_s(void)
 
 static void morphic_tests(void)
 {
-    uint32_t k;
+    uint32_t k, midi_usb_saved = sys.midi_usb;
     int32_t lpk, rpk;
     voice_t *v;
     reset();
@@ -322,7 +322,7 @@ static void morphic_tests(void)
 
     /* Momentary control gestures: per-triad priority and Yamaha-inspired assignable CC values. */
     reset();
-    sys.midi_usb = 2u;
+    sys.midi_usb = (midi_usb_saved & 1u) | 2u; /* enable TX without disabling the existing USB-MIDI RX test route */
     sys.midi_tx = 0u;
     fm1_in.notes = 1u << 12;                       /* MATERIE ROOT */
     run_ms(5);
@@ -341,7 +341,7 @@ static void morphic_tests(void)
     run_ms(5);
     check("releasing the final depth sends CC16 value 0",
           morphic_depth[0] == 0u && ((out_log[3] >> 24) & 127u) == 0u && out_n == 4u);
-    sys.midi_usb = 0u;
+    sys.midi_usb = midi_usb_saved;
 
     /* The gesture offsets sounding MATRIX voices without changing their saved base level. */
     reset();
