@@ -688,7 +688,8 @@ static uint16_t mark_ink(uint32_t k, uint32_t age)
 static int32_t note_x(uint32_t note)            /* a note's place across the screen (the keyboard's range) */
 {
     int32_t lo = KEY_BASE_NOTE + 12 * sys.octave;
-    return clamp(((int32_t)note - lo) * 239 / 11, 0, 239);
+    int32_t width = fx_layer ? 177 : 239;
+    return clamp(((int32_t)note - lo) * width / 11, 0, width);
 }
 
 static void canvas_marks(void)                   /* (after the world: on top of it) */
@@ -753,7 +754,7 @@ static void canvas_memory(void)
         if (beh_mem.at[i] > span)
             span = beh_mem.at[i];
     for (i = 0; i < beh_mem.n && i < 8u; i++) {
-        int32_t x = 10 + (int32_t)((uint32_t)beh_mem.at[i] * 220u / span);
+        int32_t x = 10 + (int32_t)((uint32_t)beh_mem.at[i] * (fx_layer ? 166u : 220u) / span);
         int32_t y = clamp(72 - ((int32_t)beh_mem.note[i] - 24) * 64 / 84, 5, 72);
         int32_t dur = clamp(((int32_t)beh_mem.len[i] + 199) / 200, 1, 10);
         if (sys.world == 1u) {                 /* ORGANISM: durations become bud size; phrase order becomes a branch */
@@ -813,7 +814,7 @@ static void world_constellation(void)            /* every voice where it is: acr
         if (vo->stage == ST_OFF)
             continue;
         e = vo->env >> 16;                       /* 0..256 */
-        x = 6 + vo->dim[D_SPACE] * 228 / 127;
+        x = 6 + vo->dim[D_SPACE] * (fx_layer ? 150 : 228) / 127;
         y = 74 - ((int32_t)vo->note - 24) * 68 / 84;
         y = clamp(y, 4, 76);
         r = 1 + e * 5 / 256;
@@ -873,8 +874,10 @@ static void world_terrain(void)                  /* the notes as places: the key
     int32_t x, lo = KEY_BASE_NOTE + 12 * sys.octave, hi = lo + (int32_t)NKEYS - 1;
     uint32_t k;
     int32_t st = synth_pressure ? 4 : 2;         /* (under CPU pressure: coarser) */
-    for (x = 0; x < 240; x += st) {
-        int32_t h = 0, nx = lo * 16 + x * (hi - lo) * 16 / 239;   /* (the note at x, x 16) */
+    {
+        int32_t width = fx_layer ? 178 : 240;
+        for (x = 0; x < width; x += st) {
+        int32_t h = 0, nx = lo * 16 + x * (hi - lo) * 16 / (width - 1);   /* (the note at x, x 16) */
         for (k = 0; k < NVOICE; k++) {
             const voice_t *vo = &voice[k];
             int32_t d, w;
@@ -891,6 +894,7 @@ static void world_terrain(void)                  /* the notes as places: the key
             cv_rect(x, 76 - h, st, h, T_SEL);
         cv_pset(x, 76 - h, T_THEME);
         cv_pset(x + 1, 76 - h, T_THEME);
+        }
     }
     /* Held-key state is rendered once by draw_key_register() across every visual lens. */
 }
@@ -1246,11 +1250,12 @@ static void draw_bottom(void)                    /* rows 116 .. 239 */
         world_manuscript();
     else
         world_constellation();
-    draw_fx_overlay();                         /* the same FX truth overlays every visual lens */
-    draw_acoustic_signature();
+    if (!fx_layer)
+        draw_acoustic_signature();              /* FX owns the narrow right margin while its diagram is open */
     canvas_memory();                           /* the remembered phrase: a quiet trace in the current world */
     canvas_take();
     canvas_marks();
+    draw_fx_overlay();                         /* after the world and history: the same FX truth in every lens */
     draw_key_register();                        /* persistent reference to the real Morphic Keyboard */
     if (sys.last_note < 128u)
         note_name(b, sys.last_note);
