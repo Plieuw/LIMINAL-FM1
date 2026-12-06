@@ -40,7 +40,8 @@ struct ble_found {
     uint8_t addr[6];                     /* AdvA, least significant octet first */
     uint8_t name_type;                   /* the best name heard: 0x09 over 0x08 */
     char name[BLE_NAME_MAX + 1u];        /* Latin-1, terminated */
-    uint16_t rssi;                       /* the engine's last RSSI word (HW §3 RSSI2), 0: none */
+    uint16_t rssi;                       /* last RSSI2 word (HW §3), 0: none */
+    uint8_t strength, confidence;       /* filtered relative signal 0..255; report confidence 0..255 */
     uint8_t hits;                        /* reports heard lately (halved every age pass): the signal without RSSI */
     uint32_t seen_ms, order;             /* last heard; when first listed (the list's order) */
 };
