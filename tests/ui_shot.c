@@ -269,10 +269,10 @@ int main(int argc, char **argv)
                     synth_note_on(60, 100, ZONE_ALL);
                     run_ms(300);
                     ui_force = 1; fm1_ms += 40u; ui_draw();
-                    hidden = region_hash(181u, 126u, 59u, 64u);
+                    hidden = region_hash(181u, 10u, 59u, 64u);
                     fx_layer = 1;
                     ui_force = 1; fm1_ms += 40u; ui_draw();
-                    visible = region_hash(181u, 126u, 59u, 64u);
+                    visible = region_hash(181u, 10u, 59u, 64u);
                     all_lenses &= hidden != visible;
                     snprintf(name, sizeof name, "19_fx_%s_%s", FX_NAME[org], lens[world]);
                     shot(dir, name, 1);
