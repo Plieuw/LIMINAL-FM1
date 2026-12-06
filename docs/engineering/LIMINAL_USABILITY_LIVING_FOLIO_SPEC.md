@@ -1,5 +1,7 @@
 # LIMINAL — Usability & Living Folio UI Specification
 
+> Shared folio source of truth: [LIMINAL — Voynich Folio Atlas](../architecture/LIMINAL_VOYNICH_FOLIO_ATLAS.md).
+
 **Status:** design specification for the next UI implementation pass. This is not a claim that all described behaviours are implemented or hardware-validated.  
 **Target:** M-VAVE FM-1, 240×240 display, physical Morphic Keyboard, existing encoder/button/LED inputs.  
 **Design goal:** make LIMINAL immediately playable and progressively discoverable while deriving its visual language from actual Voynich MS 408 folios.
