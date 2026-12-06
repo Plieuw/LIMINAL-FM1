@@ -18,21 +18,26 @@ Core rule:
 
 The experience should be playful, immersive, curious, liminal, artistic and joyful—not a conventional synth interface with decorative animations.
 
-## 2. Four connected UI worlds
+## 2. Architecture: musical reality, grammars and visual lenses
 
-Treat these as complementary views of one instrument, not four unrelated skins.
+Follow [`LIMINAL_CORE_CONCEPT.md`](LIMINAL_CORE_CONCEPT.md) and [`LIMINAL_VOYNICH_WORLD_FAMILY.md`](../LIMINAL_VOYNICH_WORLD_FAMILY.md). These are three distinct layers of one instrument, not a set of additional menus.
 
-### HERBARIUM / MANUSCRIPT
-A living musical folio. Voices appear as botanical specimens; pitch influences position, envelope influences growth and height, timbre influences branching or leaf spread, and release changes emphasis. Musical phrases may leave restrained marginal traces. Use original, deterministic glyphs inspired by the *feeling* of historical manuscripts and the Voynich manuscript; do not copy its pages or present invented glyphs as translations.
+### A — Musical reality
+The authoritative state: actual notes, voices, articulation, pitch, rhythm, timbre, modulation, resonance, spatial relationships, memory and peer events. Both behaviour and rendering must derive from real state.
 
-### COSMOGRAPH
-A musical map of cycles and relationships. Rhythm, pitch, modulation and phase may be represented as orbits, paths, constellations and changing alignments. Motion must reflect actual musical state.
+### B — Six Voynich-inspired musical grammars
+HERBARIUM (growth and branching), ASTROLABE (cycles and phase), BALNEA (circulation and coupled resonance), COSMOGRAPH (nested time and form), APOTHECA (spectral ingredients) and GLYPH (motif grammar and symbolic sequences). These are generative principles, not six screens or independent heavyweight engines. They may cooperate when a real musical relationship exists.
 
-### BALNEA
-A fluid view of resonance and interaction. Waveguides, resonators and modulation may be expressed as currents, pools, ripples and connected flows. Visual coupling must correspond to real signal or control relationships.
+### C — Four existing visual lenses
+Treat the existing canvas views as complementary interpretations of the same musical reality:
+- **CONSTELLATION:** relationships, intervals, trajectories and encounters.
+- **ORGANISM:** voices, growth, membranes and interdependence.
+- **TERRAIN:** accumulated musical form, contours and place.
+- **MANUSCRIPT:** the living illuminated folio, drawing on the full Voynich family: botanical plates, circular diagrams, connected pools, cosmological structures, vessels, marginal glyphs and star-marked phrase traces.
 
-### APOTHECA
-A sound laboratory of ingredients and transformations. Parameters, timbral components and effects may be represented as recipes or combinations. A visual recipe must correspond to real, available sound parameters—not imaginary controls.
+MANUSCRIPT is the strongest direct expression of the Voynich identity. It may combine motifs from several grammars on one page. HERBARIUM is a musical grammar and a visual motif, not a replacement name for the MANUSCRIPT canvas. COSMOGRAPH, BALNEA and APOTHECA are not new selectable screens.
+
+Do not create a new page or navigation layer for each grammar. Deepen the existing visual lenses and keep their identities legible.
 
 ## 3. Cross-world interaction
 
@@ -127,4 +132,4 @@ A feature is ready for integration when:
 
 Keep the instrument expressive, surprising and welcoming. Let the interface feel like exploring a world rather than configuring a machine. Use restraint: one meaningful visual event is better than many unrelated animations.
 
-**The world should unfold through music, not compete with it.**
+**The living folio should unfold through music, not compete with it.**
