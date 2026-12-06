@@ -1,5 +1,5 @@
 # LIMINAL — Voynich Synthesis Grammars
-**Status:** architecture and implementation contract; no new DSP engine is claimed by this document.
+**Status:** first acoustic-grammar implementation is on `ui/voynich-codex`; firmware and hardware validation remain in progress.
 
 ## 1. The manuscript has no date
 
@@ -175,8 +175,28 @@ Each primitive gets an independent test and a bypass. No all-at-once DSP rewrite
 - Existing presets and saved states load with a documented default acoustic grammar.
 - The full firmware build, host tests, audio regression tests and FM-1 hardware tests pass before a release claim.
 
-## 10. Current implementation boundary
+## 10. First firmware implementation
 
-The current branch's core voice is a two-operator phase-modulation synth with envelope, LFO/random-walk motion, rhythm gating, wavefolding, coupling, stereo placement and multi-core voice rendering. It already has useful ingredients for this direction, but it does **not** yet implement six independent acoustic grammars, modal resonators, a true waveguide bank, or a complete spectral ingredient engine.
+The first implementation now adds an acoustic-grammar field to each character/species, independent of play model and visual lens. The existing character set supplies initial acoustic DNA; HYBRID inherits the acoustic field through the same deterministic gene-selection mechanism as its other traits.
 
-This document defines the direction and staged engineering contract. It does not claim those future DSP features are implemented.
+The shared phase-modulation voice now has bounded, grammar-specific behaviour:
+
+- **HERBARIUM:** modulation depth opens with the envelope, making spectral growth part of the note's articulation.
+- **ASTROLABE:** the modulator ratio breathes by a small amount against a slow independent phase cycle.
+- **BALNEA:** one fixed-point complex resonant mode is excited by the voice, with bounded internal state and a natural decay tail.
+- **COSMOGRAPH:** a quiet subharmonic layer is derived from the same carrier phase; no extra oscillator voice is allocated.
+- **APOTHECA:** a deterministic short noise/transient ingredient is seeded per note.
+- **GLYPH:** note identity and species seed select a repeatable, bounded modulation-ratio mutation.
+
+The legacy BASIS and MATRIX species retain the original signal path. These are acoustic primitives and mappings inside the existing voice, not six independent synthesizers. The implementation adds no large oscillator bank, delay network, dynamic allocation or audio-thread blocking.
+
+Host tests now compare all six grammars from the same base voice, check that their output hashes differ, verify the BALNEA resonator is actually excited, and check the Q15 output bound. Firmware CI and physical FM-1 listening/CPU validation are still required before treating the new DSP as release-ready.
+
+## 11. Remaining acoustic work
+
+- Profile worst-case BALNEA CPU and memory at the maximum voice count, including second-core fallback.
+- Listen and measure loudness matching; the current grammar differences are functional first passes, not final voicing.
+- Add a small, bounded resonant-mode bank only if profiling supports it.
+- Expand HERBARIUM's partial shaping, COSMOGRAPH's nested ratios, APOTHECA's spectral ingredients and GLYPH's phrase-level grammar in independently testable increments.
+- Add explicit user selection and preset serialization for acoustic grammar without repurposing the visual-world selector or breaking old saved states.
+- Validate the sound on physical FM-1 hardware, including simultaneous notes, note-off tails and Morphic gestures.
