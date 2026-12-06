@@ -156,3 +156,8 @@ The shared [LIMINAL — FM1 Feasibility & Implementation Blueprint](docs/enginee
 The shared [UI & Playable Canvas creative direction](docs/engineering/LIMINAL_UI_CREATIVE_DIRECTION.md) is the implementation brief for the visual experience. It is based on the current source, preserves the FM-1's physical controls and realtime constraints, and defines the next stages for musical gestures, visible memory, world grammars and meaningful LED feedback.
 
 The [World Interaction Grammar](docs/engineering/LIMINAL_WORLD_INTERACTION_GRAMMAR.md) is the shared implementation contract for all agents. It maps real musical events to the four existing visual worlds, defines HERBARIUM / COSMOGRAPH / BALNEA / APOTHECA as experiential synthesis realms, and specifies hardware, memory, LED, display-budget and acceptance rules. It is an implementation specification, not a claim that every proposed interaction is already in firmware.
+
+
+## UI implementation and agent agreement
+
+The shared [LIMINAL UI agent contract](docs/engineering/LIMINAL_UI_AGENT_CONTRACT.md) is the implementation agreement for every UI and AI workstream. It connects the visual direction, four living worlds, physical controls, musical causality, FM1 performance limits, validation requirements and multi-agent collaboration rules. Read it together with the [UI creative direction](docs/engineering/LIMINAL_UI_CREATIVE_DIRECTION.md) and [world interaction grammar](docs/engineering/LIMINAL_WORLD_INTERACTION_GRAMMAR.md). The contract is a design and engineering agreement; it does not mean every described feature is already implemented or hardware-tested.
