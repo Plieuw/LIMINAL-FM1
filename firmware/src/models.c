@@ -9,11 +9,11 @@
  *             beat later, softer and shorter, up to three deep: a network of events from one touch
  *   FLUX      one continuous voice: a new key glides the sounding note there (no new attack); letting go glides back
  *             to the key still held, the last one ends it
- *   TOTEM     keys are objects that stay: a press starts one, the next press of that key ends it. Low keys (F3..C#4) a
- *             drone, middle keys (D4..A#4) a rhythm cell (the note pulses even at RHYTHM 0), top keys (B4..G5) a chord
+ *   TOTEM     keys are objects that stay: keys 0..3 are drones, 4..7 are rhythm cells, and 8..11 are chords
  *
  * Audio ISR only (keyboard_block). Every note started here is ended here: model_reset ends them all. */
 enum { PM_KEYS, PM_ORBIT, PM_MYCELIUM, PM_FLUX, PM_TOTEM, NPM };
+extern void synth_morphic_set(uint8_t group, uint8_t depth);
 static const char *const PM_NAME[NPM] = {"KEYS", "ORBIT", "MYCELIUM", "FLUX", "TOTEM"};
 #define ZONE_PULSE 0x80u                         /* (zones flag: the note pulses even with RHYTHM at 0: synth.c) */
 
@@ -22,6 +22,51 @@ static uint8_t kb_ch[NKEYS];                     /* the MIDI channel its note on
 static uint8_t totem_on[NKEYS], totem_n[NKEYS], totem_note[NKEYS][3];
 static uint8_t flux_stack[8], flux_n, flux_sounding = KB_SILENT;
 static uint8_t pm_was = PM_KEYS;
+
+/* Physical Morphic Keyboard state: keys 12..26 are controls, never pitched notes. */
+volatile uint32_t morphic_held;
+volatile uint8_t morphic_depth[5];
+static void model_control_cc(uint32_t group, uint32_t depth)
+{
+    static const uint8_t cc[5] = {16u, 17u, 18u, 19u, 20u};
+    static const uint8_t value[4] = {0u, 32u, 80u, 127u};
+    if (group < 5u && (sys.midi_usb & 2u))
+        midi_out_event(0x0Bu | (0xB0u | (sys.midi_tx & 15u)) << 8 |
+                       (uint32_t)cc[group] << 16 | (uint32_t)value[depth > 3u ? 3u : depth] << 24);
+}
+static void model_control_update(uint32_t key, uint32_t down)
+{
+    uint32_t rel = key - 12u, group = rel / 3u;
+    if (group >= 5u) return;
+    if (down) morphic_held |= 1u << rel;
+    else morphic_held &= ~(1u << rel);
+    {
+        uint32_t d, win = 0;
+        for (d = 3u; d > 0u; d--)
+            if (morphic_held & (1u << (group * 3u + d - 1u))) { win = d; break; }
+        if (morphic_depth[group] != win) {
+            morphic_depth[group] = (uint8_t)win;
+            synth_morphic_set((uint8_t)group, (uint8_t)win);
+            model_control_cc(group, win);
+        }
+    }
+}
+static void model_controls_init(void)
+{
+    uint32_t g;
+    morphic_held = 0;
+    for (g = 0; g < 5u; g++) { morphic_depth[g] = 0; synth_morphic_set((uint8_t)g, 0); }
+}
+static void model_controls_reset(void)
+{
+    uint32_t g;
+    morphic_held = 0;
+    for (g = 0; g < 5u; g++) {
+        if (morphic_depth[g]) model_control_cc(g, 0u);
+        morphic_depth[g] = 0;
+        synth_morphic_set((uint8_t)g, 0);
+    }
+}
 static uint32_t myc_rnd = 0x2468ACEu;
 
 static void key_out(uint32_t on, uint32_t note, uint32_t ch)   /* the keys' notes to USB (and BLE) MIDI */
@@ -108,7 +153,9 @@ static void model_reset(void)                    /* everything the models hold e
 
 static void model_down(uint32_t k)
 {
-    int32_t n = key_note(k);
+    int32_t n;
+    if (k >= 12u) return;
+    n = key_note(k);
     uint32_t ch = sys.midi_tx & 15u;
     if (n < 0 || n > 127)
         return;
@@ -144,7 +191,7 @@ static void model_down(uint32_t k)
         totem_on[k] = 1;
         totem_n[k] = 1;
         totem_note[k][0] = (uint8_t)n;
-        if (k >= 18u) {                          /* a chord: the triad on it (major; minor on the black keys) */
+        if (k >= 8u) {                           /* the upper four pitch keys: a chord object */
             uint32_t m = (uint32_t)n % 12u, minor = m == 1u || m == 3u || m == 6u || m == 8u || m == 10u;
             totem_note[k][1] = (uint8_t)clamp(n + (minor ? 3 : 4), 0, 127);
             totem_note[k][2] = (uint8_t)clamp(n + 7, 0, 127);
@@ -153,7 +200,7 @@ static void model_down(uint32_t k)
         {
             uint32_t j;
             for (j = 0; j < totem_n[k]; j++) {
-                note_on_key(totem_note[k][j], KEY_VEL, k, k >= 9u && k < 18u ? ZONE_PULSE : 0u);
+                note_on_key(totem_note[k][j], KEY_VEL, k, k >= 4u && k < 8u ? ZONE_PULSE : 0u);
                 key_out(1, totem_note[k][j], ch);
             }
         }
@@ -183,6 +230,7 @@ static void model_down(uint32_t k)
 static void model_up(uint32_t k)
 {
     uint32_t ch = sys.midi_tx & 15u;
+    if (k >= 12u) return;
     if (sys.model == PM_FLUX) {
         uint32_t i, j;
         for (i = j = 0; i < flux_n; i++)         /* (out of the stack) */

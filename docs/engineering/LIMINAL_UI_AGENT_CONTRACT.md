@@ -51,6 +51,8 @@ Do not implement these as arbitrary visual effects. Each connection must map to 
 ## 4. Interaction and navigation
 
 - Physical FM1 controls remain the primary and dependable way to operate the instrument.
+- The Morphic Keyboard is the primary creative surface. The UI must reveal the real 27-key field, current key roles and live key events before adding ornamental manuscript detail. Follow `LIMINAL_PHYSICAL_CONTROL_AUDIT.md` for the source-backed hardware inventory and active/unassigned control status.
+- Never imply key velocity, pressure, aftertouch or encoder push actions: they are not exposed by the current input implementation.
 - Every essential sound and performance function must remain reachable; no feature may exist only as a hidden gesture or visual affordance.
 - Preserve established encoder, button, LED, MIDI and performance-control behavior unless a change is explicitly documented and agreed.
 - Make the current focus, selected parameter and available action legible on the small display.
@@ -116,6 +118,18 @@ Suggested branch names:
 - `ui/apotheca`
 - `ui/world-interactions`
 - `integration/beta-validation`
+
+## 8A. Cross-agent FX collaboration
+
+The ORBIT/ECHO work is governed by [LIMINAL_FX_ORBIT_ECHO_AGENT_HANDOFF.md](LIMINAL_FX_ORBIT_ECHO_AGENT_HANDOFF.md). All DSP, UI, input and integration agents must use its reciprocal handoff contract.
+
+In particular:
+- DSP agents publish parameter ranges, smoothing, state ownership, telemetry availability, CPU/RAM evidence and failure behaviour before UI binds to their implementation.
+- UI agents publish exact physical event mappings, visual-state requirements and any telemetry requests before DSP finalises its public interface.
+- Input agents verify actual event routing and define the FX-context boundary before either side assumes a button/key event exists.
+- Integration agents record both directions of dependency: what they need from other agents and what they changed or exposed for other agents.
+- Each PR must list what it needs, what it provides, what remains unverified and what feedback is requested.
+- If an implementation cannot meet a design requirement, the owner must report the concrete constraint and propose a playable alternative; silent omissions are not acceptable.
 
 ## 9. Definition of done for a UI feature
 

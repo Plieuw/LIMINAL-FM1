@@ -37,6 +37,7 @@ enum { D_PITCH, D_TIMBRE, D_MOTION, D_RHYTHM, D_SPACE, ND };
 enum { ZONE_PITCH = 1u << D_PITCH, ZONE_TIMBRE = 1u << D_TIMBRE, ZONE_MOTION = 1u << D_MOTION,
        ZONE_RHYTHM = 1u << D_RHYTHM, ZONE_SPACE = 1u << D_SPACE, ZONE_ALL = 31u };
 enum { MODE_MATRIX, MODE_MORPH, MODE_ECO, NMODES };
+enum { AC_LEGACY, AC_HERBARIUM, AC_ASTROLABE, AC_BALNEA, AC_COSMOGRAPH, AC_APOTHECA, AC_GLYPH, N_ACOUSTIC };
 static const char *const MODE_NAME[NMODES] = {"MATRIX", "MORPH", "ECOSYSTEM"};
 enum { LAYOUT_ALL, LAYOUT_SPLIT };               /* which keys drive which dimensions (events.c key_dna) */
 
@@ -52,41 +53,42 @@ typedef struct {
     uint32_t seed;                               /* its generative seed (ECOSYSTEM's drift, MYCELIUM's branches) */
     uint8_t fold;                                /* MATTER: the wavefolder's drive, 0 (off: no cost) .. 127 */
     uint8_t behave;                              /* the Behaviour Engine's profile in ECOSYSTEM (behave.c BP_*) */
+    uint8_t acoustic;                            /* AC_*: acoustic grammar; separate from play model and visual world */
 } character_t;
 #define SPECIES_VERSION 1u                       /* (the table's version: a saved state names it) */
 
 /*                  P   T   M   R   S */
 static character_t CHARACTERS[] = {             /* (in RAM: the last one, HYBRID, is bred: species_breed) */
     {"BASIS", MODE_MATRIX, LAYOUT_ALL, 0, 16, 0, 20, {0, 0, 0, 64},
-     {{0}}},
+     {{0}}, 0, 0, 0, 0, 0, AC_LEGACY},
     {"MATRIX", MODE_MATRIX, LAYOUT_SPLIT, 0, 32, 0, 30, {60, 50, 60, 64},
-     {{0, 0, 0, 0, 40}, {0}, {0}, {0}, {0}}},
+     {{0, 0, 0, 0, 40}, {0}, {0}, {0}, {0}}, 0, 0, 0, 0, 0, AC_LEGACY},
     {"ORGANISM", MODE_MORPH, LAYOUT_ALL, 0, 32, 20, 60, {50, 40, 0, 64},
-     {{0, 24, 0, 0, 16}, {0, 0, 20, 0, 0}, {0, 12, 0, 0, 0}, {0}, {0}}},
+     {{0, 24, 0, 0, 16}, {0, 0, 20, 0, 0}, {0, 12, 0, 0, 0}, {0}, {0}}, 0, 0, 0, 0, 0, AC_HERBARIUM},
     {"PULSE", MODE_MATRIX, LAYOUT_ALL, 0, 16, 0, 25, {30, 10, 70, 64},
-     {{0, 0, 0, 30, 20}, {0}, {0}, {0, 20, 0, 0, 0}, {0}}},
+     {{0, 0, 0, 30, 20}, {0}, {0}, {0, 20, 0, 0, 0}, {0}}, 0, 0, 0, 0, 0, AC_APOTHECA},
     {"DREAM", MODE_MORPH, LAYOUT_ALL, 0, 24, 70, 110, {25, 20, 0, 64},
-     {{0, 0, 0, 0, 48}, {0}, {0}, {0}, {0, -16, 10, 0, 0}}},
+     {{0, 0, 0, 0, 48}, {0}, {0}, {0}, {0, -16, 10, 0, 0}}, 0, 0, 0, 0, 0, AC_BALNEA},
     {"CHAOS", MODE_ECO, LAYOUT_ALL, 1, 56, 5, 70, {70, 60, 40, 64},
-     {{0, 20, -16, 24, 30}, {0, 0, 24, -20, 0}, {0, 16, 0, 0, -24}, {0, -12, 0, 0, 16}, {0, 0, 12, 0, 0}}, 0, 0, 0, 40, 0},
+     {{0, 20, -16, 24, 30}, {0, 0, 24, -20, 0}, {0, 16, 0, 0, -24}, {0, -12, 0, 0, 16}, {0, 0, 12, 0, 0}}, 0, 0, 0, 40, 0, AC_GLYPH},
     {"RESONANCE", MODE_ECO, LAYOUT_ALL, 0, 16, 10, 90, {40, 15, 0, 64},
-     {{0, -20, 0, 0, 24}, {0, 0, 10, 0, 0}, {0}, {0}, {0}}},
+     {{0, -20, 0, 0, 24}, {0, 0, 10, 0, 0}, {0}, {0}, {0}}, 0, 0, 0, 0, 0, AC_BALNEA},
     /* worlds as Species on this synth (blueprint §15: parameter configurations first, no new DSP) */
     /* HERBARIUM: growth. Notes branch (play model MYCELIUM), pitch opens the spectrum and widens the field, timbre
      * and motion feed each other slowly; seen as an ORGANISM */
     {"HERBARIUM", MODE_MORPH, LAYOUT_ALL, 0, 32, 40, 90, {30, 25, 0, 64},
-     {{0, 20, 0, 0, 30}, {0, 0, 16, 0, 0}, {0, 10, 0, 0, 0}, {0}, {0}}, 2 + 1, 1 + 1, 0x00485242u, 18, 1},
+     {{0, 20, 0, 0, 30}, {0, 0, 16, 0, 0}, {0, 10, 0, 0, 0}, {0}, {0}}, 2 + 1, 1 + 1, 0x00485242u, 18, 1, AC_HERBARIUM},
     /* TESLA: coupled electrical resonance. An inharmonic operator ratio (2.81), bright, a restless random-walk
      * motion that timbre drives and that drives timbre back (reciprocal coupling), sparking across the field */
     {"TESLA", MODE_MORPH, LAYOUT_ALL, 1, 45, 0, 40, {85, 30, 0, 64},
-     {{0, 30, 0, 0, 0}, {0, 0, 32, 0, -12}, {0, 24, 0, 0, 20}, {0}, {0}}, 0 + 1, 0 + 1, 0x0054534Cu, 70, 2},
+     {{0, 30, 0, 0, 0}, {0, 0, 32, 0, -12}, {0, 24, 0, 0, 20}, {0}, {0}}, 0 + 1, 0 + 1, 0x0054534Cu, 70, 2, AC_ASTROLABE},
     /* MYCELIUM: distributed interaction. ECOSYSTEM (notes act on each other), the keyboard as a harmonic network
      * (play model ORBIT), place colours tone, tone sets the pulse; seen as TERRAIN */
     {"MYCELIUM", MODE_ECO, LAYOUT_ALL, 0, 24, 10, 70, {40, 20, 30, 64},
-     {{0, 0, 0, 0, 40}, {0, 0, 0, 20, 0}, {0}, {0, -12, 0, 0, 0}, {0, 16, 0, 0, 0}}, 1 + 1, 2 + 1, 0x004D5943u, 0, 3},
+     {{0, 0, 0, 0, 40}, {0, 0, 0, 20, 0}, {0}, {0, -12, 0, 0, 0}, {0, 16, 0, 0, 0}}, 1 + 1, 2 + 1, 0x004D5943u, 0, 3, AC_COSMOGRAPH},
     /* HYBRID (blueprint phase 7, crossbreeding): two parents' genes, chosen by their seeds; filled by species_breed
      * before it is ever selected, and only while it is not sounding (the audio reads it then) */
-    {"HYBRID", MODE_MORPH, LAYOUT_ALL, 0, 32, 20, 60, {40, 30, 0, 64}, {{0}}},
+    {"HYBRID", MODE_MORPH, LAYOUT_ALL, 0, 32, 20, 60, {40, 30, 0, 64}, {{0}}, 0, 0, 0, 0, 0, AC_LEGACY},
 };
 #define NCHAR (sizeof CHARACTERS / sizeof CHARACTERS[0])
 #define CH_HYBRID (NCHAR - 1u)
@@ -120,6 +122,7 @@ static void species_breed(uint32_t a, uint32_t b)
     h->world_p1 = GENE(world_p1);
     h->fold = GENE(fold);
     h->behave = GENE(behave);
+    h->acoustic = GENE(acoustic);
 #undef GENE
     h->seed = r ? r : 1u;
 }
@@ -179,10 +182,15 @@ typedef struct {
     uint32_t age;                                /* when it started (the oldest is stolen) */
     int16_t dim[ND];                             /* its value per dimension now (0..127; PITCH: the note) */
     int16_t tgt[ND];                             /* where they go (MORPH, ECOSYSTEM: glide there) */
+    uint8_t morph_active;                        /* MATRIX voices follow live gestures, then settle once */
     int16_t nudge[ND];                           /* ECOSYSTEM: what the other notes did to it */
     uint32_t lfo_ph, rnd, glide;                 /* glide: the increment FLUX glides to */
     int32_t walk;                                /* CHAOS: its random walk, Q15 */
     int32_t gate_g;                              /* RHYTHM: the gate's gain, Q15 */
+    int32_t body_re, body_im;                    /* BALNEA: one bounded complex resonant mode */
+    int16_t body_cos, body_sin;                  /* BALNEA: mode rotation, Q15 */
+    uint32_t body_inc, noise_rnd;
+    int32_t transient;                           /* APOTHECA: short deterministic noise excitation, Q15 */
 } voice_t;
 static voice_t voice[NVOICE];
 static uint32_t voice_clock;
@@ -191,7 +199,7 @@ static uint32_t c1_blocks;                       /* blocks in which core 1 rende
 /* the block's shared values, settled on core 0 before the split; both cores only read them */
 static struct {
     const character_t *ch;
-    uint8_t mode, coupling;
+    uint8_t mode, coupling, morph_active, acoustic;
     int16_t lvl[ND];                             /* the levels (+ ECOSYSTEM's drift), index by dimension */
     uint32_t beat0, beat_inc;                    /* the shared beat (RHYTHM's grid) at the block's start, per sample */
     int32_t atk_step, rel_shift;
@@ -206,6 +214,38 @@ static uint8_t synth_max = NVOICE;               /* the CPU guard (audio.c): voi
 static uint8_t synth_pressure;                   /* the CPU guard's level before voices go (blueprint §9): 1 fewer
                                                   * visual details, 2 the Behaviour Engine rests, 3 the wavefolder off */
 static uint8_t synth_max_min = NVOICE;           /* (the lowest it went: the DIAG view) */
+/* Five bounded momentary gestures; they never overwrite saved knob levels or coupling. */
+static volatile uint8_t morph_gesture[5];       /* the player's requested ROOT / GROW / BLOOM depth */
+static uint16_t morph_growth[5];                    /* Q8.8: the sound's slowly unfolding response, 0..3 */
+void synth_morphic_set(uint8_t group, uint8_t depth)
+{
+    if (group < 5u)
+        morph_gesture[group] = depth > 3u ? 3u : depth;
+}
+
+/* One bounded easing step per audio block. A held key guides growth; release lets it recede.
+ * This is deterministic and independent of key-hold velocity/pressure (the FM-1 has neither). */
+static void morph_growth_step(void)
+{
+    uint32_t g;
+    for (g = 0; g < 5u; g++) {
+        int32_t target = (int32_t)morph_gesture[g] * 256;
+        int32_t d = target - morph_growth[g];
+        if (d) {
+            int32_t step = d / 8;
+            if (!step) step = d > 0 ? 1 : -1;
+            morph_growth[g] = (uint16_t)((int32_t)morph_growth[g] + step);
+        }
+    }
+}
+
+static int32_t morph_curve(uint32_t group, const uint8_t curve[4])
+{
+    uint32_t x = morph_growth[group], whole = x >> 8, frac = x & 255u;
+    if (whole >= 3u) return curve[3];
+    return curve[whole] + ((int32_t)(curve[whole + 1u] - curve[whole]) * (int32_t)frac) / 256;
+}
+
 static int32_t eco_drift[ND];                    /* ECOSYSTEM: the levels' own slow wander, -24..24 */
 static uint32_t eco_rnd = 0x1234567u, eco_t;
 
@@ -216,6 +256,14 @@ static inline int32_t sine_at(uint32_t ph)
     uint32_t i = ph >> 24, f = (ph >> 9) & 0x7FFFu;
     int32_t a = SINE[i], b = SINE[i + 1u];
     return a + (((b - a) * (int32_t)f) >> 15);
+}
+
+static void voice_body_tune(voice_t *v)
+{
+    uint32_t phase = v->inc + (v->inc >> 1);     /* a 3:2 partial: a cavity just above the played pitch */
+    v->body_sin = (int16_t)sine_at(phase);
+    v->body_cos = (int16_t)sine_at(phase + 0x40000000u);
+    v->body_inc = v->inc;
 }
 
 /* the note's values in every dimension from the levels and the couplings (one pass, from the levels: no feedback) */
@@ -248,12 +296,15 @@ static void voice_targets(voice_t *v)
 static void voice_block(voice_t *v, uint32_t *cinc, uint32_t *minc, int32_t *idx, int32_t *pan, uint32_t *steps)
 {
     int32_t j, m, dev;
-    if (blk.mode != MODE_MATRIX) {
+    if (blk.mode != MODE_MATRIX || blk.morph_active || v->morph_active) {
+        uint32_t moving = 0;
         voice_targets(v);
-        for (j = 1; j < ND; j++) {               /* glide: a quarter of the way a block (~3 ms), at least a step */
+        for (j = 1; j < ND; j++) {               /* bounded glide: momentary controls return smoothly to base */
             int32_t d = v->tgt[j] - v->dim[j];
             v->dim[j] += (int16_t)((d + (d > 0 ? 3 : d < 0 ? -3 : 0)) / 4);
+            moving |= d > 1 || d < -1;
         }
+        v->morph_active = blk.mode == MODE_MATRIX && (blk.morph_active || moving);
     }
     v->lfo_ph += LFO_INC;
     if (blk.ch->motion_chaos) {                  /* CHAOS: a leaky random walk instead of the sine */
@@ -265,13 +316,28 @@ static void voice_block(voice_t *v, uint32_t *cinc, uint32_t *minc, int32_t *idx
     dev = ((m * v->dim[D_MOTION]) / 127 * 947) >> 15;   /* MOTION 127: +- 0.5 semitone (0.0289 x 32768 = 947) */
     *cinc = v->inc + (uint32_t)(((int64_t)v->inc * dev) >> 15);
     *minc = (uint32_t)(((uint64_t)*cinc * blk.ch->ratio_q4) >> 4);
-    *idx = v->dim[D_TIMBRE] * 258;               /* 0..32766: up to pi radians */
+    if (blk.acoustic == AC_ASTROLABE) {
+        int32_t orbit = sine_at(v->lfo_ph);
+        int64_t shift = ((int64_t)*minc * orbit) >> 21; /* ratio modulation depth: +/- 1/64 */
+        *minc = (uint32_t)((int64_t)*minc + shift);
+    } else if (blk.acoustic == AC_GLYPH) {
+        uint32_t seed = blk.ch->seed ? blk.ch->seed : sys.seed;
+        uint32_t mark = (v->note * 0x9E3779B9u) ^ seed;
+        int32_t step = (int32_t)((mark >> 29) & 7u) - 3;
+        int64_t change = ((int64_t)*minc * step) / 128;
+        *minc = (uint32_t)((int64_t)*minc + change);
+    }
+    *idx = v->dim[D_TIMBRE] * 258;
+    if (blk.acoustic == AC_HERBARIUM)
+        *idx = (*idx * (24576 + (v->env >> 11))) >> 15;               /* 0..32766: up to pi radians */
     *pan = v->dim[D_SPACE] * 258;
     *steps = v->dim[D_RHYTHM] ? RHYTHM_STEPS[(v->dim[D_RHYTHM] - 1) * 6 / 127] : 0u;
     if (v->glide != v->inc) {                    /* FLUX: the pitch glides (~25 ms) to the new note */
         int32_t d = (int32_t)(v->glide - v->inc);
         v->inc += d / 6 ? (uint32_t)(d / 6) : (uint32_t)d;
     }
+    if (blk.acoustic == AC_BALNEA && v->body_inc != v->inc)
+        voice_body_tune(v);
 }
 
 /* one voice, n frames, added into the buses l, r (Q15 x velocity / 128) */
@@ -312,6 +378,20 @@ static void voice_render(voice_t *v, uint32_t n, int32_t *l, int32_t *r)
             gt = bph * steps < 0x80000000u ? 32767 : 0;
         v->gate_g += (gt - v->gate_g) >> 5;
         a = ((((c * (v->env >> 9)) >> 15) * g) >> 7) * v->gate_g >> 15;
+        if (blk.acoustic == AC_BALNEA) {
+            int32_t re = v->body_re, im = v->body_im;
+            int32_t nr = (v->body_cos * re - v->body_sin * im) >> 15;
+            int32_t ni = (v->body_sin * re + v->body_cos * im) >> 15;
+            v->body_re = clamp(((nr * 32735) >> 15) + (a >> 8), -30000, 30000);
+            v->body_im = clamp((ni * 32735) >> 15, -30000, 30000);
+            a = (a * 3 + (v->body_re >> 2)) >> 2;
+        } else if (blk.acoustic == AC_COSMOGRAPH) {
+            a = (a * 7 + ((sine_at(v->cph >> 1) * (v->env >> 9)) >> 18)) >> 3;
+        } else if (blk.acoustic == AC_APOTHECA && v->transient > 0) {
+            int32_t noise = (int32_t)(lcg(&v->noise_rnd) >> 16) - 32768;
+            a += ((noise * v->transient) >> 15) >> 3;
+            v->transient -= (v->transient >> 6) + 1;
+        }
         l[i] += (a * (32767 - pan)) >> 15;
         r[i] += (a * pan) >> 15;
     }
@@ -334,11 +414,27 @@ static void synth_settle(void)
 {
     uint32_t j, ch = sys.character < NCHAR ? sys.character : 0u, rel;
     blk.ch = &CHARACTERS[ch];
+    blk.acoustic = blk.ch->acoustic < N_ACOUSTIC ? blk.ch->acoustic : AC_LEGACY;
     blk.mode = sys.mode < NMODES ? sys.mode : MODE_MATRIX;
-    blk.coupling = sys.coupling & 127u;
-    blk.lvl[D_PITCH] = 64;
-    for (j = 1; j < ND; j++)
-        blk.lvl[j] = (int16_t)clamp((int32_t)(sys.lvl[j - 1] & 127u) + (blk.mode == MODE_ECO ? eco_drift[j] : 0), 0, 127);
+    {
+        static const uint8_t delta[4] = {0, 8, 20, 36};
+        static const uint8_t cdelta[4] = {0, 8, 24, 48};
+        uint32_t g;
+        int32_t coupling = sys.coupling & 127u;
+        blk.morph_active = 0;
+        for (g = 0; g < 5u; g++) {
+            if (morph_growth[g] || morph_gesture[g]) blk.morph_active = 1;
+            if (g == 4u) coupling += morph_curve(g, cdelta);
+        }
+        blk.coupling = (uint8_t)clamp(coupling, 0, 127);
+        blk.lvl[D_PITCH] = 64;
+        for (j = 1; j < ND; j++) {
+            int32_t x = (int32_t)(sys.lvl[j - 1] & 127u);
+            x += morph_curve(j - 1u, delta);
+            x += blk.mode == MODE_ECO ? eco_drift[j] : 0;
+            blk.lvl[j] = (int16_t)clamp(x, 0, 127);
+        }
+    }
     blk.fold = synth_pressure >= 3u ? 0 : blk.ch->fold;
     blk.beat_inc = (uint32_t)clamp(sys.bpm, 40, 240) * GATE_PER_BPM;
     blk.beat0 = synth_beat;
@@ -388,6 +484,11 @@ static void synth_note_on(uint32_t note, uint32_t vel, uint32_t zones)
         v->inc = v->glide = NOTE_INC[note];
         v->lfo_ph = 0;
         v->rnd = 0x9E3779B9u ^ note * 2654435761u;
+        v->noise_rnd = (blk.ch->seed ? blk.ch->seed : sys.seed) ^ (note * 0x85EBCA6Bu) ^ 0xA53C9E17u;
+        v->transient = 32767;
+        v->body_re = v->body_im = 0;
+        v->body_inc = 0;
+        voice_body_tune(v);
         for (j = 0; j < ND; j++)
             v->nudge[j] = 0;
         voice_targets(v);
@@ -455,6 +556,7 @@ static void synth_render(int32_t *out, uint32_t n)
 {
     int32_t l[CTL], r[CTL];
     uint32_t k, i, busy = 0, own = 0, mask = 0, nv = 0;
+    morph_growth_step();                       /* input guides a gradual bloom; release follows the same curve home */
     synth_settle();
     if (blk.mode == MODE_ECO) {                  /* the levels wander by themselves, slowly, within +-24 */
         if (++eco_t >= 64u) {                    /* (~46 ms) */
