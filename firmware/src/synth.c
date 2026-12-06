@@ -215,11 +215,35 @@ static uint8_t synth_pressure;                   /* the CPU guard's level before
                                                   * visual details, 2 the Behaviour Engine rests, 3 the wavefolder off */
 static uint8_t synth_max_min = NVOICE;           /* (the lowest it went: the DIAG view) */
 /* Five bounded momentary gestures; they never overwrite saved knob levels or coupling. */
-static volatile uint8_t morph_gesture[5];
+static volatile uint8_t morph_gesture[5];       /* the player's requested ROOT / GROW / BLOOM depth */
+static uint16_t morph_growth[5];                    /* Q8.8: the sound's slowly unfolding response, 0..3 */
 void synth_morphic_set(uint8_t group, uint8_t depth)
 {
     if (group < 5u)
         morph_gesture[group] = depth > 3u ? 3u : depth;
+}
+
+/* One bounded easing step per audio block. A held key guides growth; release lets it recede.
+ * This is deterministic and independent of key-hold velocity/pressure (the FM-1 has neither). */
+static void morph_growth_step(void)
+{
+    uint32_t g;
+    for (g = 0; g < 5u; g++) {
+        int32_t target = (int32_t)morph_gesture[g] * 256;
+        int32_t d = target - morph_growth[g];
+        if (d) {
+            int32_t step = d / 8;
+            if (!step) step = d > 0 ? 1 : -1;
+            morph_growth[g] = (uint16_t)((int32_t)morph_growth[g] + step);
+        }
+    }
+}
+
+static int32_t morph_curve(uint32_t group, const uint8_t curve[4])
+{
+    uint32_t x = morph_growth[group], whole = x >> 8, frac = x & 255u;
+    if (whole >= 3u) return curve[3];
+    return curve[whole] + ((int32_t)(curve[whole + 1u] - curve[whole]) * (int32_t)frac) / 256;
 }
 
 static int32_t eco_drift[ND];                    /* ECOSYSTEM: the levels' own slow wander, -24..24 */
@@ -393,22 +417,20 @@ static void synth_settle(void)
     blk.acoustic = blk.ch->acoustic < N_ACOUSTIC ? blk.ch->acoustic : AC_LEGACY;
     blk.mode = sys.mode < NMODES ? sys.mode : MODE_MATRIX;
     {
-        static const int8_t delta[4] = {0, 8, 20, 36};
+        static const uint8_t delta[4] = {0, 8, 20, 36};
         static const uint8_t cdelta[4] = {0, 8, 24, 48};
-        uint32_t g, depth;
+        uint32_t g;
         int32_t coupling = sys.coupling & 127u;
         blk.morph_active = 0;
         for (g = 0; g < 5u; g++) {
-            depth = morph_gesture[g] > 3u ? 3u : morph_gesture[g];
-            if (depth) blk.morph_active = 1;
-            if (g == 4u) coupling += cdelta[depth];
+            if (morph_growth[g] || morph_gesture[g]) blk.morph_active = 1;
+            if (g == 4u) coupling += morph_curve(g, cdelta);
         }
         blk.coupling = (uint8_t)clamp(coupling, 0, 127);
         blk.lvl[D_PITCH] = 64;
         for (j = 1; j < ND; j++) {
             int32_t x = (int32_t)(sys.lvl[j - 1] & 127u);
-            uint32_t d = morph_gesture[j - 1u] > 3u ? 3u : morph_gesture[j - 1u];
-            x += delta[d];
+            x += morph_curve(j - 1u, delta);
             x += blk.mode == MODE_ECO ? eco_drift[j] : 0;
             blk.lvl[j] = (int16_t)clamp(x, 0, 127);
         }
@@ -534,6 +556,7 @@ static void synth_render(int32_t *out, uint32_t n)
 {
     int32_t l[CTL], r[CTL];
     uint32_t k, i, busy = 0, own = 0, mask = 0, nv = 0;
+    morph_growth_step();                       /* input guides a gradual bloom; release follows the same curve home */
     synth_settle();
     if (blk.mode == MODE_ECO) {                  /* the levels wander by themselves, slowly, within +-24 */
         if (++eco_t >= 64u) {                    /* (~46 ms) */
