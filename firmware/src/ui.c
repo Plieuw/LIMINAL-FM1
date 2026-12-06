@@ -641,20 +641,32 @@ static void canvas_memory(void)
     for (i = 0; i < beh_mem.n && i < 8u; i++) {
         int32_t x = 10 + (int32_t)((uint32_t)beh_mem.at[i] * 220u / span);
         int32_t y = clamp(72 - ((int32_t)beh_mem.note[i] - 24) * 64 / 84, 5, 72);
-        if (sys.world == 1u) {                 /* ORGANISM: the motif is a small family of buds around its body */
+        int32_t dur = clamp(((int32_t)beh_mem.len[i] + 199) / 200, 1, 10);
+        if (sys.world == 1u) {                 /* ORGANISM: durations become bud size; phrase order becomes a branch */
             uint32_t th = (uint32_t)beh_mem.note[i] * 0x0D000000u + i * 0x18000000u;
-            int32_t radius = 15 + (int32_t)i * 2;
+            int32_t radius = 13 + dur + (int32_t)i;
             int32_t bx = 120 + (int32_t)((int64_t)sine_at(th + 0x40000000u) * radius * 256 >> 23);
             int32_t by = 40 + (int32_t)((int64_t)sine_at(th) * radius * 230 >> 23);
+            if (i)
+                cv_line(px, py, bx, by, T_DIM);
             cv_line(120, 40, bx, by, T_DIM);
-            cv_rect(bx - 1, by - 1, 3, 3, T_MID);
-        } else {
+            cv_rect(bx - 1 - dur / 5, by - 1 - dur / 5, 3 + dur / 2, 3 + dur / 2, T_MID);
+            px = bx;
+            py = by;
+        } else if (sys.world == 2u) {          /* TERRAIN: note length is a little ridge rising from its place */
             if (i)
                 cv_line(px, py, x, y, T_DIM);
-            cv_frame(x - 1, y - 1, 3, 3, T_MID);
+            cv_line(x, y, x, y - dur * 2, T_MID);
+            cv_line(x - 2, y - dur * 2, x + 2, y - dur * 2, T_MID);
+            px = x;
+            py = y;
+        } else {                               /* CONSTELLATION: duration is the orbit around each note-star */
+            if (i)
+                cv_line(px, py, x, y, T_DIM);
+            cv_frame(x - 1 - dur / 4, y - 1 - dur / 4, 3 + dur / 2, 3 + dur / 2, T_MID);
+            px = x;
+            py = y;
         }
-        px = x;
-        py = y;
     }
 }
 
