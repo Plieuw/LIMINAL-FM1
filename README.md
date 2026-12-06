@@ -150,3 +150,7 @@ The [Playable Canvas moodboard](docs/assets/LIMINAL_PLAYABLE_CANVAS_MOODBOARD.sv
 The shared [LIMINAL — FM1 Feasibility & Implementation Blueprint](docs/engineering/LIMINAL_FM1_FEASIBILITY_IMPLEMENTATION_BLUEPRINT.md) translates the multidimensional sound universe, Musical Behaviour Engine, Musical Memory Garden, Playable Canvas and SYNAPTIC direction into a staged plan for the actual FM1 hardware. It separates repository-described functionality from proposed work and hardware-verified results, defines a required hardware/resource audit, preserves the existing physical controls and realtime safety rules, and gives concrete work packages and release gates to firmware, DSP, behaviour, UI, memory, BLE and QA agents.
 
 **Implementation rule:** measure first; extend the shared engine; keep every phase independently playable. No unverified claims about polyphony, CPU headroom, LEDs, BLE mesh or hardware compatibility.
+
+## UI & Playable Canvas workstream
+
+The shared [UI & Playable Canvas creative direction](docs/engineering/LIMINAL_UI_CREATIVE_DIRECTION.md) is the implementation brief for the visual experience. It is based on the current source, preserves the FM-1's physical controls and realtime constraints, and defines the next stages for musical gestures, visible memory, world grammars and meaningful LED feedback.
