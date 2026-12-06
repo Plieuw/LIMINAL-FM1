@@ -271,4 +271,18 @@ Implement in layers:
 
 ### Current implementation status
 
-This document records the approved behavior and acceptance contract. The existing firmware has not yet been changed to enforce the new note/gate isolation, accept external clock, or track proximity as live UI telemetry. Those code changes must be made and tested as separate checkpoints; this design must not be mistaken for an already-working feature.
+**Implemented on the integration branch:**
+- BLE-MIDI channel-voice packets are dropped before the shared MIDI note/control queue.
+- Incoming SYNAPTIC NOTE_ON, NOTE_OFF, ALL_OFF and HELD frames are blocked before local audio-event delivery.
+- The scanner now accepts ADV_IND, ADV_SCAN_IND and ADV_NONCONN_IND reports into a bounded presence view, while the existing BLE-MIDI pairing list remains restricted to connectable ADV_IND devices carrying the BLE-MIDI service UUID.
+- Presence entries expose an oldest-first list and relative signal bars; non-MIDI advertisers remain presence-only and cannot be selected as MIDI peers through the existing pairing list.
+- The presence table shares the existing six-entry scanner RAM budget. Presence-only entries age out after 10 seconds.
+
+**Not implemented / not yet validated:**
+- No explicit persistent selection API, per-peer RSSI smoothing/confidence model, or live PLACE UI/orbit rendering yet.
+- No external BLE Clock / Start / Continue / Stop ingestion or clock divisions yet.
+- No TONE CC whitelist or destination mappings yet.
+- No concurrent GATT peer support; the current Host still supports one active connection.
+- Host regression coverage was extended, but no successful CI run or FM-1 hardware validation is claimed for this checkpoint.
+
+The presence list is a discovery substrate, not a distance meter: RSSI is noisy and only relative signal strength is exposed. It does not imply physical metres or bearing.
