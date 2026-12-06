@@ -1,4 +1,6 @@
 # LIMINAL — World Interaction Grammar
+
+> Shared folio source of truth: [LIMINAL — Voynich Folio Atlas](../architecture/LIMINAL_VOYNICH_FOLIO_ATLAS.md).
 ## A shared contract for firmware, UI, DSP, behaviour, memory and SYNAPTIC agents
 
 **Status:** implementation specification, grounded in the current `main` source  
