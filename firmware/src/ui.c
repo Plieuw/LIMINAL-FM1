@@ -1607,7 +1607,7 @@ static void draw_play_model(void)
         }
     }
     {
-        uint32_t divisions = (uint32_t)clamp(sys.bpm / 20u, 2, 12); /* K3 PULSE: tempo shapes the rhythmic wheel */
+        uint32_t divisions = 2u + (uint32_t)sys.lvl[2] * 10u / 127u; /* K3 PULSE: subdivision; BPM drives its actual rate */
         uint32_t phase = synth_beat % divisions;
         uint32_t m;
         for (m = 0; m < divisions; m++) {
