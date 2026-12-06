@@ -1172,6 +1172,7 @@ static void ui_leds(void)
     if (fm1_led_anim_on())                               /* the power-on sweep still runs (hal/fm1_led_anim.h) */
         return;
     memset(nl, 0, sizeof nl);
+    memset(fm1_led_mid, 0, sizeof fm1_led_mid);
     for (i = 0; i < 12u; i++)
         if ((notes >> i) & 1u || totem_on[i])
             led_on(nl, 14u + i);
