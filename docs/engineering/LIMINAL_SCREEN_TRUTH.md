@@ -1,5 +1,7 @@
 # LIMINAL — What the screen may draw, and from where
 
+> Shared folio source of truth: [LIMINAL — Voynich Folio Atlas](../architecture/LIMINAL_VOYNICH_FOLIO_ATLAS.md).
+
 **Answers:** `docs/architecture/LIMINAL_LIVING_MANUSCRIPT_EXPERIENCE.md` §2 (ACTUAL / PREPARED / REMEMBERED /
 HYPOTHETICAL), §10 passes 2 and 5, §12 acceptance. **For:** the UI agent (and any lens).
 **Rule:** draw a mark only from a source in this table; if a mark has no source, it is not drawn. All reads are in
