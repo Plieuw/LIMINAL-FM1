@@ -27,3 +27,12 @@ The MANUSCRIPT canvas now reads as a compact illustrated codex page rather than 
 - The first CI attempt exposed two `cv_text_r` calls missing the required canvas-background argument; both are fixed in commit `8ae7941`.
 - **Not yet verified:** a fresh CI run for the fix, generated screenshots, actual FM1 rendering, frame cost and hardware LED behaviour.
 - This change is a UI source implementation, not a flashable or hardware-tested beta.
+
+## Physical-first reframe
+
+A source-audited physical-control inventory is documented in `LIMINAL_PHYSICAL_CONTROL_AUDIT.md`. The Morphic Keyboard is now treated as the primary visual anchor rather than a secondary input beneath the manuscript art.
+
+- A persistent 27-position key-register has been added to the lower edge of all four visual lenses.
+- It reflects only actual held-key state and persistent TOTEM objects; it does not invent velocity, pressure or aftertouch.
+- It is a note-index folio, not a virtual/touch keyboard. Existing key ordering and physical control mappings remain unchanged.
+- The audit records the 14 physical buttons, seven rotary encoders, MASTER pot and LED matrix, and distinguishes implemented actions from physically present but currently unassigned buttons.
