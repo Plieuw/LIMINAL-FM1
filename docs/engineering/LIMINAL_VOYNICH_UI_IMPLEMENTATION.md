@@ -41,3 +41,17 @@ A source-audited physical-control inventory is documented in `LIMINAL_PHYSICAL_C
 - The displayed lower and upper note names are calculated from `KEY_BASE_NOTE`, `NKEYS` and the current octave offset, so the register label follows OCT− / OCT+ truthfully.
 - Performance macro labels now use MATERIE, LEVEN, PULSE and WERELD, with K1–K4 identifiers in the MANUSCRIPT folio. Their technical mappings remain TIMBRE, MOTION, RHYTHM and SPACE; no control behaviour changed.
 - While HOME is physically held in performance context, the status line reveals its three real modifier actions: PRESETS = play model, SELECT = visual lens, ALGORITHM = Morphic Coupling. This is a temporary hint only; no gesture or mapping was added.
+
+## Five play-model grammars
+
+The MANUSCRIPT folio now gives each existing Morphic Keyboard model its own compact emblem and a short descriptor. These are interpretive signatures of the documented model behaviour, not new play modes or hidden input measurements.
+
+| Existing model | Codex descriptor | Visual grammar | Grounded behaviour |
+|---|---|---|---|
+| KEYS | CHROMATIC | Ordered ladder | Physical keys play their direct chromatic notes. |
+| ORBIT | FIFTHS | Twelve-part cycle with fifth-step connections | The model maps successive physical keys around the circle of fifths. |
+| MYCELIUM | BRANCH | Root with branching generations | A key can seed three delayed notes using third/fifth interval choices. |
+| FLUX | GLIDE | Continuous path and return | The sounding note glides toward the most recently held remaining key. |
+| TOTEM | OBJECT | Three stacked seals | A press creates a persistent note object; pressing that key again ends it. |
+
+The emblem is a symbolic model identity, not a live trace of inaccessible internal state. The persistent key register remains the authoritative display of physical key-down state and TOTEM objects. No velocity, pressure, aftertouch, touch input, or new control gesture is implied. Audio and model code remain unchanged.
