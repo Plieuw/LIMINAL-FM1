@@ -73,6 +73,7 @@ static sn_node_t fake;                           /* the peer */
 static uint8_t inbox[16][SN_FRAME_MAX];
 static uint32_t inbox_n[16], ib_w, ib_r;
 static int fake_got[SN_NTYPES], fake_notes[128];
+static uint8_t fake_held[16];                    /* (the last HELD it got from this node) */
 static int fake_tx(void *ctx, uint32_t link, const uint8_t *b, uint32_t n)
 {
     (void)ctx; (void)link;
@@ -87,6 +88,7 @@ static void fake_deliver(void *ctx, const sn_frame_t *f, uint32_t peer)
     (void)ctx; (void)peer;
     fake_got[f->type]++;
     if (f->type == SN_NOTE_ON) fake_notes[f->p[0]]++;
+    if (f->type == SN_HELD) memcpy(fake_held, f->p, 16);
 }
 int ble_app_sysex_send(const uint8_t *b, uint32_t n) { if (!ble_ready) return -1; sn_rx(&fake, 0, b, n, fm1_ms); return 0; }
 int ble_app_sysex_take(uint8_t *b, uint32_t max)
@@ -713,6 +715,94 @@ static void fake_play(uint32_t type, uint32_t note, uint32_t vel)
     uint8_t p[3] = {(uint8_t)note, (uint8_t)vel, ZONE_ALL};
     sn_send(&fake, type, syn.id, p, 3, fm1_ms);
 }
+static void fake_held_send(const uint8_t *on)   /* the peer's HELD: the notes it says it holds */
+{
+    uint8_t p[16] = {0};
+    uint32_t n;
+    for (n = HELD_LO; n < 128u; n++)
+        if (on[n])
+            p[(n - HELD_LO) / 7u] |= (uint8_t)(1u << ((n - HELD_LO) % 7u));
+    sn_send(&fake, SN_HELD, syn.id, p, 16, fm1_ms);
+}
+static int fake_says_held(uint32_t n) { return n >= HELD_LO && (fake_held[(n - HELD_LO) / 7u] >> ((n - HELD_LO) % 7u) & 1u); }
+
+static void held_tests(void)                     /* (inside synaptic_tests: the two nodes linked) */
+{
+    static uint8_t on[128];
+    uint32_t i, e0, rnd = 12345u, stuck = 0, wrong = 0;
+    memset(on, 0, sizeof on);
+    synth_kill();
+    memset(ev_held, 0, sizeof ev_held);
+    fake_play(SN_NOTE_ON, 70, 100);              /* its note off never comes */
+    run_ms(20);
+    e0 = syn_held_ends;
+    fake_held_send(on);
+    run_ms(20);
+    check("HELD: a note heard on, missing once from the peer's HELD, still sounds", held() == 1u);
+    fake_held_send(on);
+    run_ms(20);
+    check("... missing twice: it ends, as if its note off had come", held() == 0u && syn_held_ends == e0 + 1u);
+    on[72] = 1;
+    fake_play(SN_NOTE_ON, 72, 100);
+    for (i = 0; i < 4u; i++) {
+        fake_held_send(on);
+        run_ms(20);
+    }
+    check("... a note in every HELD keeps sounding", held() == 1u);
+    fake_play(SN_NOTE_OFF, 72, 0);
+    on[72] = 0;
+    run_ms(20);
+    memset(fake_held, 0, sizeof fake_held);      /* this node's HELD: its key while held, then not */
+    fm1_in.notes = 1u << key_of_c4();
+    run_ms(600);
+    check("... this node's HELD names its held key (C4)", fake_says_held(60));
+    fm1_in.notes = 0;
+    run_ms(600);
+    check("... and not once it is let go", !fake_says_held(60));
+    e0 = syn_held_ends;
+    for (i = 0; i < 400u; i++) {                 /* a lossy link: a fifth of the note offs lost, HELD as it is */
+        uint32_t n = 40u + (rnd >> 8) % 40u;
+        rnd = rnd * 1103515245u + 12345u;
+        if (!on[n]) {
+            on[n] = 1;
+            fake_play(SN_NOTE_ON, n, 90);
+        } else {
+            on[n] = 0;
+            if ((rnd >> 12) % 5u)
+                fake_play(SN_NOTE_OFF, n, 0);
+        }
+        run_ms(7);
+        if (i % 64u == 63u)
+            fake_held_send(on);
+    }
+    for (i = 0; i < 128u; i++)                   /* (the peer lets go of the rest; some of these offs lost too) */
+        if (on[i]) {
+            on[i] = 0;
+            rnd = rnd * 1103515245u + 12345u;
+            if ((rnd >> 12) % 5u)
+                fake_play(SN_NOTE_OFF, i, 0);
+        }
+    for (i = 0; i < 3u; i++) {
+        fake_held_send(on);
+        run_ms(500);
+    }
+    stuck = held();
+    for (i = 0; i < 128u; i++)
+        wrong += ev_held[i] != 0u;
+    check("... a lossy link (a fifth of the note offs lost): nothing hangs after HELD", stuck == 0u && wrong == 0u &&
+          syn_held_ends - e0 >= 10u);
+    memset(fake_got, 0, sizeof fake_got);
+    fm1_in.notes = 1u << key_of_c4();
+    run_ms(20);
+    keys_panic_req = 1;                          /* (everything here ends) */
+    run_ms(20);
+    fm1_in.notes = 0;
+    run_ms(20);
+    check("ALL OFF here: the peer is told (its copies of our notes end)", fake_got[SN_ALL_OFF] == 1);
+    synth_kill();
+    memset(ev_held, 0, sizeof ev_held);
+}
+
 static void synaptic_tests(void)
 {
     peer_cfg_t *c;
@@ -857,6 +947,8 @@ static void synaptic_tests(void)
     run_ms(10);
     check("SEND NONE: this node's notes stay here", !fake_got[SN_NOTE_ON]);
     c->send = SEND_ALL;
+    c->mode = IM_PLAY;
+    held_tests();
 
     {   /* a full ring: note ons dropped, note offs still go in */
         net_ev_t on = {EV_NOTE_ON, 50, 100, ZONE_ALL, 0, 0, 0}, off = on;

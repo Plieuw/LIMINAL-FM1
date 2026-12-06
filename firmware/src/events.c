@@ -165,8 +165,14 @@ static int net_push(net_ev_t *q, volatile uint32_t *w, volatile uint32_t *r, con
 static void net_tap(const lm_ev_t *e)            /* audio ISR: a local note, for the network side */
 {
     net_ev_t n;
-    if (e->src == SRC_NET || e->src == SRC_ECHO || e->type == EV_ALL_OFF)
+    if (e->src == SRC_NET || e->src == SRC_ECHO)
         return;                                  /* (never a peer's note back to the peers: no loop) */
+    if (e->type == EV_ALL_OFF) {                 /* (every note here ended: the peers end ours too) */
+        net_ev_t a = {EV_ALL_OFF, 0, 0, 0, 0xFFu, 0, 0};
+        if (net_push(net_out_q, &no_w, &no_r, &a))
+            net_out_drop++;
+        return;
+    }
     n.type = e->type;
     n.note = e->note;
     n.vel = e->vel;

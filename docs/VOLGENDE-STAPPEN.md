@@ -36,6 +36,9 @@ Daarbij Memory MVP (fase 5): het opgeslagen record met versie en CRC.
 
 - Fase 7 (deels), kruisen: HYBRID onder PRESETS, uit de laatste twee gespeelde soorten; geen nieuwe DSP. De logica
   staat in `breed.c` en `synth.c` (species_breed), los van het scherm: de UI wordt door een andere agent gemaakt.
+- Fase 6 voorbereid: SYNAPTIC HELD (type 8). Twee keer per seconde meldt elke LIMINAL welke noten hij nog vasthoudt;
+  een noot van een peer die twee keer ontbreekt, stopt. Een verloren note-off laat dus niets meer hangen. Paniek
+  (ALL OFF) gaat ook naar de peers.
 - Volgende: kruisen met de soort van een peer (SYNAPTIC GRAFT), na de BLE-DUET-test op twee apparaten.
 
 

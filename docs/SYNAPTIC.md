@@ -12,14 +12,19 @@ Every event is one SysEx message, sent over BLE MIDI next to ordinary MIDI:
 | Bytes | |
 | --- | --- |
 | `F0 7D 4C 4D 01` | SysEx, non-commercial ID, "LM", version 1 |
-| `type` | 1 HELLO, 2 NOTE ON, 3 NOTE OFF, 4 ALL OFF, 5 LEVELS, 6 GRAFT (reserved), 7 BEAT |
+| `type` | 1 HELLO, 2 NOTE ON, 3 NOTE OFF, 4 ALL OFF, 5 LEVELS, 6 GRAFT (reserved), 7 BEAT, 8 HELD (v0.7) |
 | `ttl` `hops` | hops left (starts at 6), hops taken |
 | `src` `dst` (2 + 2) | node IDs, 14 bits each; `dst` 3FFF = everyone |
 | `eid` (2) | the source's own event counter, 14 bits |
 | `len`, payload, `F7` | up to 16 payload bytes, all 7-bit |
 
 Payloads: NOTE ON / OFF `note vel zones` (zones: the key's DNA, so the peer gives the note the same dimensions);
-LEVELS `character mode timbre motion rhythm space`; HELLO `character mode`; BEAT `bpm/2 phase(2)` (14 bits of the beat).
+LEVELS `character mode timbre motion rhythm space`; HELLO `character mode`; BEAT `bpm/2 phase(2)` (14 bits of the beat);
+HELD 16 bytes, bit `b` of byte `i` = note `16 + 7i + b` still held by the sender (sent twice a second).
+
+**A note off that never arrives** (a full ring, a lost frame, a relay gone) does not leave a note hanging: a note
+heard on but missing from two HELDs in a row (about a second) ends as if its note off had come (FUSION's moved note
+and ECHO's copy too). An ALL OFF on a node (panic) is sent to its peers. Nodes older than v0.7 drop HELD unread.
 
 ## Work document requirements and how they are met
 
