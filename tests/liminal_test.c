@@ -713,11 +713,11 @@ static void model_tests(void)
     check("FLUX: a second pitch key glides the one voice there (no new note)", held() == 1u && sys.last_note == 64u &&
           voice[0].glide == NOTE_INC[64]);
     run_ms(100);
-    check("... the pitch arrives", voice[0].inc == NOTE_INC[65]);
+    check("... the pitch arrives", voice[0].inc == NOTE_INC[64]);
     lift(11);
     check("... letting go glides back to the key still held", held() == 1u && voice[0].note == 60u);
     lift(7);
-    check("... the last one ends it", held() == 0u && ev_held[60] == 0u && ev_held[65] == 0u);
+    check("... the last one ends it", held() == 0u && ev_held[60] == 0u && ev_held[64] == 0u);
 
     sys.model = PM_TOTEM;                        /* TOTEM: objects that stay */
     run_ms(2);
