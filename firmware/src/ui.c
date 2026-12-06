@@ -1358,7 +1358,7 @@ static void ui_input(void)
         sys.model = (uint8_t)((sys.model + NPM * 8 + d) % NPM);
         ui_say(PM_NAME[sys.model]);
     }
-    if (sys.page == PAGE_MORPHIC && home && (d = panel_enc(EN_SELECT)) != 0) {   /* HOME + SELECT: the visual world */
+    if (sys.page == PAGE_MORPHIC && !fx_layer && home && (d = panel_enc(EN_SELECT)) != 0) {   /* HOME + SELECT: the visual world */
         sys.world = (uint8_t)((sys.world + 4 * 8 + d) % 4);
         ui_say(WORLD_NAME[sys.world]);
     }
@@ -1389,11 +1389,11 @@ static void ui_input(void)
             ui_say(CHARACTERS[sys.character].name);
         }
     }
-    if (sys.page != PAGE_NETWORK && (d = panel_enc(EN_SELECT)) != 0) {   /* (the mode: also from SYNAPTIC) */
+    if (sys.page != PAGE_NETWORK && !(sys.page == PAGE_MORPHIC && fx_layer) && (d = panel_enc(EN_SELECT)) != 0) {   /* (the mode: also from SYNAPTIC) */
         sys.mode = (uint8_t)((sys.mode + NMODES * 8 + d) % NMODES);
         ui_say(MODE_NAME[sys.mode]);
     }
-    for (j = 0; j < 4u && sys.page == PAGE_MORPHIC; j++)
+    for (j = 0; j < 4u && sys.page == PAGE_MORPHIC && !fx_layer; j++)
         if ((d = panel_enc(EN_K1 + j)) != 0) {
             sys.lvl[j] = (uint8_t)clamp(sys.lvl[j] + d * 2, 0, 127);
             ui_value(ZONE_NAME[j + 1u], sys.lvl[j]);
