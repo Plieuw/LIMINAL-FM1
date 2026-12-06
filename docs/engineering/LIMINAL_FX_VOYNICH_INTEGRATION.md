@@ -1,0 +1,139 @@
+# LIMINAL — ORBIT/ECHO × Voynich UI integration record
+
+**Date:** 2026-12-06  
+**Integration base:** `main` at `0bd64114a9b82850b56318dfe9ea3c1d6640d2d2`  
+**UI design branch:** `ui/voynich-codex` (15 commits behind main, one unique source-audit commit)  
+**Status:** host-tested DSP/input milestone is present on main; encoder collision fixed; visual telemetry API and four-lens rendering remain open; no FM-1 hardware validation is claimed.
+
+## 1. Branch reconciliation
+
+The branches had diverged from common ancestor `f016b329`:
+
+- `main` contained 15 commits not present in `ui/voynich-codex`, including `fx.c`, input routing, tests, and the DSP handoff note.
+- `ui/voynich-codex` contained one unique commit, `7fd0a79`, adding `LIMINAL_FX_SOURCE_AUDIT.md`.
+- The source-audit commit is documentation-only; the current integration work is therefore based on `main`, without rewriting either branch.
+
+Do not force-push or merge the stale UI branch over main. Rebase/cherry-pick its unique audit document later if it is still needed; the findings are superseded in part by the implementation now on main.
+
+## 2. What the DSP/input agent delivered
+
+Commit `dc477303c9fb9b35d2022a1efc485fa2a6304b36` added the first ORBIT/ECHO milestone:
+
+- `firmware/src/fx.c`: bounded post-voice stereo FX stage; ORBIT short modulated delay; ECHO beat-related ping-pong delay; dry path; feedback limits; transition crossfade; CPU-pressure bypass.
+- FX context and encoder/key routing in `ui.c`, `models.c`, `keys.c`.
+- `fx_snapshot` telemetry implementation: active organism, effective MATTER/MOTION/TIME/SPACE, feedback, wet level, delay time, LFO phase, measured wet peak.
+- Host tests for signal change, bounds, decay, repeats, mono, DC, switching, gesture priority/return and CPU-pressure behaviour.
+- GLASS/ASH are deliberately not selectable in the first milestone (unless experimental `FX_LAB` is enabled).
+
+DSP note: `docs/engineering/LIMINAL_FX_ORBIT_ECHO_DSP_NOTE.md`.
+
+**Validation boundary:** the agent reports host tests, ASan/UBSan, ThreadSanitizer and CI. The code has not yet been measured or listened to on a physical FM-1. CPU cost in the DSP note is an estimate, not a hardware measurement.
+
+## 3. Integration issue found and fixed
+
+The FX-specific encoder branch already consumed SELECT and KNOB 1–4, but the normal Morphic encoder handlers later in `ui_input()` still consumed the same deltas. One turn could therefore change both the FX organism/parameter and the synth mode/level.
+
+Commit `0bd64114a9b82850b56318dfe9ea3c1d6640d2d2` fixes the collision:
+
+- HOME + SELECT world changes are ignored while FX is active.
+- Normal SELECT mode changes are suppressed while the Morphic page is in FX context.
+- Normal KNOB 1–4 synth-level changes are suppressed while FX is active.
+- The FX branch remains the owner of SELECT and KNOB 1–4 during the FX context.
+
+This is a source-level correction. It still needs a regression test that injects encoder movement in FX context and proves the synth mode/levels remain unchanged.
+
+## 4. UI telemetry contract — required next API step
+
+The DSP note says the screen must consume a coherent snapshot, not inspect DSP internals or invent audio telemetry. The current implementation defines `fx_tel_t` and `fx_snapshot()` as file-local (`static`) in `fx.c`. That is not a usable cross-translation-unit UI API unless the build deliberately includes the implementation in the UI translation unit.
+
+**DSP/integration action:** expose a small public declaration in a dedicated `fx.h` (or the project's established shared header):
+
+- a public, stable `fx_snapshot_t` structure;
+- `int fx_snapshot(fx_snapshot_t *out)`, returning success only for a coherent read;
+- no public access to delay buffers, write indices or mutable audio-owned state.
+
+Keep the sequence-counter implementation private. The UI should tolerate a failed snapshot read by retaining the last coherent display state. Never block or retry indefinitely in the audio path.
+
+Telemetry semantics must remain explicit:
+
+| UI element | Source | Truthful interpretation |
+|---|---|---|
+| Organism glyph | `org` | current organism after transition state |
+| Four dimensional traces | `matter/motion/time/space` | effective smoothed DSP parameters (not raw knob positions) |
+| Echo interval / orbit centre | `delay_ms10` | actual delay read by the DSP, not ideal beat division |
+| Cyclic motion | `lfo_phase` | actual modulation phase |
+| Feedback depth | `fb_q7` | parameter, not measured repeat energy |
+| Wet/dry presence | `wet_q7` + `wet_peak` | amount plus measured wet peak; only `wet_peak` is signal measurement |
+
+No UI may infer individual tap amplitudes, exact repeat count, phrase memory, or spatial energy from fields that are not published.
+
+## 5. Voynich visual translation — first pass
+
+Keep the same four visual lenses. FX changes the interpretation of the existing canvas; it does not add a fifth page or fake touch controls.
+
+### MANUSCRIPT (primary)
+
+- **ORBIT:** two interleaved marginal rings / orbit paths. Their separation follows SPACE; angular drift follows `lfo_phase`; trace density follows effective MOTION/MATTER. Keep it legible at the 240×240 display scale.
+- **ECHO:** a chain of manuscript marks along TIME. Spacing follows `delay_ms10`; the persistence/weight of the chain follows `fb_q7`; overall ink/illumination follows measured `wet_peak` and `wet_q7`. Do not draw independent tap levels.
+- **Gestures:** the five triads are five glyph families. ROOT is the seed mark, GROW adds a second contour, BLOOM opens the full glyph. The visual easing must track the audio-side eased parameter, not a separate arbitrary animation timer.
+- **Release:** the glyph contracts toward the base parameter, matching the audio-side return.
+
+### CONSTELLATION
+
+Show ORBIT as moving relationships between existing voice points; show ECHO as temporal after-marks. Preserve pitch and pan encodings.
+
+### ORGANISM
+
+Show ORBIT as a slow circulation around the existing body; show ECHO as remembered folds/layers. Signal strength must fade from `wet_peak`, not a decorative pulse.
+
+### TERRAIN
+
+Show ORBIT as a shifting contour/current; show ECHO as spaced ridges or strata. Geometry must remain bounded and low-cost.
+
+Across all lenses, no animation may claim new sound energy while `wet_peak` is decaying or zero. Parameter geometry can remain visible at zero signal, but distinguish potential/setting from audible energy.
+
+## 6. Input and LED acceptance
+
+- Keys 0–11 remain notes in FX mode.
+- Keys 12–26 are momentary FX gestures only while FX context is active; outside it they retain Morphic behaviour.
+- Within each triad: BLOOM > GROW > ROOT; releasing the winner reveals a still-held lower gesture.
+- FX LED indicates context, not wet amount.
+- Key LEDs show the active gesture depth without implying DSP telemetry they do not have.
+- Closing FX clears momentary FX gestures and restores Morphic routing; it must not erase the echo tail.
+- Verify octave, SAVE, GLO, MASTER, REC/KIEM, update chord and MIDI paths remain unaffected.
+
+## 7. Required tests before calling integration complete
+
+1. **Encoder isolation:** SELECT and KNOB 1–4 in FX mode alter only FX state; outside FX they alter only synth state.
+2. **Layer transitions:** open/close FX while keys are held; no stuck FX or Morphic gestures; held keys are interpreted consistently on the new layer.
+3. **Note integrity:** all 12 note keys and external MIDI note streams remain unchanged in FX mode.
+4. **Snapshot coherence:** stress audio/main reads; UI sees either a complete prior or complete new snapshot.
+5. **Visual truth:** zero wet peak does not animate false energy; measured peak decay drives the displayed tail.
+6. **Crossfade:** switching OFF/ORBIT/ECHO does not click or leak the previous organism's memory.
+7. **Hardware:** DIAG HALF MAX/LATE, CPU peak, memory, sound level, mono fold-down and sustained ECHO at 8 voices on both-core and one-core fallback.
+
+## 8. Two-way agent handoff
+
+**For DSP agent**
+- Please expose the public snapshot API described in §4 and state where its header lives.
+- Confirm whether `fx_snapshot` can be called from the main/UI loop without including `fx.c`.
+- Add or identify a regression test for encoder isolation after commit `0bd6411`.
+
+**For UI/Voynich agent**
+- Implement MANUSCRIPT first from the public snapshot only, then map the same state to the other three lenses.
+- Reply with the minimum additional telemetry genuinely required; justify any request that would add audio-thread cost.
+- Do not use a free-running decorative animation where DSP state is available.
+
+**For integration/test agent**
+- Run the firmware build and host tests on the integrated main head.
+- Report exact workflow/run IDs and failures; do not infer CI success from a commit message.
+- Add the encoder-isolation test and report its evidence.
+
+## 9. Current truth
+
+- ORBIT/ECHO DSP and FX input routing: present in source; host-tested per agent report.
+- Encoder isolation: source fix committed; regression test still required.
+- Snapshot data: implemented internally; public UI API still required.
+- Four-lens FX drawing: not yet implemented/verified.
+- Physical FM-1 sound, CPU and RAM headroom: not yet validated.
+- FX settings persistence: not implemented; momentary gestures must not be saved.
