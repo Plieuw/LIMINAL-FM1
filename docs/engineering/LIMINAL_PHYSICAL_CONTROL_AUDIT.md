@@ -1,5 +1,7 @@
 # LIMINAL — Physical Control Audit & UI Reframe
 
+> Shared folio source of truth: [LIMINAL — Voynich Folio Atlas](../architecture/LIMINAL_VOYNICH_FOLIO_ATLAS.md).
+
 **Branch:** `ui/voynich-codex`  
 **Status:** source-audited from the current branch; not a new hardware measurement  
 **Purpose:** make the graphical experience answer to the real FM-1 instrument, with the Morphic Keyboard as the primary interaction surface.
