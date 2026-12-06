@@ -1479,6 +1479,216 @@ static void draw_acoustic_signature(void)
     }
 }
 
+/* Full-screen play-model folio: no virtual controls, labels or dashboard.
+ * The five keyboard models are the primary visual grammar. All marks derive from
+ * actual held voices, completed GLYPH events or persistent TOTEM objects. */
+static model_view_t fv;                          /* the play models' last coherent snapshot (models.c model_snapshot) */
+
+static void play_model_part(void)        /* drawn twice: the top and the bottom canvas (cv_oy) */
+{
+    uint32_t i, active = 0;
+    int32_t cx = 120, cy = 119;
+    uint16_t ink = T_THEME;
+    /* A faint manuscript boundary and central binding; the composition reaches every edge. */
+    cv_line(7, 7, 232, 7, T_DIM);
+    cv_line(7, 232, 232, 232, T_DIM);
+    cv_line(7, 7, 7, 232, T_DIM);
+    cv_line(232, 7, 232, 232, T_DIM);
+    for (i = 0; i < NVOICE; i++)
+        if (voice[i].stage != ST_OFF) active++;
+
+    if (sys.model == PM_KEYS) {                 /* f113r: phrase glyphs, remembered and sounding kept distinct */
+        glyph_ev_t ev[12];
+        int n = glyph_read(ev, 12u), x0 = 18, lastx = -1, lasty = -1;
+        cv_frame(91, 91, 58, 58, active ? T_THEME : T_DIM);
+        cv_rect(117, 117, 6, 6, active ? T_ACCENT : T_DIM);
+        for (i = 0; i < (uint32_t)(n > 0 ? n : 0); i++) {
+            uint32_t q = (uint32_t)(n - 1) - i;
+            int32_t x = x0 + (int32_t)i * 17;
+            int32_t y = 42 + (int32_t)(ev[q].a % 48u) * 3;
+            int32_t h = clamp((int32_t)ev[q].dur_ms / 35, 3, 26);
+            if (ev[q].kind == GLYPH_NOTE) {
+                if (lastx >= 0 && ev[q].phrase == ev[q + 1u].phrase)
+                    cv_line(lastx, lasty, x, y, T_MID);
+                cv_line(x, y, x, y - h, T_ACCENT);
+                cv_line(x - 4, y - h, x + 4, y - h, T_THEME);
+                cv_pset(x, y, T_TEXT);
+            } else {
+                cv_line(x, y - 6, x, y + 6, T_THEME);
+                cv_line(x - 5, y, x + 5, y, T_ACCENT);
+            }
+            lastx = x; lasty = y;
+        }
+        for (i = 0; i < NVOICE; i++) if (voice[i].stage != ST_OFF) {
+            int32_t x = 20 + (int32_t)voice[i].note * 200 / 127;
+            int32_t y = 198 - (int32_t)(voice[i].env >> 16) * 38 / 256;
+            cv_line(x, 207, x, y, voice[i].stage == ST_REL ? T_MID : T_ACCENT);
+            cv_rect(x - 2, y - 2, 5, 5, T_THEME);
+        }
+    } else if (sys.model == PM_ORBIT) {         /* f71r: actual pitch classes on the circle of fifths */
+        int32_t px[12], py[12];
+        for (i = 0; i < 12u; i++) {
+            uint32_t p = ((i * 7u) % 12u);
+            uint32_t th = p * 0x15555555u;
+            px[i] = cx + (int32_t)((int64_t)sine_at(th + 0x40000000u) * 88 >> 15);
+            py[i] = cy + (int32_t)((int64_t)sine_at(th) * 88 >> 15);
+        }
+        for (i = 0; i < 12u; i++) {
+            uint32_t j = (i + 1u) % 12u;
+            cv_line(px[i], py[i], px[j], py[j], T_DIM);
+            cv_frame(px[i] - 3, py[i] - 3, 7, 7, T_MID);
+        }
+        for (i = 0; i < NVOICE; i++) if (voice[i].stage != ST_OFF) {
+            uint32_t pc = voice[i].note % 12u, pos = (pc * 7u) % 12u;
+            int32_t r = 5 + (int32_t)(voice[i].env >> 16) * 8 / 256;
+            cv_line(cx, cy, px[pos], py[pos], T_THEME);
+            cv_frame(px[pos] - r, py[pos] - r, 2 * r + 1, 2 * r + 1, T_ACCENT);
+        }
+        cv_frame(cx - 5, cy - 5, 11, 11, active ? T_ACCENT : T_MID);
+    } else if (sys.model == PM_MYCELIUM) {      /* f3r: each actual sounding note is a root and specimen */
+        for (i = 0; i < NVOICE; i++) if (voice[i].stage != ST_OFF) {
+            int32_t x = 28 + (int32_t)voice[i].note * 184 / 127;
+            int32_t h = 22 + (int32_t)(voice[i].env >> 16) * 78 / 256;
+            int32_t spread = 8 + voice[i].dim[D_TIMBRE] / 5;
+            int32_t top = 207 - h;
+            uint16_t stem = voice[i].stage == ST_REL ? T_MID : T_THEME;
+            cv_line(x, 210, x, top, stem);
+            cv_line(x, top + h / 3, x - spread, top + h / 3 - 17, T_MID);
+            cv_line(x - spread, top + h / 3 - 17, x - spread / 2, top + h / 3 - 9, T_DIM);
+            cv_line(x, top + h / 2, x + spread, top + h / 2 - 20, T_THEME);
+            cv_line(x + spread, top + h / 2 - 20, x + spread / 2, top + h / 2 - 11, T_DIM);
+            cv_frame(x - 3, top - 4, 7, 7, T_ACCENT);
+            cv_line(x - 5, 211, x + 5, 211, T_DIM);
+        }
+        if (fv.myc_root != 0xFFu)                /* PREPARED: branches the model has scheduled, dotted until they sound */
+            for (i = 0; i < fv.nb_wait && i < 8u; i++) {
+                int32_t x0 = 28 + (int32_t)fv.myc_root * 184 / 127, x1 = 28 + (int32_t)fv.b_wait[i] * 184 / 127;
+                int32_t y1 = 150 - (int32_t)(fv.b_wait_ms[i] > 600u ? 600u : fv.b_wait_ms[i]) / 10, d;
+                for (d = 0; d <= 32; d += 3)
+                    cv_pset(x0 + (x1 - x0) * d / 32, 210 + (y1 - 210) * d / 32, T_MID);
+            }
+        if (!active) {
+            cv_line(cx, 210, cx, 145, T_DIM);
+            cv_frame(cx - 4, 139, 9, 9, T_DIM);
+        }
+    } else if (sys.model == PM_FLUX) {          /* f79r: one continuous channel; only real voice positions */
+        int32_t lastx = -1, lasty = -1;
+        cv_line(18, 194, 222, 194, T_DIM);
+        cv_line(18, 44, 18, 194, T_DIM);
+        cv_line(222, 44, 222, 194, T_DIM);
+        for (i = 0; i < NVOICE; i++) if (voice[i].stage != ST_OFF) {
+            int32_t x = 24 + (int32_t)voice[i].note * 192 / 127;
+            int32_t y = 180 - (int32_t)(voice[i].env >> 16) * 118 / 256;
+            if (lastx >= 0) cv_line(lastx, lasty, x, y, T_THEME);
+            cv_line(x, 194, x, y, T_MID);
+            cv_frame(x - 4, y - 4, 9, 9, voice[i].stage == ST_REL ? T_MID : T_ACCENT);
+            lastx = x; lasty = y;
+        }
+        if (!active) cv_line(24, 119, 216, 119, T_DIM);
+    } else {                                    /* f93r: TOTEM's persistent drone, rhythm and chord vessels */
+        for (i = 0; i < 12u; i++) {
+            int32_t x = 22 + (int32_t)i * 17;
+            int32_t top = i < 4u ? 76 : i < 8u ? 112 : 148;
+            int32_t bottom = top + 44;
+            uint16_t c = (fv.totem_on >> i & 1u) ? T_ACCENT : T_DIM;
+            cv_line(x - 5, top, x + 5, top, T_MID);
+            cv_line(x - 5, top, x - 8, top + 9, c);
+            cv_line(x + 5, top, x + 8, top + 9, c);
+            cv_line(x - 8, top + 9, x - 8, bottom - 4, c);
+            cv_line(x + 8, top + 9, x + 8, bottom - 4, c);
+            cv_line(x - 8, bottom - 4, x + 8, bottom - 4, c);
+            if ((fv.totem_on >> i & 1u)) {
+                uint32_t j;
+                for (j = 0; j < fv.totem_n[i] && j < 3u; j++) {
+                    int32_t yy = bottom - 10 - (int32_t)j * 8;
+                    cv_line(x - 6, yy, x + 6, yy, T_THEME);
+                }
+                cv_rect(x - 2, top + 3, 5, 5, T_ACCENT);
+            }
+        }
+        cv_line(12, 65, 228, 65, T_DIM);
+        cv_line(12, 105, 228, 105, T_DIM);
+        cv_line(12, 145, 228, 145, T_DIM);
+    }
+    /* Four stable encoder dimensions are written into the folio, not shown as controls. */
+    {
+        uint32_t marks = 1u + sys.lvl[0] / 22u;       /* K1 MATERIE: more spectral ink, never fake activity */
+        uint32_t m;
+        for (m = 0; m < marks && m < 6u; m++) {
+            int32_t x = 14 + (int32_t)m * 7;
+            cv_line(x, 17, x + 3, 21, sys.lvl[0] > 80u ? T_THEME : T_DIM);
+            cv_line(226 - x + 14, 17, 229 - x + 14, 21, sys.lvl[0] > 80u ? T_THEME : T_DIM);
+        }
+    }
+    {
+        uint32_t phase = 0u;
+        int have_phase = 0;
+        for (i = 0; i < NVOICE; i++) if (voice[i].stage != ST_OFF) {
+            phase = voice[i].lfo_ph;              /* K2 LEVEN: only a real running modulation phase */
+            have_phase = 1;
+            break;
+        }
+        if (have_phase && sys.lvl[1]) {
+            int32_t r = 43 + (int32_t)sys.lvl[1] * 24 / 127;
+            int32_t x = cx + (int32_t)((int64_t)sine_at(phase + 0x40000000u) * r >> 15);
+            int32_t y = cy + (int32_t)((int64_t)sine_at(phase) * r >> 15);
+            cv_line(cx, cy, x, y, T_MID);
+            cv_frame(x - 3, y - 3, 7, 7, T_ACCENT);
+        }
+    }
+    {
+        uint32_t divisions = 2u + (uint32_t)sys.lvl[2] * 10u / 127u; /* K3 PULSE: subdivision; BPM drives its actual rate */
+        uint32_t phase = synth_beat % divisions;
+        uint32_t m;
+        for (m = 0; m < divisions; m++) {
+            int32_t x = 24 + (int32_t)m * 192 / (int32_t)divisions;
+            int32_t h = (m == phase) ? 10 : 4;
+            cv_line(x, 218 - h, x, 218, m == phase ? T_ACCENT : T_DIM);
+        }
+    }
+    {
+        int32_t radius = 34 + (int32_t)sys.lvl[3] * 42 / 127; /* K4 WERELD: spatial extent */
+        cv_frame(cx - radius, cy - radius, radius * 2 + 1, radius * 2 + 1,
+                 ui_focus_active() && ui_focus_knob == 3u ? T_ACCENT : T_DIM);
+        cv_line(cx - radius, cy, cx - radius + 5, cy, T_MID);
+        cv_line(cx + radius - 5, cy, cx + radius, cy, T_MID);
+    }
+    /* A short-lived focus trace identifies which physical dimension was just touched. */
+    if (ui_focus_active()) {
+        uint16_t focus_ink = T_ACCENT;
+        if (ui_focus_knob == 0u) cv_line(14, 26, 44, 26, focus_ink);
+        else if (ui_focus_knob == 1u) cv_line(14, 31, 44, 31, focus_ink);
+        else if (ui_focus_knob == 2u) cv_line(14, 36, 44, 36, focus_ink);
+        else cv_line(14, 41, 44, 41, focus_ink);
+    }
+    (void)ink;
+    if (fx_layer)
+        draw_fx_overlay();                         /* live FX folio occupies the reserved upper-right margin */
+}
+
+static void draw_play_model(void)                /* the 240 x 240 folio: two canvases (gfx.c holds 240 x 124) */
+{
+    model_view_t v;
+    const char *msg = 0;
+    if (model_snapshot(&v) == 0)
+        fv = v;
+    cv_begin(240, 116, T_BG);
+    cv_oy = 0;
+    play_model_part();
+    cv_blit(0, 0);
+    cv_begin(240, 124, T_BG);
+    cv_oy = -116;
+    play_model_part();
+    cv_oy = 0;
+    if (fm1_in.buttons & btn_bit(B_HOME))        /* the one text: transient, at the foot */
+        msg = "PRESETS MODEL  SELECT LENS  ALGO LINK";
+    else if (ui_event_ms && fm1_ms - ui_event_ms < 2000u)
+        msg = ui_event;
+    if (msg)
+        cv_text(ink_in(&AF_S, msg, 240), 108, &AF_S, msg, T_THEME);
+    cv_blit(0, 116);
+}
+
 static void draw_bottom(void)                    /* rows 116 .. 239 */
 {
     char b[56], v[12];
@@ -1539,13 +1749,6 @@ static void draw_bottom(void)                    /* rows 116 .. 239 */
     cv_blit(0, 116);
 }
 
-#include "folio.c"                               /* (the play-model folios: MANUSCRIPT's full screen) */
-
-static int folio_on(void)                        /* MANUSCRIPT on the Morphic page, the FX layer closed */
-{
-    return sys.page == PAGE_MORPHIC && sys.world == 3u && !fx_layer;
-}
-
 static void ui_draw(void)
 {
     static uint32_t last, shown_top = 0xFFFFFFFFu;
@@ -1558,15 +1761,6 @@ static void ui_draw(void)
     if (fm1_ms - last < 33u)                     /* (~30 frames/s) */
         return;
     last = fm1_ms;
-    if (folio_on()) {                            /* the whole screen is the play model's folio */
-        static uint32_t fol_ms;
-        if (fm1_ms - fol_ms < 66u)               /* (~15 frames/s: both canvases each time) */
-            return;
-        fol_ms = fm1_ms;
-        folio_draw();
-        shown_top = 0xFFFFFF00u;                 /* (leaving: the top is drawn again) */
-        return;
-    }
     if (sys.page == PAGE_NETWORK || sys.page == PAGE_SYNAPTIC || sys.page == PAGE_DIAG) {
         static uint32_t net_ms;
         if (shown_top != 0xFFFFFFFEu - sys.page || fm1_ms - net_ms > 100u) {   /* (it changes by itself) */
@@ -1579,11 +1773,15 @@ static void ui_draw(void)
             else
                 draw_diag();
         }
-    } else if (top_key() != shown_top) {
-        shown_top = top_key();
-        draw_top();
+    } else {
+        /* The normal instrument is one full-screen folio, not stacked control panels. */
+        static uint32_t fol_ms;
+        if (fm1_ms - fol_ms < 66u && shown_top == 0xFFFFFF00u)   /* (~15 frames/s: both canvases each time) */
+            return;
+        fol_ms = fm1_ms;
+        shown_top = 0xFFFFFF00u;
+        draw_play_model();
     }
-    draw_bottom();
 }
 
 static void draw_splash(void)

@@ -1,6 +1,6 @@
 # LIMINAL — Play-model folio interface contract
 
-**Status:** implementation specification; visual mapping approved, renderer work pending  
+**Status:** initial full-screen renderer implemented; encoder refinement and FX-margin integration in progress  
 **Target:** M-VAVE FM-1, 240×240 display  
 **Purpose:** make each of the five playable keyboard models immediately legible as a living Voynich-inspired instrument, not as a conventional settings page.
 
@@ -70,41 +70,27 @@ Assert that each model produces a distinct full-screen composition and that the 
 ## 7. Implementation order
 
 1. Publish safe, compact read-only model snapshots from the audio-owned model state.
-2. Implement the five primary compositions in `firmware/src/ui.c`.
-3. Reuse shared drawing primitives and fixed-point geometry; no heap allocation.
-4. Add five-model screenshot and state-transition tests in `tests/ui_shot.c`.
+2. Implement the five primary compositions in `firmware/src/ui.c` (initial implementation present).
+3. Reuse shared drawing primitives and fixed-point geometry; no heap allocation. K1–K4 now read MATERIE, LEVEN, PULSE/BPM and WERELD values into the visual grammar; K2 uses an actual active voice LFO phase.
+4. Add five-model screenshot and state-transition tests in `tests/ui_shot.c` (five distinct full-screen model captures present; transition coverage still to expand).
 5. Run host tests and firmware builds; report hardware validation separately.
 
-## 8. Implementation status (v1.0.1, host-tested only)
+## 8. Implementation status (v1.0.2, host-tested only)
 
-- Step 1: `models.c` `model_publish()` (audio, end of `keys_block`) / `model_snapshot()` (main loop, sequence count):
-  model, held keys, FLUX sounding/from/stack/gliding (voice glide really running), MYCELIUM root plus up to 8 branches
-  from `later[]` (peer 0xFF: waiting = PREPARED with ms to go, sounding = ACTUAL), TOTEM objects and their notes.
-- Step 2–3: `firmware/src/folio.c` (included by `ui.c` before `ui_draw`): the five compositions, fixed point, no heap,
-  both canvases at ~15 frames/s, only in MANUSCRIPT on the Morphic page with the FX layer closed. Text: only the
-  status message (2 s) or the HOME hint, at the foot. K1 hatching, K2 sway, K3 the rhythm marks, K4 the orbit's reach.
-  The acoustic grammar is a seal top left (a tint), so the six grammar pages differ without owning the layout.
-- Step 4: `tests/ui_shot.c` 31–36: per model silence vs. a three-key chord (MYCELIUM with a branch pending), distinct
-  compositions, snapshot contents, silence after release, FX round trip.
-- Not done: KEYS draws held keys plus `glyph_read` (no separate phrase segmentation beyond `phrase`); FLUX shows no
-  trajectory between endpoints (none is published); the other lenses keep the persistent register (a compromise with
-  the usability spec). Not measured: draw cost on the FM-1 (watch UI MAX in DIAG).
-- For the UI agent: `folio.c` is yours to refine (it is screen code); the contract is `model_view_t` /
-  `model_snapshot()` in `models.c` (DSP/input side). The hook in `ui.c` is `folio_on()` plus four lines in `ui_draw`.
-  Ask for more fields there rather than reading `later[]`, `flux_*` or `totem_*` directly.
+The UI agent's renderer (`ui.c` `play_model_part`, branch `integration/bluetooth-folio-network` up to f4409c5) is the
+one in use: on the Morphic page the whole screen is the play model's folio, in every lens, with the FX diagram in its
+margin while FX is open. Merged with these fixes (DSP/input agent):
 
-## 9. Feedback on branch `integration/bluetooth-folio-network` 7c83558/5fa3352 (not merged)
+1. `cv_begin(240, 240)` drew only rows 0–123 (the canvas is 240 × 124, `gfx.c` `CV_MAX`): `draw_play_model` now
+   draws `play_model_part` twice, top (`cv_oy` 0) and bottom (`cv_oy` −116), at ~15 frames/s.
+2. `sine_at` gives ±32767 (Q15): the play-model folio's `>> 23` collapsed the ORBIT circle and the K2 trace to the
+   centre; now `>> 15`. The same `>> 23` is in the older lens code (`ui.c` lines with `sine_at(...) * r >> 23`);
+   those lenses are no longer reached on the Morphic page — check before using them again.
+3. TOTEM reads `fv` (`model_snapshot()`, `models.c`, sequence-counted) instead of `totem_on`/`totem_n` directly.
+4. MYCELIUM: the scheduled branches (`fv.b_wait`, from `later[]`) are drawn dotted from the root (PREPARED); the
+   sounding voices stay as the UI agent drew them.
+5. The one text: the HOME hint or a status message (2 s), at the foot.
 
-1. `ui.c` `draw_play_model` — `cv_begin(240, 240)` — the canvas holds 240 × 124 (`gfx.c` `CV_MAX`); `cv_begin`
-   clips h to 124, so only rows 0–123 are drawn and rows 124–239 keep stale pixels — fix: draw twice with `cv_oy`
-   (as `folio.c` `folio_draw`) — test: ui_shot 31–35 hash the whole 240 × 240.
-2. `ui_draw` — every page and lens is replaced, and the FX layer is never drawn — CI fails "FX overlay: each of the
-   four lenses renders the live effect state"; the FX layer and the other lenses lose their view — fix: only in
-   MANUSCRIPT with the FX layer closed (`folio_on()`) — test: ui_shot 36 (FX round trip) and the FX overlay test.
-3. `totem_on`, `totem_n`, `voice[]` read directly — audio-owned state read half-written from the main loop (CLAUDE.md:
-   rings or a sequence-counted snapshot) — fix: `model_snapshot()` (`models.c`) — test: ui_shot "the snapshot carries
-   the model's real state".
-4. MYCELIUM draws every sounding voice as a branch — the spec (§2) wants branches only from the real `later[]` queue,
-   PREPARED distinct from ACTUAL — fix: `model_view_t.b_wait/b_sound` — test: ui_shot 33 (a branch pending).
-
-v1.0.1 (main) carries the implementation in §8; refinements of `folio.c` are welcome on top of it.
+`folio.c` (v1.0.1, my own compositions) is removed. Tests: ui_shot 25–29 (the UI agent's) and 31–36 (model snapshot,
+play/release, FX round trip); ui_shot's `run_ms` publishes the snapshot as `keys_block` does. Not measured: draw
+cost on the FM-1 (UI MAX in DIAG).

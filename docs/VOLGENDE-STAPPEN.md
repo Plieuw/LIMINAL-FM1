@@ -153,3 +153,9 @@ De nieuwe UI uit het speelmodel-document: in MANUSCRIPT is het hele scherm één
 MYCELIUM, FLUX, TOTEM), alleen getekend uit wat echt klinkt of klaarstaat. Op de computer getest (schermafbeeldingen
 31–36). Op de FM-1 te bekijken: leesbaarheid, en in DIAG of UI MAX niet stijgt (het hele scherm wordt ~15× per seconde
 getekend).
+
+## v1.0.2 (6 dec., avond)
+
+De UI van de andere agent (branch integration/bluetooth-folio-network) is nu de UI: het hele scherm is het folio van het
+speelmodel, in elke lens. Twee fouten eruit gehaald: alleen de bovenste helft werd getekend, en de ORBIT-cirkel viel
+samen in het midden. Op de computer getest; op de FM-1: leesbaarheid en UI MAX in DIAG.

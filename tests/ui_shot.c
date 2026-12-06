@@ -143,6 +143,7 @@ static void run_ms(uint32_t ms)
 {
     uint32_t n = ms * FS / 1000u / CTL + 1u;
     while (n--) {
+        model_publish();                         /* (as keys_block does each block: the screen's model snapshot) */
         synth_render(abuf_, CTL);
         fm1_ms_frac += CTL;
         while (fm1_ms_frac >= FS / 1000u) {
@@ -285,10 +286,10 @@ int main(int argc, char **argv)
                     synth_note_on(60, 100, ZONE_ALL);
                     run_ms(300);
                     ui_force = 1; fm1_ms += 40u; ui_draw();
-                    hidden = region_hash(181u, 126u, 59u, 64u);
+                    hidden = region_hash(181u, 10u, 59u, 64u);
                     fx_layer = 1;
                     ui_force = 1; fm1_ms += 40u; ui_draw();
-                    visible = region_hash(181u, 126u, 59u, 64u);
+                    visible = region_hash(181u, 10u, 59u, 64u);
                     all_lenses &= hidden != visible;
                     snprintf(name, sizeof name, "19_fx_%s_%s", FX_NAME[org], lens[world]);
                     shot(dir, name, 1);
@@ -478,36 +479,47 @@ int main(int argc, char **argv)
                 cosmo_passage(4, 4) == 0u, &bad);
         character_load(0);
     }
-    {   /* Folio renders: each acoustic grammar opens its own live page, not a decorative shared dashboard. */
-        static const uint8_t chars[6] = {7, 8, 4, 9, 3, 5};
-        static const char *const names[6] = {
-            "25_folio_herbarium", "26_folio_astrolabe", "27_folio_balnea",
-            "28_folio_cosmograph", "29_folio_apotheca", "30_folio_glyph"
+    {   /* Five full-screen folios: the active play model owns the whole 240x240 composition. */
+        static const char *const names[NPM] = {
+            "25_model_keys_glyph", "26_model_orbit_astrolabe", "27_model_mycelium_herbarium",
+            "28_model_flux_balnea", "29_model_totem_apotheca"
         };
         uint32_t i, rendered = 0, distinct = 0;
-        uint32_t hashes[6] = {0};
+        uint32_t hashes[NPM] = {0};
         glyph_ev_t ge = {GLYPH_NOTE, 64, 96, SRC_KEY, 100, 420, 4, 7, 0};
-        glyph_push(&ge);                          /* a completed remembered event, not a sounding note */
-        sys.world = 3; fx_layer = 0;
-        for (i = 0; i < 6u; i++) {
-            character_load(chars[i]);
+        glyph_push(&ge);                          /* a completed remembered event, never shown as sounding */
+        sys.world = 3; fx_layer = 0; sys.page = PAGE_MORPHIC;
+        for (i = 0; i < NPM; i++) {
+            character_load(0);
+            sys.model = (uint8_t)i;
             synth_kill();
-            synth_note_on(60u + i * 2u, 96, ZONE_ALL);
+            memset(totem_on, 0, sizeof totem_on);
+            memset(totem_n, 0, sizeof totem_n);
+            if (i == PM_TOTEM) {                  /* actual persistent objects for the vessel folio */
+                totem_on[0] = 1; totem_n[0] = 1; totem_note[0][0] = 48;
+                totem_on[8] = 1; totem_n[8] = 3;
+                totem_note[8][0] = 60; totem_note[8][1] = 64; totem_note[8][2] = 67;
+            } else {
+                synth_note_on(48u + i * 7u, 96, ZONE_ALL);
+                synth_note_on(60u + i * 5u, 88, ZONE_ALL);
+            }
             run_ms(240);
             ui_force = 1; fm1_ms += 40u; ui_draw();
             shot(dir, names[i], 1);
-            hashes[i] = region_hash(10u, 8u, 220u, 70u);   /* (the play-model folio: the grammar's seal tints it) */
+            hashes[i] = region_hash(0u, 0u, 240u, 240u);
             rendered += hashes[i] != 0u;
         }
-        for (i = 0; i < 6u; i++) {
+        for (i = 0; i < NPM; i++) {
             uint32_t j, unique = 1u;
             for (j = 0; j < i; j++)
                 unique &= hashes[i] != hashes[j];
             distinct += unique;
         }
-        k_check("Voynich folios: six acoustic grammars render their own live page", rendered == 6u, &bad);
-        k_check("Voynich folios: the six pages have distinct live compositions", distinct == 6u, &bad);
+        k_check("Voynich UI: all five play models render a full-screen folio", rendered == NPM, &bad);
+        k_check("Voynich UI: each play model has its own full-screen composition", distinct == NPM, &bad);
         synth_kill();
+        memset(totem_on, 0, sizeof totem_on);
+        memset(totem_n, 0, sizeof totem_n);
         character_load(0);
         sys.world = 0;
         run_ms(100);
