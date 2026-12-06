@@ -129,7 +129,8 @@ BLE_API void ble_scan_add(struct ble_scan_tab *t, const uint8_t *pdu, uint32_t l
     }
     type = (uint8_t)(pdu[0] & 0x0Fu);
     rnd = (uint8_t)(pdu[0] >> 6 & 1u);   /* TxAdd */
-    if (type != SC_ADV_IND && type != SC_SCAN_RSP) {
+    if (type != SC_ADV_IND && type != SC_ADV_NONCONN_IND &&
+        type != SC_ADV_SCAN_IND && type != SC_SCAN_RSP) {
         t->ignored_type++;               /* not connectable (or directed elsewhere): never a list entry */
         return;
     }
@@ -230,6 +231,27 @@ BLE_API uint32_t ble_scan_strength(uint16_t rssi)
     /* RSSI dBm = 21 - (RSSI2 & 63) - T[(RSSI2 >> 8) & 63] (HW §3 0x138) with T not transcribed: a bigger fine part
      * or gain index is taken to mean a weaker signal [I] */
     return 255u - ((rssi & 63u) + (rssi >> 8 & 63u));
+}
+
+BLE_API uint32_t ble_scan_presence_bars(const struct ble_scan_tab *t, uint32_t i)
+{
+    uint8_t idx[BLE_SCAN_N];
+    uint32_t n = ble_scan_presence_list(t, idx), k, lo = 0xFFFFFFFFu, hi = 0, m;
+    int by_rssi = 1;
+    if (i >= BLE_SCAN_N || !t->e[i].used)
+        return 0;
+    for (k = 0; k < n; k++)
+        if (!t->e[idx[k]].rssi)
+            by_rssi = 0;
+    for (k = 0; k < n; k++) {
+        m = by_rssi ? ble_scan_strength(t->e[idx[k]].rssi) : t->e[idx[k]].hits;
+        lo = m < lo ? m : lo;
+        hi = m > hi ? m : hi;
+    }
+    if (hi == lo)
+        return 3;
+    m = by_rssi ? ble_scan_strength(t->e[i].rssi) : t->e[i].hits;
+    return 1u + (2u * (m - lo) + (hi - lo) / 2u) / (hi - lo);
 }
 
 BLE_API uint32_t ble_scan_presence_bars(const struct ble_scan_tab *t, uint32_t i)
