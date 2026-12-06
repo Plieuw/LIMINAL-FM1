@@ -440,6 +440,8 @@ static void draw_network(void)                   /* shared live folio: MIDI link
             int32_t y = cy + (int32_t)((int64_t)sine_at(th) * orbit_r >> 23);
             int32_t dx = x - cx, dy = y - cy;
             if (present) {
+                if (selected)
+                    net_place_cursor = (uint8_t)i;  /* keep the highlighted name aligned after expiry/reordering */
                 uint16_t ink = selected ? T_ACCENT : confidence > 96u ? T_THEME : T_MID;
                 cv_line(cx + dx / 3, cy + dy / 3, x, y, selected ? T_THEME : T_DIM);
                 if (selected) cv_frame(x - 5, y - 5, 11, 11, T_SEL);
