@@ -81,8 +81,10 @@ lines) gets them back. Before anything goes onto an FM-1:
 - The firmware is one translation unit (`felucca.c` includes every `.c`). Shared contracts live in small headers
   (`fx.h`) or documented globals; never reach into another module's buffers or indices.
 - Owners: `ui.c` and the screen — the UI agent; `synth.c`, `fx.c`, `kiem.c`, `models.c`, `keys.c`, `events.c`,
-  `synnet.c` — the DSP/input agent. A small hook in the other's file is fine when it is minimal and said in the
-  commit and the note.
+  `synnet.c` — the DSP/input agent; `web/` (installer, the browser emulator `web/emu/`), `.github/workflows/`,
+  `tools/` (except `build.py`'s flags) and new test files for validation — the tools/validation agent. A small hook
+  in another's file is fine when it is minimal and said in the commit and the note. `tests/liminal_test.c` and
+  `tests/ui_shot.c` are shared: add a test at the end of a function or as a new function, do not reorder.
 - `git fetch` right before committing and again before pushing; merge (never force-push, never rewrite history); if
   both sides changed one file, keep both intents and say so in the commit. Re-run steps 1–2 after every merge.
 - Feedback goes into the repository, numbered and concrete: file/symbol — observed — consequence — fix — test
