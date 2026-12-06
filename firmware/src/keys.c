@@ -28,6 +28,7 @@ static void keyboard_block(void)                 /* the keys, through the play m
     uint32_t cur = fm1_in.notes, ch = cur ^ kb_prev, k;
     kb_prev = cur;
     model_follow();
+    model_controls_sync(cur);                  /* restore held gestures after a play-model reset */
     if (!ch)
         return;
     for (k = 0; k < NKEYS; k++) {
