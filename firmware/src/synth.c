@@ -560,6 +560,8 @@ static void synth_all_off(void)
             voice[k].stage = ST_REL;
 }
 
+#include "fx.c"                                  /* (the Living Effects: one stereo stage after the voices) */
+
 static void synth_kill(void)                     /* (tests) silence at once */
 {
     uint32_t k;
@@ -569,6 +571,7 @@ static void synth_kill(void)                     /* (tests) silence at once */
     }
     for (k = 0; k < 5u; k++)                     /* (and the Morphic field's growth: each test starts from rest) */
         morph_growth[k] = 0;
+    fx_was = 0xFFu;                              /* (the effects' memory too: the next block starts it afresh) */
 }
 
 static void synth_render(int32_t *out, uint32_t n)
@@ -628,6 +631,7 @@ static void synth_render(int32_t *out, uint32_t n)
             r[i] += c1_r[i];
         }
     }
+    fx_process(l, r, n);                         /* (core 0, after both cores' voices: fx.c) */
     {
         int32_t m = sys.master_q12;
         for (i = 0; i < n; i++) {                /* (8 voices: +6 dB over one, centred; then MASTER) */

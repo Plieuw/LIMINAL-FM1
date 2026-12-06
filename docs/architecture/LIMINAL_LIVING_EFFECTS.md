@@ -2,7 +2,7 @@
 ## Ensoniq-inspired FX architecture and Morphic keyboard interaction
 
 **Branch:** `ui/voynich-codex`  
-**Status:** interaction and DSP design proposal; not yet implemented or hardware-validated  
+**Status:** stages A and B implemented in `firmware/src/fx.c` (with first, small GLASS and ASH); host-tested, not yet hardware-validated  
 **Purpose:** define an expressive effects instrument that belongs to LIMINAL's living musical world rather than adding a conventional pedalboard.
 
 ## 1. Design intention

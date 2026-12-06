@@ -632,6 +632,90 @@ static void kiem_tests(void)
     reset();
 }
 
+/* the Living Effects (fx.c): each organism sounds, stays in range, dies away, is the same on two cores; the layer */
+static uint32_t fx_level(uint32_t ms)            /* the mean |out| over ms */
+{
+    uint64_t sum = 0, cnt = 0;
+    uint32_t nb = ms * FS / 1000u / CTL + 1u, i;
+    while (nb--) {
+        block();
+        ms_frac += CTL;
+        while (ms_frac >= FS / 1000u) { ms_frac -= FS / 1000u; fm1_ms++; }
+        for (i = 0; i < 2u * CTL; i++) { sum += (uint64_t)(buf[i] < 0 ? -buf[i] : buf[i]); cnt++; }
+    }
+    return (uint32_t)(sum / cnt);
+}
+static void fx_tests(void)
+{
+    uint32_t org, all_range = 1, all_die = 1, echo_tail = 0, all_wet = 1;
+    for (org = FX_ORBIT; org < NFX; org++) {
+        uint32_t dry, fxd, late, i;
+        reset();
+        sys.character = 0; sys.mode = MODE_MATRIX; sys.bpm = 120; sys.lvl[0] = 60;
+        fx_org = FX_OFF;
+        midi_in(1, 0x90, 60, 110); run_ms(5);
+        dry = fx_level(150);
+        midi_in(1, 0x80, 60, 0); run_ms(800);
+        reset();
+        fx_org = (uint8_t)org;
+        for (i = 0; i < 4u; i++) fx_lvl[i] = 100;
+        peak = 0;
+        midi_in(1, 0x90, 60, 110); run_ms(5);
+        fxd = fx_level(150);
+        midi_in(1, 0x80, 60, 0);
+        if (org == FX_ECHO) {
+            run_ms(200);                         /* (the voice's release over; the repeats go on) */
+            echo_tail = fx_level(800);
+        }
+        run_ms(6000);
+        late = fx_level(300);
+        all_range &= peak <= 32767;
+        all_die &= late < 20u;
+        all_wet &= fxd != dry;
+        if (late >= 20u || fxd == dry)
+            printf("  (%s: dry %u fx %u late %u)\n", FX_NAME[org], dry, fxd, late);
+    }
+    check("FX: every organism changes the sound (ORBIT ECHO GLASS ASH)", all_wet);
+    check("... stays in range at full settings", all_range);
+    check("... and dies away after the notes (bounded feedback)", all_die);
+    check("... ECHO: repeats sound after the note has ended", echo_tail > 20u);
+    {   /* two cores: the FX run after both cores' voices, so the same */
+        uint64_t one, two;
+        fx_org = FX_ECHO;
+        one = passage(0, 2, MODE_MORPH);
+        fx_org = FX_ECHO;
+        two = passage(1, 2, MODE_MORPH);
+        check("... the same on two cores as on one (ECHO)", one == two);
+    }
+    reset();
+    fx_org = FX_GLASS;
+    synth_pressure = 3;
+    midi_in(1, 0x90, 60, 110); run_ms(5);
+    {
+        uint32_t lvl = fx_level(100);
+        synth_pressure = 0;
+        check("... off under CPU pressure 3 (the organism starts afresh after)", fx_was == FX_OFF && lvl > 0u);
+    }
+    reset();
+    fx_org = FX_OFF;
+    fx_layer = 1;
+    run_ms(5);
+    fm1_in.notes = 1u << 14;                     /* MATERIE BLOOM in the FX layer: FX's DRIVE, not the synth's */
+    run_ms(10);
+    check("FX layer: the Morphic keys are FX gestures (the synth's stay at rest)",
+          fx_gesture[0] == 3u && morphic_depth[0] == 0u && morph_gesture[0] == 0u);
+    fx_layer = 0;
+    run_ms(10);
+    check("... closing the layer ends them; the key now shapes the synth again",
+          fx_gesture[0] == 0u && morphic_depth[0] == 3u);
+    fm1_in.notes = 0;
+    run_ms(10);
+    keys_panic_req = 1;
+    run_ms(5);
+    for (org = 0; org < 4u; org++) fx_lvl[org] = 48 + (org >= 2u ? 16u : 0u);
+    reset();
+}
+
 static void behaviour_tests(void)
 {
     static uint32_t a[128], b[128];
@@ -1281,6 +1365,7 @@ int main(int argc, char **argv)
     lifecycle_fuzz();
     behaviour_tests();
     kiem_tests();
+    fx_tests();
     memory_tests();
     breed_tests();
     primitive_tests();

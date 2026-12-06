@@ -104,6 +104,18 @@ static void keys_block(void)
         keys_panic_req = 0;
         keys_all_off();
     }
+    {   /* the FX layer opened or closed (ui.c): what the field was doing ends, its keys start afresh */
+        static uint8_t fx_layer_was;
+        if (fx_layer != fx_layer_was) {
+            uint32_t g;
+            fx_layer_was = fx_layer;
+            morphic_held = 0;                    /* (the live gestures end; a KIEM seed plays on) */
+            for (g = 0; g < 5u; g++)
+                morphic_depth[g] = 0;
+            fx_controls_reset();
+            kb_prev &= 0x00000FFFu;              /* (field keys still down count as pressed again in the new layer) */
+        }
+    }
     keyboard_block();
     kiem_block();                                /* (the Morphic field's seed: kiem.c) */
     midi_in_block();

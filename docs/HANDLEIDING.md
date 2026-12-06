@@ -85,6 +85,14 @@ motief; zodra jij speelt, stopt het meteen. Welke volgorde, hangt van de wereld 
 MYCELIUM antwoordt). Onderaan het scherm staat wat hij doet. In MATRIX en MORPH doet het instrument alleen wat je
 speelt.
 
+**Effecten (FX).** Druk **FX** (het lampje brandt): de effectlaag is open. **SELECT** kiest het effect: OFF, ORBIT
+(een bewegende wolk: chorus/flanger), ECHO (ping-pong-echo op de beat: 1/16, 1/8, gestippeld 1/8, 1/4; hoogstens
+0,37 s), GLASS (een kam gestemd op de laatst gespeelde noot: metalig, resonerend) of ASH (oversturing, minder bits,
+een vastgehouden sample). **KNOB 1-4** zijn MATTER, MOTION, TIME en SPACE (SPACE is ook hoeveel effect je hoort). De
+**bovenste 15 toetsen** zijn in deze laag effectgebaren (DRIVE, MODULATIE, TIJD, RUIMTE, FEEDBACK; ROOT/GROW/BLOOM,
+zolang je ze vasthoudt). **FX** nog eens sluit de laag; het effect blijft klinken. Uit: SELECT op OFF. Nog niet
+opgeslagen met SAVE. Bij CPU-druk gaat het effect als eerste uit.
+
 **Kruisen (HYBRID).** De laatste plek onder PRESETS is HYBRID: een nieuwe soort, gekruist uit de twee soorten waarop je
 het laatst speelde (alleen voorbijdraaien telt niet). Speel bijvoorbeeld op ORGANISM, dan op DREAM, en draai naar
 HYBRID: de statusregel toont "ORGANISM x DREAM". Elke dimensie neemt zijn koppelingen van één ouder mee, envelope en

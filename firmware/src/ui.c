@@ -1243,6 +1243,8 @@ static void ui_leds(void)
     led_on(nl, panel.btn[sys.page != PAGE_MORPHIC ? B_GLO : B_HOME]);
     if (ble_app_status() == BLE_APP_ST_READY)            /* PLAY (red): a BLE MIDI peer is connected */
         led_on(nl, panel.btn[B_PLAY]);
+    if (fx_layer)                                        /* FX: the effects layer is open */
+        led_on(nl, panel.btn[B_FX]);
     if (kiem_state == KIEM_PLAY || (kiem_state != KIEM_EMPTY && (fm1_ms >> 7 & 1u)))
         led_on(nl, panel.btn[B_REC]);                    /* REC: the seed plays (lit), is being taken (blinking) */
     if (synth_beat < 0x40000000u)                        /* ARP: the beat (RHYTHM's grid); SEQ with it: COLLECTIVE */
@@ -1360,6 +1362,23 @@ static void ui_input(void)
         sys.world = (uint8_t)((sys.world + 4 * 8 + d) % 4);
         ui_say(WORLD_NAME[sys.world]);
     }
+    if (sys.page == PAGE_MORPHIC && (pressed & btn_bit(B_FX))) {   /* FX: the Living Effects layer (fx.c) */
+        fx_layer = !fx_layer;
+        ui_say(fx_layer ? (fx_org ? FX_NAME[fx_org] : "FX: SELECT") : "FX CLOSED");
+    }
+    if (sys.page == PAGE_MORPHIC && fx_layer && !home) {   /* in it: SELECT the organism, KNOB 1..4 its four values */
+        if ((d = panel_enc(EN_SELECT)) != 0) {
+            fx_org = (uint8_t)((fx_org + NFX * 8 + d) % NFX);
+            ui_say(FX_NAME[fx_org]);
+        }
+        for (j = 0; j < 4u; j++)
+            if ((d = panel_enc(EN_K1 + j)) != 0) {
+                fx_lvl[j] = (uint8_t)clamp(fx_lvl[j] + d * 2, 0, 127);
+                ui_value(FX_KNOB[j], fx_lvl[j]);
+            }
+    }
+    if (sys.page != PAGE_MORPHIC && fx_layer)
+        fx_layer = 0;                            /* (another view: the layer closes) */
     if (sys.page == PAGE_MORPHIC && (d = panel_enc(EN_PRESET)) != 0) {
         character_load((uint32_t)((int32_t)sys.character + NCHAR * 8 + d) % NCHAR);
         if (sys.character == CH_HYBRID) {

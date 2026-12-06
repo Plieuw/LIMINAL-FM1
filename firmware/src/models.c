@@ -45,6 +45,10 @@ static void model_control_update(uint32_t key, uint32_t down)
         uint32_t d, win = 0;
         for (d = 3u; d > 0u; d--)
             if (morphic_held & (1u << (group * 3u + d - 1u))) { win = d; break; }
+        if (fx_layer) {                          /* (the FX layer open: the field is FX's gestures, fx.c) */
+            fx_gesture[group] = (uint8_t)win;
+            return;
+        }
         if (morphic_depth[group] != win) {
             morphic_depth[group] = (uint8_t)win;
             gest_apply(group);
@@ -68,6 +72,7 @@ static void model_controls_reset(void)
         synth_morphic_set((uint8_t)g, 0);
     }
     kiem_clear();                                /* (a panic: the seed goes too) */
+    fx_controls_reset();
 }
 static uint32_t myc_rnd = 0x2468ACEu;
 
