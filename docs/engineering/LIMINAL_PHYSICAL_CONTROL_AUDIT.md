@@ -84,7 +84,7 @@ The four performance encoders retain their fixed meanings in the main performanc
 | ARP / SEQ | Their LEDs are used for beat / collective status; the current UI input handler does not assign a press action |
 | FX, SCL, ENV, LFO, EDIT, REC | Present in the physical panel map, but no action is assigned to their press events in the current UI input handler |
 
-**Important:** do not silently invent functions for the currently unassigned buttons. They are valuable physical affordances, but their future roles require an explicit firmware interaction design and hardware validation. Until then, the UI must not draw them as active controls or imply that they operate a feature.
+**Important:** do not silently invent functions for the currently unassigned buttons. They are valuable physical affordances, but their future roles require an explicit firmware interaction design and hardware validation. Until then, the UI must not draw them as active controls or imply that they operate a feature. The FX button's proposed role is now specified in [The Living Effects](../architecture/LIMINAL_LIVING_EFFECTS.md): it opens a contextual FX layer; this remains a proposal until Stage A is implemented and tested.
 
 ### MASTER potentiometer
 
