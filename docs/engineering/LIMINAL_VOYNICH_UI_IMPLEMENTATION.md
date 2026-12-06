@@ -37,3 +37,6 @@ A source-audited physical-control inventory is documented in `LIMINAL_PHYSICAL_C
 - It is a note-index folio, not a virtual/touch keyboard. Existing key ordering and physical control mappings remain unchanged.
 - Held-key feedback is rendered once by the shared register in every lens; TERRAIN no longer draws a competing second key strip. The 27 marks use the full register span with octave boundaries.
 - The audit records the 14 physical buttons, seven rotary encoders, MASTER pot and LED matrix, and distinguishes implemented actions from physically present but currently unassigned buttons.
+
+- The displayed lower and upper note names are calculated from `KEY_BASE_NOTE`, `NKEYS` and the current octave offset, so the register label follows OCT− / OCT+ truthfully.
+- Performance macro labels now use MATERIE, LEVEN, PULSE and WERELD, with K1–K4 identifiers in the MANUSCRIPT folio. Their technical mappings remain TIMBRE, MOTION, RHYTHM and SPACE; no control behaviour changed.
