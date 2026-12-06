@@ -680,6 +680,46 @@ static void primitive_tests(void)
     reset();
 }
 
+static void acoustic_tests(void)
+{
+    uint64_t hashes[N_ACOUSTIC];
+    uint32_t g, h, i, unique = 1u, inrange = 1u;
+    int32_t peak;
+    reset();
+    sys.character = 0u;
+    sys.mode = MODE_MATRIX;
+    sys.coupling = 0u;
+    sys.lvl[0] = 70u; sys.lvl[1] = 20u; sys.lvl[2] = 0u; sys.lvl[3] = 64u;
+    for (g = 0; g < N_ACOUSTIC; g++) {
+        uint64_t hash = 1469598103934665603ull;
+        CHARACTERS[0].acoustic = (uint8_t)g;
+        synth_kill();
+        synth_note_on(60u, 127u, ZONE_ALL);
+        peak = 0;
+        for (h = 0; h < 180u; h++) {
+            synth_render(buf, CTL);
+            for (i = 0; i < 2u * CTL; i++) {
+                int32_t sample = buf[i];
+                int32_t mag = sample < 0 ? -sample : sample;
+                if (mag > peak) peak = mag;
+                hash = (hash ^ (uint32_t)sample) * 1099511628211ull;
+            }
+        }
+        hashes[g] = hash;
+        inrange &= peak <= 32767;
+        if (g == AC_BALNEA)
+            check("BALNEA excites its independent resonant body", voice[0].body_re != 0 || voice[0].body_im != 0);
+    }
+    for (g = 0; g < N_ACOUSTIC; g++)
+        for (h = g + 1u; h < N_ACOUSTIC; h++)
+            unique &= hashes[g] != hashes[h];
+    check("six acoustic grammars produce distinct audio from one common voice", unique);
+    check("all acoustic grammars remain inside the Q15 output range", inrange);
+    CHARACTERS[0].acoustic = AC_LEGACY;
+    synth_kill();
+    reset();
+}
+
 static void model_tests(void)
 {
     uint32_t k;
@@ -1156,6 +1196,7 @@ int main(int argc, char **argv)
         check("every character x mode: in range", inrange);
     }
     morphic_tests();
+    acoustic_tests();
     model_tests();
     lifecycle_fuzz();
     behaviour_tests();
