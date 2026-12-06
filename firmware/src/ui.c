@@ -32,6 +32,29 @@ static char ui_event[24];
 static uint32_t ui_event_ms;
 static uint8_t ui_focus_knob = 0xFFu;       /* last physical K1..K4 used in the Morphic page */
 static uint32_t ui_focus_ms;
+static fx_snapshot_t ui_fx_cache;
+static uint8_t ui_fx_cache_valid;
+
+static void ui_fx_refresh(void)
+{
+    fx_snapshot_t next;
+    if (fx_layer && fx_snapshot(&next) == 0) {
+        ui_fx_cache = next;
+        ui_fx_cache_valid = 1u;
+    }
+}
+
+static int32_t ui_fx_value(uint32_t k)
+{
+    if (!ui_fx_cache_valid)
+        return fx_lvl[k];
+    switch (k) {
+    case 0: return ui_fx_cache.matter;
+    case 1: return ui_fx_cache.motion;
+    case 2: return ui_fx_cache.time;
+    default: return ui_fx_cache.space;
+    }
+}
 
 static int ui_focus_active(void)
 {
@@ -513,19 +536,23 @@ static void draw_synaptic(void)                  /* the top, in the SYNAPTIC vie
 
 static uint32_t top_key(void)                    /* what the top shows: redrawn when it changes */
 {
-    uint32_t h = 2166136261u, v[15] = {sys.character, sys.model, sys.mode, sys.lvl[0], sys.lvl[1], sys.lvl[2],
+    uint32_t h = 2166136261u, v[19] = {sys.character, sys.model, sys.mode, sys.lvl[0], sys.lvl[1], sys.lvl[2],
                                        sys.lvl[3], sys.coupling, sys.world, fx_layer, 0, 0, 0,
                                        ui_focus_active() ? (uint32_t)ui_focus_knob + 1u : 0u,
-                                       (uint32_t)ui_focus_active()}, i;
+                                       (uint32_t)ui_focus_active(), 0, 0, 0, 0}, i;
     if (fx_layer) {
-        fx_snapshot_t fx;
-        if (fx_snapshot(&fx) == 0) {
-            v[10] = fx.lfo_phase >> 8;       /* phase changes drive the moving marks */
-            v[11] = fx.wet_peak >> 7;        /* measured signal decay changes the ink */
-            v[12] = ((uint32_t)fx.time << 8) | fx.space;
+        ui_fx_refresh();
+        if (ui_fx_cache_valid) {
+            v[10] = ui_fx_cache.lfo_phase >> 8; /* phase changes drive the moving marks */
+            v[11] = ui_fx_cache.wet_peak >> 7;  /* measured signal decay changes the ink */
+            v[12] = ((uint32_t)ui_fx_cache.time << 8) | ui_fx_cache.space;
+            v[15] = ui_fx_cache.matter;
+            v[16] = ui_fx_cache.motion;
+            v[17] = ui_fx_cache.time;
+            v[18] = ui_fx_cache.space;
         }
     }
-    for (i = 0; i < 15u; i++)
+    for (i = 0; i < 19u; i++)
         h = (h ^ v[i]) * 16777619u;
     return h;
 }
@@ -619,7 +646,8 @@ static void draw_top(void)                       /* rows 0 .. 115 */
         for (j = 0; j < 6; j++) {
             static const char *const KNOB_ID[6] = {"KEY", "K1", "K2", "K3", "K4", "ALGO"};
             int32_t x = 7 + j * 38, cx = x + 17;
-            int32_t lv = j == 0 ? 127 : j == 5 ? sys.coupling : sys.lvl[j - 1];
+            int32_t lv = j == 0 ? 127 : j == 5 ? sys.coupling :
+                         fx_layer ? ui_fx_value((uint32_t)j - 1u) : sys.lvl[j - 1];
             int32_t h = 4 + lv * 14 / 127;
             if (ui_focus_active() && j == (int32_t)ui_focus_knob + 1)
                 cv_frame(x, 80, 36, 34, T_ACCENT);
@@ -628,7 +656,8 @@ static void draw_top(void)                       /* rows 0 .. 115 */
                     (ui_focus_active() && j == (int32_t)ui_focus_knob + 1 ? T_ACCENT : T_SEL) : T_DIM);
             cv_line(cx - 5, 98 - h, cx, 94 - h, T_THEME);
             cv_line(cx, 94 - h, cx + 5, 98 - h, T_THEME);
-            cv_text(x, 101, &AF_S, FOLIO_ZONE[j], lv ? T_TEXT : T_DIM);
+            cv_text(x, 101, &AF_S, fx_layer && j > 0 && j < 5 ? FX_KNOB[j - 1] : FOLIO_ZONE[j],
+                    lv ? T_TEXT : T_DIM);
             fmt_int(v, lv);
             cv_text_r(x + 34, 82, &AF_S, v, T_MID, T_BG);
             cv_text_r(x + 36, 101, &AF_S, KNOB_ID[j], T_MID, T_BG);
@@ -656,7 +685,9 @@ static void draw_top(void)                       /* rows 0 .. 115 */
             cv_line(xm, 72 - h, x1, 72, w > 0 ? T_THEME : T_ACCENT);
         }
     for (z = 0; z < ND; z++) {                   /* the five zones: a cell each, its level as a fill */
-        int32_t x = (int32_t)z * 48, lv = z == D_PITCH ? 127 : sys.lvl[z - 1];
+        int32_t x = (int32_t)z * 48;
+        int32_t lv = z == D_PITCH ? 127 :
+                     fx_layer ? ui_fx_value((uint32_t)z - 1u) : sys.lvl[z - 1];
         int focused = ui_focus_active() && z == (uint32_t)ui_focus_knob + 1u;
         cv_frame(x, 74, 47, 38, focused ? T_ACCENT : T_LINE);
         if (lv)
@@ -665,7 +696,7 @@ static void draw_top(void)                       /* rows 0 .. 115 */
             cv_text(x + ink_in(&AF_S, ZONE_CELL[z], 47), 88, &AF_S, ZONE_CELL[z], T_TEXT);
         } else {
             cv_text(x + 3, 77, &AF_S, KNOBCELL[z - 1u], T_THEME);
-            cv_text(x + 3, 88, &AF_S, ZONE_CELL[z], lv ? T_TEXT : T_DIM);
+            cv_text(x + 3, 88, &AF_S, fx_layer ? FX_KNOB[z - 1u] : ZONE_CELL[z], lv ? T_TEXT : T_DIM);
             fmt_int(v, lv);
             cv_text(x + 3, 100, &AF_S, v, T_TEXT);
         }
