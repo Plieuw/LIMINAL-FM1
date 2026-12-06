@@ -4,9 +4,9 @@
  * shortened and complete local name), and the table of the devices found nearby, which the DEVICES list shows.
  *
  * Plain data, no radio: the link layer hands the raw reports over (ble_ll_scan_take, from the RX interrupt through a
- * ring) and the main loop feeds them here. Only advertisers that are connectable (ADV_IND) and carry the BLE-MIDI
- * service UUID (in the advertisement or in the scan response) are listed; an advertiser seen without it is kept
- * "unconfirmed" until its scan response says, and is the first to go when the table is full. */
+ * ring) and the main loop feeds them here. The BLE-MIDI pairing list remains restricted to connectable ADV_IND
+ * devices carrying the BLE-MIDI UUID. A parallel presence view also retains ordinary ADV_IND, ADV_SCAN_IND and
+ * ADV_NONCONN_IND advertisers; this does not make them connectable or musical inputs. */
 #ifndef BLE_SCAN_H
 #define BLE_SCAN_H
 #include <stdint.h>
@@ -19,7 +19,7 @@
 #define BLE_SCAN_AGE_MS 10000u           /* a listed device not heard for this long goes from the list */
 #endif
 #ifndef BLE_SCAN_AGE_UNCONF_MS
-#define BLE_SCAN_AGE_UNCONF_MS 3000u     /* an unconfirmed one (no BLE-MIDI UUID seen yet) */
+#define BLE_SCAN_AGE_UNCONF_MS 10000u     /* an unconfirmed one (no BLE-MIDI UUID seen yet) */
 #endif
 #define BLE_NAME_MAX 16u                 /* a name kept (the store's too), cut longer ones */
 
