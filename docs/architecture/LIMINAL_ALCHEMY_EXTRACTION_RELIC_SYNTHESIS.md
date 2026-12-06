@@ -1,4 +1,6 @@
 # LIMINAL — Alchemy, Extraction & Recovered Synthesis
+
+> Shared folio source of truth: [LIMINAL — Voynich Folio Atlas](LIMINAL_VOYNICH_FOLIO_ATLAS.md).
 ## A non-linear synthesis atlas for the Morphic Keyboard
 
 **Status:** design proposal for staged DSP experiments; not a claim that these algorithms are implemented or hardware-validated.  
