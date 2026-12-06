@@ -5,7 +5,7 @@
 #include "ble_host.h"                    /* BLE_UUID_MIDI_SVC */
 #include "ble_util.h"
 
-enum { SC_ADV_IND = 0, SC_SCAN_RSP = 4 };
+enum { SC_ADV_IND = 0, SC_ADV_NONCONN_IND = 2, SC_SCAN_RSP = 4, SC_ADV_SCAN_IND = 6 };
 
 BLE_API void ble_ad_parse(const uint8_t *ad, uint32_t n, struct ble_ad *out)
 {
@@ -138,7 +138,7 @@ BLE_API void ble_scan_add(struct ble_scan_tab *t, const uint8_t *pdu, uint32_t l
         t->bad_ad++;
     i = sc_find(t, pdu + 2, rnd);
     if (i < 0) {
-        if (type != SC_ADV_IND)
+        if (type == SC_SCAN_RSP)
             return;                      /* a scan response is only news about an advertiser already seen */
         i = sc_slot(t, ad.midi, now_ms);
         if (i < 0) {
@@ -150,6 +150,8 @@ BLE_API void ble_scan_add(struct ble_scan_tab *t, const uint8_t *pdu, uint32_t l
             t->gen++;                    /* (a listed one gave its place) */
         ble_zero((uint8_t *)e, sizeof *e);
         e->used = 1;
+        e->connectable = (uint8_t)(type == SC_ADV_IND);
+        e->order = ++t->next_order;
         e->addr_rand = rnd;
         ble_cpy(e->addr, pdu + 2, 6);
     }
@@ -176,7 +178,7 @@ BLE_API void ble_scan_add(struct ble_scan_tab *t, const uint8_t *pdu, uint32_t l
     e->kind = (uint8_t)(BLE_KIND_MIDI | (ble_eq((const uint8_t *)e->name, (const uint8_t *)"Optimist ", 9) ||
                                                  ble_eq((const uint8_t *)e->name, (const uint8_t *)"FM-1 ", 5) ?
                                          BLE_KIND_FM1 : 0u));   /* (our name; "FM-1 " is that of the builds before 2026-10-16) */
-    if (ad.midi && !e->midi)
+    if (ad.midi && e->connectable && !e->midi)
         sc_listed(t, e);
 }
 
@@ -210,11 +212,45 @@ BLE_API uint32_t ble_scan_list(const struct ble_scan_tab *t, uint8_t idx[BLE_SCA
     return n;
 }
 
+BLE_API uint32_t ble_scan_presence_list(const struct ble_scan_tab *t, uint8_t idx[BLE_SCAN_N])
+{
+    uint32_t n = 0, i, k;
+    for (i = 0; i < BLE_SCAN_N; i++)
+        if (t->e[i].used) {
+            for (k = n; k > 0 && t->e[idx[k - 1u]].order > t->e[i].order; k--)
+                idx[k] = idx[k - 1u];
+            idx[k] = (uint8_t)i;
+            n++;
+        }
+    return n;
+}
+
 BLE_API uint32_t ble_scan_strength(uint16_t rssi)
 {
     /* RSSI dBm = 21 - (RSSI2 & 63) - T[(RSSI2 >> 8) & 63] (HW §3 0x138) with T not transcribed: a bigger fine part
      * or gain index is taken to mean a weaker signal [I] */
     return 255u - ((rssi & 63u) + (rssi >> 8 & 63u));
+}
+
+BLE_API uint32_t ble_scan_presence_bars(const struct ble_scan_tab *t, uint32_t i)
+{
+    uint8_t idx[BLE_SCAN_N];
+    uint32_t n = ble_scan_presence_list(t, idx), k, lo = 0xFFFFFFFFu, hi = 0, m;
+    int by_rssi = 1;
+    if (i >= BLE_SCAN_N || !t->e[i].used)
+        return 0;
+    for (k = 0; k < n; k++)
+        if (!t->e[idx[k]].rssi)
+            by_rssi = 0;
+    for (k = 0; k < n; k++) {
+        m = by_rssi ? ble_scan_strength(t->e[idx[k]].rssi) : t->e[idx[k]].hits;
+        lo = m < lo ? m : lo;
+        hi = m > hi ? m : hi;
+    }
+    if (hi == lo)
+        return 3;
+    m = by_rssi ? ble_scan_strength(t->e[i].rssi) : t->e[i].hits;
+    return 1u + (2u * (m - lo) + (hi - lo) / 2u) / (hi - lo);
 }
 
 static uint32_t sc_metric(const struct ble_scan_tab *t, uint32_t i, int by_rssi)
