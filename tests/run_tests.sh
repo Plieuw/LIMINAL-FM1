@@ -22,6 +22,7 @@ OUT=build/host
 mkdir -p "$OUT"
 CC="${CC:-cc} -O1 -Wall -Wno-unused-function"
 fail=0
+rm -f "$OUT/failures.txt"                   # (every failed check, by test: the CI keeps it as an artifact)
 TIMEOUT_CMD=""                              # each test at most 5 minutes (a hang fails it instead of the whole run)
 command -v timeout >/dev/null 2>&1 && TIMEOUT_CMD="timeout 300"
 run() {                                     # (on GitHub Actions a failure is also an annotation on the run)
@@ -33,8 +34,12 @@ run() {                                     # (on GitHub Actions a failure is al
     if ! ${tmo} "$@" > "$OUT/last_test.log" 2>&1; then
         cat "$OUT/last_test.log"
         fail=1
-        if [ -n "$GITHUB_ACTIONS" ]; then          # the failure and its last lines, readable on the run's page
-            tail -n 12 "$OUT/last_test.log" | sed 's/%/%25/g' | awk 'BEGIN{ORS="%0A"} {print}' > "$OUT/last_tail.txt"
+        # the failed checks themselves (a "FAIL" line), else the log's last lines; and kept, by test, for the artifact
+        { grep -E ' FAIL$' "$OUT/last_test.log" || true; } | head -n 12 > "$OUT/last_fail.txt"
+        [ -s "$OUT/last_fail.txt" ] || tail -n 12 "$OUT/last_test.log" > "$OUT/last_fail.txt"
+        awk -v n="$name" '{ print n ": " $0 }' "$OUT/last_fail.txt" >> "$OUT/failures.txt"
+        if [ -n "$GITHUB_ACTIONS" ]; then          # the failing checks, readable on the run's page
+            sed 's/%/%25/g' "$OUT/last_fail.txt" | awk 'BEGIN{ORS="%0A"} {print}' > "$OUT/last_tail.txt"
             echo "::error title=test failed::$name%0A$(cat "$OUT/last_tail.txt")"
         fi
     else
@@ -132,4 +137,8 @@ else
     echo "== skip the update entry and loader tests (no build/liminal.fwsc: run ./build.sh first)"
 fi
 
-[ "$fail" = 0 ] && echo "all tests passed" || { echo "SOME TESTS FAILED"; exit 1; }
+[ "$fail" = 0 ] && echo "all tests passed" || {
+    echo "SOME TESTS FAILED"
+    cat "$OUT/failures.txt" 2>/dev/null               # (also build/host/failures.txt, the CI's artifact)
+    exit 1
+}
