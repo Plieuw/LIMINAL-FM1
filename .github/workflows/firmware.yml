@@ -93,6 +93,7 @@ jobs:
           fi
 
       - name: "BLE checks (stack without radio; WL82 + Host compile check; the firmware without BLE)"
+        if: false   # (off for now, at the user's request: set back to on by removing this line)
         shell: bash
         run: |
           set -o pipefail
