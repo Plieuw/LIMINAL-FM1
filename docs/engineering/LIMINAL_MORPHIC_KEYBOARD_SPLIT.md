@@ -8,11 +8,12 @@
 
 The keyboard is no longer treated as 27 consecutive note keys.
 
-- **Keys 0–11 — PITCH / one octave.** These are the only local physical keys that start pitched notes. OCT− / OCT+ transpose this octave as they do today. The player gets a stable, familiar one-octave musical home.
+- **Keys 0–11 — PITCH / one octave.** These are the only local physical keys that start pitched notes. OCT− / OCT+ transpose this octave one octave at a time. The player gets a stable, familiar one-octave musical home.
 - **Keys 12–26 — MORPHIC FIELD / 15 parameter keys.** These do not start notes. They shape the sound and the relationships around the notes being played.
+- OCT− and OCT+ are dedicated octave controls; they never become parameter keys. The existing five-second OCT− + OCT+ update-mode gesture is preserved.
 - The physical keyboard remains the primary surface. The display explains the field; it does not replace it with touch controls.
 
-The one-octave range is chromatic and follows the existing base-note convention: `KEY_BASE_NOTE + 12 * sys.octave` through the next eleven semitones. Do not silently reinterpret octave shift or the HOME + OCT−/OCT+ five-second update gesture.
+The one-octave range is chromatic and follows the existing base-note convention: `KEY_BASE_NOTE + 12 * sys.octave` through the next eleven semitones. Octave is clamped to the existing `OCT_MIN..OCT_MAX` range.
 
 ## 2. Five living parameter roots
 
@@ -55,14 +56,49 @@ The first octave remains the note-playing surface in every model. The five exist
 
 The 15 parameter keys are model-independent in their *parameter identity*. The active model and character may influence how a modulation is expressed musically, but must not change which root a physical key controls. This preserves muscle memory and makes the instrument learnable.
 
-## 5. LED and visual language
+## 5. LED language — discrete levels with meaning
 
-- The twelve pitch keys are drawn as one clear octave, with the current octave label and real held-note state.
-- The fifteen control keys are drawn as five organic roots, each with three nodes: ROOT, GROW, BLOOM.
-- A lit control-key LED means that exact modulation depth is active; it must not be confused with a sounding note.
-- The display should show the resulting parameter movement as a living change in the current world grammar (growth, current, orbit, density, spatial bloom), not as a fake virtual knob.
-- The same physical mapping is legible in CONSTELLATION, ORGANISM, TERRAIN and MANUSCRIPT. MANUSCRIPT may give the richest botanical/codex rendering.
-- Keep the 12-note octave visually distinct from the 15-key field. Do not continue drawing all 27 keys as one 27-note register.
+The FM-1 key matrix does not provide arbitrary per-key 0–127 PWM. The HAL exposes a small set of real, timing-safe visual levels: off, dim glow, steady mid-level, breath and fully lit. Use those actual levels rather than pretending every key can be assigned a continuous brightness value.
+
+The player-facing convention is:
+
+| Visual value (conceptual 0–127) | Hardware rendering | Meaning |
+|---:|---|---|
+| 0 | off | unavailable / no current signal |
+| 16 | dim glow | quiet idle presence; a control key is available |
+| 40 | steady mid-level | group/root context or octave landmark |
+| 72 | breath | a live but secondary/returning influence |
+| **127** | **fully lit** | **the current active step, or a physically held pitch key** |
+
+**The current active step is always 127.** This is the invariant: whichever parameter depth is currently winning within a triad is shown fully lit. Do not dim the selected step to encode its depth; depth is communicated by the neighbouring levels and the screen's label.
+
+### 5.1 Fifteen-key morphic field
+
+- Each triad has a low, steady root marker (40) so its three-key group can be found by touch and sight.
+- Available but inactive depth keys retain the quiet idle glow (16), not full brightness.
+- The currently winning depth key is fully lit (127).
+- If a higher depth is pressed while a lower one remains held, the higher key becomes 127 and the previous key falls to its contextual level. On release, the lower held key returns to 127 immediately at the next LED refresh.
+- If a triad is active but temporarily returning to base after release, use breath (72) as a short-lived visual tail; do not leave it looking like an active held gesture.
+- If several roots are active, each winning key is 127. The display identifies the corresponding roots; no global single-selection assumption.
+
+### 5.2 Twelve pitch keys and octave controls
+
+- A physically held pitch key is always 127, regardless of play model.
+- Unheld pitch keys use the idle glow (16); selected octave landmarks use the steady mid-level (40).
+- OCT− and OCT+ indicate the available direction with mid-level (40), and the most recent octave change gets a brief breath (72) acknowledgement. At `OCT_MIN` or `OCT_MAX`, the unavailable direction is dark rather than falsely suggesting another octave exists.
+- The screen always prints the actual low and high note names for the current 12-note octave. The keybed's twelve-note strip is separate from the fifteen-key parameter field.
+
+### 5.3 Display hierarchy
+
+The shared keyboard folio is the same in CONSTELLATION, ORGANISM, TERRAIN and MANUSCRIPT:
+
+1. Top row: current octave and its twelve actual note names / pitch positions.
+2. Lower row: five clearly separated organic triads, labelled MATERIE, LEVEN, PULSE, WERELD and VERBINDING.
+3. Within each triad, ROOT / GROW / BLOOM are legible, with the winning depth emphasized.
+4. A held pitch key and an active parameter key must never use the same visual grammar.
+5. MANUSCRIPT may add the richest botanical/codex ornament, but must not obscure the physical mapping.
+
+The screen must not draw fake touch controls or imply velocity, pressure, aftertouch, encoder clicks or a touch surface. It is an explanatory map of the real keybed.
 
 ## 6. Implementation boundaries and migration
 
@@ -72,8 +108,8 @@ This is a real interaction change, not a graphics-only relabel.
 2. Add a bounded control-key event path for keys 12–26, preserving key-down/up semantics and keeping it separate from note events, MIDI note bookkeeping, MYCELIUM scheduling and TOTEM state.
 3. Define smoothed runtime modulation values consumed by the existing parameter/zone system. Keep base settings separate from momentary offsets.
 4. Ensure USB/TRS/BLE/SYNAPTIC MIDI notes are unaffected: external MIDI remains a full MIDI note stream and is not restricted to the local one-octave keybed.
-5. Update key LEDs and the shared keyboard folio to distinguish pitch from parameter roots.
-6. Test overlapping roots, depth priority, release/fallback, model changes while held, octave changes, SAVE while held, MIDI input, all-off, and the update-mode chord.
+5. Update key LEDs and the shared keyboard folio to distinguish pitch from parameter roots, using only the actual HAL brightness modes.
+6. Test overlapping roots, depth priority, release/fallback, model changes while held, octave changes at both limits, SAVE while held, MIDI input, all-off, and the update-mode chord.
 7. Only then update the player-facing quick-start and claim the new split is implemented.
 
 No new hardware, no unassigned-button functions, no encoder push events, no note velocity/aftertouch assumptions. Audio remains the priority; control modulation must be bounded and must not block or allocate in the audio path.
@@ -82,4 +118,6 @@ No new hardware, no unassigned-button functions, no encoder push events, no note
 
 The current branch has 27 physical key events and the five play models currently interpret the full key range as notes. `events.c` already contains a legacy `LAYOUT_SPLIT` DNA pattern, but every key still carries `ZONE_PITCH`; it is not the requested 12-note / 15-control architecture. Therefore the new split must be implemented in the actual event/model path, not merely painted in the UI.
 
-Relevant source: `firmware/src/keys.c`, `firmware/src/models.c`, `firmware/src/events.c`, `firmware/src/ui.c`, `firmware/src/synth.c`, and `firmware/src/panel.c`.
+The current LED writer sets full-on bits for held keys and leaves the dim glow as the common idle state; it clears `fm1_led_mid` on each update and does not yet use per-key breath/mid states for this keyboard grammar. The richer mapping above therefore requires a coordinated LED-writer and UI update, not just changing colours or labels.
+
+Relevant source: `firmware/src/keys.c`, `firmware/src/models.c`, `firmware/src/events.c`, `firmware/src/ui.c`, `firmware/src/panel.c`, and `firmware/hal/fm1_input.h`.
