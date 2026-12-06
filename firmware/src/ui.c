@@ -498,9 +498,17 @@ static void draw_synaptic(void)                  /* the top, in the SYNAPTIC vie
 
 static uint32_t top_key(void)                    /* what the top shows: redrawn when it changes */
 {
-    uint32_t h = 2166136261u, v[9] = {sys.character, sys.model, sys.mode, sys.lvl[0], sys.lvl[1], sys.lvl[2],
-                                      sys.lvl[3], sys.coupling, sys.world}, i;
-    for (i = 0; i < 9u; i++)
+    uint32_t h = 2166136261u, v[13] = {sys.character, sys.model, sys.mode, sys.lvl[0], sys.lvl[1], sys.lvl[2],
+                                       sys.lvl[3], sys.coupling, sys.world, fx_layer, 0, 0, 0}, i;
+    if (fx_layer) {
+        fx_snapshot_t fx;
+        if (fx_snapshot(&fx) == 0) {
+            v[10] = fx.lfo_phase >> 8;       /* phase changes drive the moving marks */
+            v[11] = fx.wet_peak >> 7;        /* measured signal decay changes the ink */
+            v[12] = ((uint32_t)fx.time << 8) | fx.space;
+        }
+    }
+    for (i = 0; i < 13u; i++)
         h = (h ^ v[i]) * 16777619u;
     return h;
 }
