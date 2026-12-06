@@ -179,6 +179,7 @@ typedef struct {
     uint32_t age;                                /* when it started (the oldest is stolen) */
     int16_t dim[ND];                             /* its value per dimension now (0..127; PITCH: the note) */
     int16_t tgt[ND];                             /* where they go (MORPH, ECOSYSTEM: glide there) */
+    uint8_t morph_active;                        /* MATRIX voices follow live gestures, then settle once */
     int16_t nudge[ND];                           /* ECOSYSTEM: what the other notes did to it */
     uint32_t lfo_ph, rnd, glide;                 /* glide: the increment FLUX glides to */
     int32_t walk;                                /* CHAOS: its random walk, Q15 */
@@ -191,7 +192,7 @@ static uint32_t c1_blocks;                       /* blocks in which core 1 rende
 /* the block's shared values, settled on core 0 before the split; both cores only read them */
 static struct {
     const character_t *ch;
-    uint8_t mode, coupling;
+    uint8_t mode, coupling, morph_active;
     int16_t lvl[ND];                             /* the levels (+ ECOSYSTEM's drift), index by dimension */
     uint32_t beat0, beat_inc;                    /* the shared beat (RHYTHM's grid) at the block's start, per sample */
     int32_t atk_step, rel_shift;
@@ -206,6 +207,14 @@ static uint8_t synth_max = NVOICE;               /* the CPU guard (audio.c): voi
 static uint8_t synth_pressure;                   /* the CPU guard's level before voices go (blueprint §9): 1 fewer
                                                   * visual details, 2 the Behaviour Engine rests, 3 the wavefolder off */
 static uint8_t synth_max_min = NVOICE;           /* (the lowest it went: the DIAG view) */
+/* Five bounded momentary gestures; they never overwrite saved knob levels or coupling. */
+static volatile uint8_t morph_gesture[5];
+void synth_morphic_set(uint8_t group, uint8_t depth)
+{
+    if (group < 5u)
+        morph_gesture[group] = depth > 3u ? 3u : depth;
+}
+
 static int32_t eco_drift[ND];                    /* ECOSYSTEM: the levels' own slow wander, -24..24 */
 static uint32_t eco_rnd = 0x1234567u, eco_t;
 
@@ -248,12 +257,15 @@ static void voice_targets(voice_t *v)
 static void voice_block(voice_t *v, uint32_t *cinc, uint32_t *minc, int32_t *idx, int32_t *pan, uint32_t *steps)
 {
     int32_t j, m, dev;
-    if (blk.mode != MODE_MATRIX) {
+    if (blk.mode != MODE_MATRIX || blk.morph_active || v->morph_active) {
+        uint32_t moving = 0;
         voice_targets(v);
-        for (j = 1; j < ND; j++) {               /* glide: a quarter of the way a block (~3 ms), at least a step */
+        for (j = 1; j < ND; j++) {               /* bounded glide: momentary controls return smoothly to base */
             int32_t d = v->tgt[j] - v->dim[j];
             v->dim[j] += (int16_t)((d + (d > 0 ? 3 : d < 0 ? -3 : 0)) / 4);
+            moving |= d > 1 || d < -1;
         }
+        v->morph_active = blk.mode == MODE_MATRIX && (blk.morph_active || moving);
     }
     v->lfo_ph += LFO_INC;
     if (blk.ch->motion_chaos) {                  /* CHAOS: a leaky random walk instead of the sine */
@@ -335,10 +347,27 @@ static void synth_settle(void)
     uint32_t j, ch = sys.character < NCHAR ? sys.character : 0u, rel;
     blk.ch = &CHARACTERS[ch];
     blk.mode = sys.mode < NMODES ? sys.mode : MODE_MATRIX;
-    blk.coupling = sys.coupling & 127u;
-    blk.lvl[D_PITCH] = 64;
-    for (j = 1; j < ND; j++)
-        blk.lvl[j] = (int16_t)clamp((int32_t)(sys.lvl[j - 1] & 127u) + (blk.mode == MODE_ECO ? eco_drift[j] : 0), 0, 127);
+    {
+        static const int8_t delta[4] = {0, 8, 20, 36};
+        static const uint8_t cdelta[4] = {0, 8, 24, 48};
+        uint32_t g, depth;
+        int32_t coupling = sys.coupling & 127u;
+        blk.morph_active = 0;
+        for (g = 0; g < 5u; g++) {
+            depth = morph_gesture[g] > 3u ? 3u : morph_gesture[g];
+            if (depth) blk.morph_active = 1;
+            if (g == 4u) coupling += cdelta[depth];
+        }
+        blk.coupling = (uint8_t)clamp(coupling, 0, 127);
+        blk.lvl[D_PITCH] = 64;
+        for (j = 1; j < ND; j++) {
+            int32_t x = (int32_t)(sys.lvl[j - 1] & 127u);
+            uint32_t d = morph_gesture[j - 1u] > 3u ? 3u : morph_gesture[j - 1u];
+            x += delta[d];
+            x += blk.mode == MODE_ECO ? eco_drift[j] : 0;
+            blk.lvl[j] = (int16_t)clamp(x, 0, 127);
+        }
+    }
     blk.fold = synth_pressure >= 3u ? 0 : blk.ch->fold;
     blk.beat_inc = (uint32_t)clamp(sys.bpm, 40, 240) * GATE_PER_BPM;
     blk.beat0 = synth_beat;

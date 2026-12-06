@@ -27,13 +27,8 @@ static uint8_t key_dna_char = 0xFFu;             /* the character key_dna was ma
 static void key_dna_load(uint32_t ch)
 {
     uint32_t k;
-    for (k = 0; k < NKEYS; k++) {
-        if (CHARACTERS[ch].layout == LAYOUT_SPLIT)   /* F3..E4 tone, F4..C5 movement and place, C#5..G5 rhythm */
-            key_dna[k] = (uint8_t)(k < 12u ? ZONE_PITCH | ZONE_TIMBRE :
-                                   k < 20u ? ZONE_PITCH | ZONE_MOTION | ZONE_SPACE : ZONE_PITCH | ZONE_RHYTHM);
-        else
-            key_dna[k] = ZONE_ALL;
-    }
+    for (k = 0; k < NKEYS; k++)
+        key_dna[k] = ZONE_ALL;                /* physical pitch keys play the full instrument; controls bypass notes */
     key_dna_char = (uint8_t)ch;
 }
 

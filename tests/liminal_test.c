@@ -304,15 +304,61 @@ static void morphic_tests(void)
     synth_kill();
     sys.coupling = 100;
 
-    sys.character = 1;                           /* MATRIX's split layout: the keys' DNA */
+    sys.character = 1;                           /* physical note keys are now one full-zone octave */
     keys_init();
-    check("split layout: F3 drives TIMBRE, not RHYTHM",
-          (key_dna[0] & ZONE_TIMBRE) && !(key_dna[0] & ZONE_RHYTHM));
-    check("split layout: G5 drives RHYTHM, not TIMBRE",
-          (key_dna[26] & ZONE_RHYTHM) && !(key_dna[26] & ZONE_TIMBRE));
-    fm1_in.notes = 1u << 26;
+    check("Morphic pitch keys: the twelve note positions drive the full instrument",
+          key_dna[0] == ZONE_ALL && key_dna[11] == ZONE_ALL);
+    check("Morphic control positions never enter the note DNA",
+          morphic_depth[4] == 0u && morphic_held == 0u);
+    sys.character = 0;
+    sys.model = PM_KEYS;
+    fm1_in.notes = 1u << 0;
     run_ms(5);
-    check("a G5 key: its note pulses (RHYTHM set), its TIMBRE neutral", voice[0].dim[D_RHYTHM] > 0 && voice[0].dim[D_TIMBRE] == 0);
+    check("local pitch surface: key 0 starts the octave's base note",
+          sounding() > 0u && voice[0].note == (uint8_t)(KEY_BASE_NOTE + 12 * sys.octave));
+    fm1_in.notes = 0;
+    run_ms(5);
+    synth_kill();
+
+    /* Momentary control gestures: per-triad priority and Yamaha-inspired assignable CC values. */
+    reset();
+    sys.midi_usb = 2u;
+    sys.midi_tx = 0u;
+    fm1_in.notes = 1u << 12;                       /* MATERIE ROOT */
+    run_ms(5);
+    check("Morphic ROOT sends CC16 value 32", out_n == 1u && (out_log[0] & 255u) == 0x0Bu &&
+          ((out_log[0] >> 8) & 255u) == 0xB0u && ((out_log[0] >> 16) & 127u) == 16u &&
+          ((out_log[0] >> 24) & 127u) == 32u);
+    fm1_in.notes |= 1u << 14;                      /* BLOOM supersedes ROOT */
+    run_ms(5);
+    check("BLOOM wins while ROOT remains held; CC16 becomes 127",
+          morphic_depth[0] == 3u && ((out_log[1] >> 24) & 127u) == 127u);
+    fm1_in.notes &= ~(1u << 14);                   /* reveal ROOT again */
+    run_ms(5);
+    check("releasing BLOOM restores held ROOT; CC16 returns to 32",
+          morphic_depth[0] == 1u && ((out_log[2] >> 24) & 127u) == 32u);
+    fm1_in.notes &= ~(1u << 12);
+    run_ms(5);
+    check("releasing the final depth sends CC16 value 0",
+          morphic_depth[0] == 0u && ((out_log[3] >> 24) & 127u) == 0u && out_n == 4u);
+    sys.midi_usb = 0u;
+
+    /* The gesture offsets sounding MATRIX voices without changing their saved base level. */
+    reset();
+    sys.character = 0;
+    sys.mode = MODE_MATRIX;
+    sys.coupling = 0;
+    sys.lvl[0] = 24;
+    fm1_in.notes = 1u << 0;
+    run_ms(5);
+    v = &voice[0];
+    fm1_in.notes |= 1u << 14;                      /* MATERIE BLOOM */
+    run_ms(120);
+    check("Morphic BLOOM changes a sounding MATRIX voice's TIMBRE", v->dim[D_TIMBRE] > 50);
+    fm1_in.notes &= ~(1u << 14);
+    run_ms(350);
+    check("releasing BLOOM glides the voice back to its knob base", v->dim[D_TIMBRE] == 24 &&
+          sys.lvl[0] == 24u);
     fm1_in.notes = 0;
     run_ms(5);
     synth_kill();
@@ -436,7 +482,7 @@ static void lifecycle_fuzz(void)
 static uint32_t behaviour_run(uint32_t character, uint32_t *notes_out)
 {
     uint32_t ev0, k;
-    static const uint32_t keys[4] = {7, 11, 14, 19};   /* (C4 E4 G4 D5) */
+    static const uint32_t keys[4] = {0, 3, 7, 10};   /* four notes inside the local octave */
     reset();
     character_load_test(character);
     sys.mode = MODE_ECO;
@@ -663,28 +709,28 @@ static void model_tests(void)
     sys.model = PM_FLUX;                         /* FLUX: one voice, gliding */
     run_ms(2);
     press(7);
-    press(12);
-    check("FLUX: a second key glides the one voice there (no new note)", held() == 1u && sys.last_note == 65u &&
-          voice[0].glide == NOTE_INC[65]);
+    press(11);
+    check("FLUX: a second pitch key glides the one voice there (no new note)", held() == 1u && sys.last_note == 64u &&
+          voice[0].glide == NOTE_INC[64]);
     run_ms(100);
-    check("... the pitch arrives", voice[0].inc == NOTE_INC[65]);
-    lift(12);
+    check("... the pitch arrives", voice[0].inc == NOTE_INC[64]);
+    lift(11);
     check("... letting go glides back to the key still held", held() == 1u && voice[0].note == 60u);
     lift(7);
-    check("... the last one ends it", held() == 0u && ev_held[60] == 0u && ev_held[65] == 0u);
+    check("... the last one ends it", held() == 0u && ev_held[60] == 0u && ev_held[64] == 0u);
 
     sys.model = PM_TOTEM;                        /* TOTEM: objects that stay */
     run_ms(2);
     press(2); lift(2);
     check("TOTEM: a low key's drone stays after the key is let go", held() == 1u);
-    press(12); lift(12);
+    press(4); lift(4);
     {
         uint32_t j, ok = 0;
         for (j = 0; j < NVOICE; j++)
-            ok |= voice[j].note == 65u && voice[j].stage != ST_OFF && voice[j].dim[D_RHYTHM] >= 48;
+            ok |= voice[j].note == 57u && voice[j].stage != ST_OFF && voice[j].dim[D_RHYTHM] >= 48;
         check("... a middle key's rhythm cell pulses at RHYTHM 0", held() == 2u && ok);
     }
-    press(20); lift(20);
+    press(8); lift(8);
     check("... a top key's chord (three notes)", held() == 5u);
     press(2); lift(2);
     check("... pressed again: the drone ends", held() == 4u);

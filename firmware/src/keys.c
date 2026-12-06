@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* LIMINAL basis: the keyboard and MIDI in, once per audio block (audio ISR: lowest latency, no locking needed).
  *
- * Keys: the 27 note keys (fm1_in.notes, debounced by the TIMER5 scan in hal/fm1_input.h) at the octave OCT- / OCT+
+ * Keys: 12 local pitch keys plus 15 momentary Morphic controls (fm1_in.notes, debounced by TIMER5); OCT- / OCT+
  * set, as events (events.c), and out on USB MIDI (TX channel). A key remembers the note it started, so changing the
  * octave while a key is down never leaves a note hanging.
  * MIDI in (USB and TRS rings of usb.c / midi_uart.c): note on / off on the RX channel (0: any) as events;
@@ -20,6 +20,7 @@ static uint32_t kb_prev;                         /* fm1_in.notes at the last blo
 static void keys_all_off(void)
 {
     model_reset();                               /* (models.c: the keys' notes, objects, branches) */
+    model_controls_reset();
     ev_note(EV_ALL_OFF, SRC_KEY, 0, 0, 0xFFu);
 }
 
@@ -33,7 +34,10 @@ static void keyboard_block(void)                 /* the keys, through the play m
     for (k = 0; k < NKEYS; k++) {
         if (!((ch >> k) & 1u))
             continue;
-        if ((cur >> k) & 1u) {                   /* down */
+        if (k >= 12u) {                         /* the upper fifteen keys are momentary control gestures */
+            if (!kb_boot_hold)
+                model_control_update(k, (cur >> k) & 1u);
+        } else if ((cur >> k) & 1u) {            /* the lower twelve keys are the local chromatic octave */
             if (!kb_boot_hold)
                 model_down(k);
         } else
@@ -76,6 +80,7 @@ static void keys_init(void)
         kb_note[k] = KB_SILENT;
         totem_on[k] = 0;
     }
+    model_controls_init();
     flux_n = 0;
     flux_sounding = KB_SILENT;
     pm_was = sys.model;

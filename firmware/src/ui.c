@@ -233,6 +233,7 @@ static int settings_save(void)           /* 0 = saved */
 /* ------------------------------------------------------------ screen --- */
 static const char *const ZONE_NAME[ND] = {"PITCH", "MATERIE", "LEVEN", "PULSE", "WERELD"};
 static const char *const ZONE_CELL[ND] = {"PITCH", "MATERIE", "LEVEN", "PULSE", "WERELD"};
+static const char *const MODEL_GRAMMAR[NPM] = {"CHROMATIC", "FIFTHS", "BRANCH", "GLIDE", "OBJECT"};
 
 static void note_name(char *b, uint32_t n)
 {
@@ -510,7 +511,7 @@ static void draw_top(void)                       /* rows 0 .. 115 */
     char b[24], v[8];
     cv_begin(240, 116, T_BG);
     if (sys.world == 3u) {                       /* MANUSCRIPT: controls become an illuminated folio index */
-        static const char *const FOLIO_ZONE[5] = {"PITCH", "MATERIE", "LEVEN", "PULSE", "WERELD"};
+        static const char *const FOLIO_ZONE[6] = {"PITCH", "MAT", "LEV", "PUL", "WER", "LINK"};
         int32_t j;
         cv_line(7, 15, 233, 15, T_DIM);
         cv_text(8, 2, &AF_S, "LIMINAL  /  CODEX", T_THEME);
@@ -518,25 +519,62 @@ static void draw_top(void)                       /* rows 0 .. 115 */
         cv_text(8, 17, &AF_S, "SPECIES", T_DIM);
         cv_text(8, 27, &AF_L, c->name, T_TEXT);
         cv_text(8, 51, &AF_S, PM_NAME[sys.model % NPM], T_THEME);
+        cv_text_r(178, 51, &AF_S, MODEL_GRAMMAR[sys.model % NPM], T_MID, T_BG);
         cv_text(8, 65, &AF_S, MODE_NAME[sys.mode % NMODES], T_MID);
 
-        /* The character's cosmographic seal. */
-        for (j = 0; j <= 12; j++) {
-            uint32_t th = (uint32_t)j * 0x15555555u;
-            int32_t x = 204 + (int32_t)((int64_t)sine_at(th + 0x40000000u) * 20 >> 23);
-            int32_t y = 43 + (int32_t)((int64_t)sine_at(th) * 20 >> 23);
-            if (j) {
-                uint32_t pth = (uint32_t)(j - 1) * 0x15555555u;
-                int32_t px = 204 + (int32_t)((int64_t)sine_at(pth + 0x40000000u) * 20 >> 23);
-                int32_t py = 43 + (int32_t)((int64_t)sine_at(pth) * 20 >> 23);
-                cv_line(px, py, x, y, T_DIM);
+        /* One of five model grammars: an emblem for the way physical keys relate.
+         * These are symbolic signatures, not extra controls or claims about hidden key sensors. */
+        if (sys.model == 0u) {                    /* KEYS: a measured chromatic ladder */
+            cv_line(188, 27, 220, 27, T_DIM);
+            cv_line(188, 43, 220, 43, T_DIM);
+            cv_line(188, 59, 220, 59, T_DIM);
+            for (j = 0; j < 9u; j++) {
+                int32_t x = 190 + (int32_t)j * 4;
+                cv_line(x, 27, x, 34 + (int32_t)(j & 1u) * 3, j % 3u ? T_MID : T_THEME);
+                cv_line(x, 52 - (int32_t)(j & 1u) * 3, x, 59, T_DIM);
             }
-            if (j < 12u && (j & 1u) == 0u) cv_pset(x, y, T_THEME);
+        } else if (sys.model == 1u) {             /* ORBIT: the fifth-cycle, 7 steps around 12 */
+            for (j = 0; j < 12u; j++) {
+                uint32_t t0 = j * 0x15555555u;
+                uint32_t t1 = ((j + 7u) % 12u) * 0x15555555u;
+                int32_t x0 = 204 + (int32_t)((int64_t)sine_at(t0 + 0x40000000u) * 18 >> 23);
+                int32_t y0 = 43 + (int32_t)((int64_t)sine_at(t0) * 18 >> 23);
+                int32_t x1 = 204 + (int32_t)((int64_t)sine_at(t1 + 0x40000000u) * 18 >> 23);
+                int32_t y1 = 43 + (int32_t)((int64_t)sine_at(t1) * 18 >> 23);
+                cv_line(x0, y0, x1, y1, j & 1u ? T_DIM : T_THEME);
+            }
+            cv_frame(201, 40, 7, 7, T_ACCENT);
+        } else if (sys.model == 2u) {             /* MYCELIUM: one root, three branching generations */
+            cv_line(204, 59, 204, 43, T_THEME);
+            cv_line(204, 43, 194, 33, T_MID);
+            cv_line(204, 43, 214, 33, T_MID);
+            cv_line(194, 33, 190, 25, T_DIM);
+            cv_line(194, 33, 198, 24, T_DIM);
+            cv_line(214, 33, 210, 24, T_DIM);
+            cv_line(214, 33, 220, 26, T_DIM);
+            cv_rect(201, 56, 7, 7, T_ACCENT);
+            cv_rect(187, 22, 6, 6, T_THEME);
+            cv_rect(217, 23, 6, 6, T_THEME);
+        } else if (sys.model == 3u) {             /* FLUX: a continuous path with a return */
+            int32_t px = 186, py = 43;
+            for (j = 1; j <= 12u; j++) {
+                int32_t x = 186 + (int32_t)j * 3;
+                int32_t y = 43 + (int32_t)(sine_at(j * 0x15555555u) * 17 >> 23);
+                cv_line(px, py, x, y, j & 1u ? T_THEME : T_MID);
+                px = x; py = y;
+            }
+            cv_line(218, 37, 224, 43, T_ACCENT);
+            cv_line(224, 43, 218, 49, T_ACCENT);
+        } else {                                  /* TOTEM: three persistent object seals */
+            for (j = 0; j < 3u; j++) {
+                int32_t y = 27 + (int32_t)j * 16;
+                cv_line(204, y - 6, 212, y, T_MID);
+                cv_line(212, y, 204, y + 6, T_THEME);
+                cv_line(204, y + 6, 196, y, T_MID);
+                cv_line(196, y, 204, y - 6, T_DIM);
+                cv_pset(204, y, T_ACCENT);
+            }
         }
-        cv_frame(201, 40, 7, 7, T_ACCENT);
-        cv_line(204, 23, 204, 63, T_DIM);
-        cv_line(184, 43, 224, 43, T_DIM);
-        cv_line(204, 43, 214, 32, T_THEME);
 
         /* The existing coupling matrix is rendered as fine marginal connections. */
         for (i = 0; i < ND; i++)
@@ -551,21 +589,19 @@ static void draw_top(void)                       /* rows 0 .. 115 */
                 }
             }
         cv_line(7, 78, 233, 78, T_DIM);
-        for (j = 0; j < 5; j++) {
-            int32_t x = 9 + j * 46, cx = x + 17;
-            int32_t lv = j == 0 ? 127 : sys.lvl[j - 1];
+        for (j = 0; j < 6; j++) {
+            static const char *const KNOB_ID[6] = {"KEY", "K1", "K2", "K3", "K4", "ALGO"};
+            int32_t x = 7 + j * 38, cx = x + 17;
+            int32_t lv = j == 0 ? 127 : j == 5 ? sys.coupling : sys.lvl[j - 1];
             int32_t h = 4 + lv * 14 / 127;
             cv_line(cx, 82, cx, 98, T_LINE);
             cv_rect(cx - 1, 98 - h, 3, h, lv ? T_SEL : T_DIM);
             cv_line(cx - 5, 98 - h, cx, 94 - h, T_THEME);
             cv_line(cx, 94 - h, cx + 5, 98 - h, T_THEME);
             cv_text(x, 101, &AF_S, FOLIO_ZONE[j], lv ? T_TEXT : T_DIM);
-            if (j) {
-                static const char *const KNOB_ID[5] = {"", "K1", "K2", "K3", "K4"};
-                fmt_int(v, lv);
-                cv_text_r(x + 34, 82, &AF_S, v, T_MID, T_BG);
-                cv_text_r(x + 44, 101, &AF_S, KNOB_ID[j], T_MID, T_BG);
-            } else cv_text_r(x + 34, 82, &AF_S, "KEY", T_MID, T_BG);
+            fmt_int(v, lv);
+            cv_text_r(x + 34, 82, &AF_S, v, T_MID, T_BG);
+            cv_text_r(x + 36, 101, &AF_S, KNOB_ID[j], T_MID, T_BG);
         }
         cv_blit(0, 0);
         return;
@@ -643,7 +679,7 @@ static uint16_t mark_ink(uint32_t k, uint32_t age)
 static int32_t note_x(uint32_t note)            /* a note's place across the screen (the keyboard's range) */
 {
     int32_t lo = KEY_BASE_NOTE + 12 * sys.octave;
-    return clamp(((int32_t)note - lo) * 239 / (int32_t)(NKEYS - 1u), 0, 239);
+    return clamp(((int32_t)note - lo) * 239 / 11, 0, 239);
 }
 
 static void canvas_marks(void)                   /* (after the world: on top of it) */
@@ -980,28 +1016,43 @@ static void world_manuscript(void)
  * This is a note-index folio, not a virtual/touch keyboard. Only real key-down and TOTEM states light it. */
 static void draw_key_register(void)
 {
-    uint32_t k;
+    static const char *const ROOT[5] = {"MAT", "LIV", "PUL", "WER", "VER"};
+    uint32_t k, g;
     char lo_name[8], hi_name[8], range[20];
     int32_t lo = KEY_BASE_NOTE + 12 * sys.octave;
     note_name(lo_name, (uint32_t)lo);
-    note_name(hi_name, (uint32_t)(lo + (int32_t)NKEYS - 1));
+    note_name(hi_name, (uint32_t)(lo + 11));
     str_cpy(range, lo_name, sizeof range);
     ui_cat(range, sizeof range, " - ");
     ui_cat(range, sizeof range, hi_name);
-    cv_text(2, 76, &AF_S, "KEYS", T_THEME);
+    cv_text(2, 76, &AF_S, "PITCH / 12", T_THEME);
     cv_text_r(238, 76, &AF_S, range, T_MID, T_BG);
-    cv_line(25, 82, 176, 82, T_DIM);
-    for (k = 0; k < NKEYS; k++) {
-        int32_t x = 26 + (int32_t)(k * 150u) / (NKEYS - 1u);
+    cv_line(25, 85, 137, 85, T_DIM);
+    for (k = 0; k < 12u; k++) {
+        int32_t x = 26 + (int32_t)(k * 109u) / 11u;
         uint16_t ink = (fm1_in.notes >> k) & 1u ? T_ACCENT :
                        totem_on[k] ? T_THEME : T_DIM;
-        int32_t h = (k % 12u == 0u || k == NKEYS - 1u) ? 5 : 3;
-        cv_line(x, 82 - h, x, 82, ink);
+        int32_t h = (k == 0u || k == 6u) ? 6 : 3;
+        cv_line(x, 85 - h, x, 85, ink);
         if ((fm1_in.notes >> k) & 1u)
-            cv_rect(x - 1, 77, 3, 3, T_ACCENT);
+            cv_rect(x - 1, 79, 3, 3, T_ACCENT);
         else if (totem_on[k])
-            cv_rect(x - 1, 78, 3, 2, T_THEME);
+            cv_rect(x - 1, 80, 3, 2, T_THEME);
     }
+    cv_text(2, 89, &AF_S, "MORPHIC", T_THEME);
+    for (g = 0; g < 5u; g++) {
+        int32_t x0 = 145 + (int32_t)g * 18;
+        cv_text(x0, 89, &AF_S, ROOT[g], morphic_depth[g] ? T_THEME : T_MID);
+        for (k = 0; k < 3u; k++) {
+            uint32_t bit = g * 3u + k;
+            uint16_t ink = (morphic_held & (1u << bit)) ?
+                           (morphic_depth[g] == k + 1u ? T_ACCENT : T_MID) : T_DIM;
+            cv_line(x0 + (int32_t)k * 5, 101, x0 + (int32_t)k * 5, 97, ink);
+            if (morphic_depth[g] == k + 1u)
+                cv_rect(x0 + (int32_t)k * 5 - 1, 96, 3, 3, T_ACCENT);
+        }
+    }
+    cv_text(2, 103, &AF_S, "ROOT   GROW   BLOOM", T_DIM);
 }
 
 static void draw_bottom(void)                    /* rows 116 .. 239 */
@@ -1037,7 +1088,7 @@ static void draw_bottom(void)                    /* rows 116 .. 239 */
     ui_cat(b, sizeof b, "   ");
     fmt_int(v, sys.bpm); ui_cat(b, sizeof b, v);
     ui_cat(b, sizeof b, " BPM");
-    cv_text(ink_in(&AF_S, b, 240), 84, &AF_S, b, T_TEXT);
+    cv_text(ink_in(&AF_S, b, 240), 108, &AF_S, b, T_TEXT);
     if (home && sys.page == PAGE_MORPHIC)
         str_cpy(b, "HOME: PRESETS=MODEL SELECT=WORLD ALGO=COUPLING", sizeof b);
     else if (ui_event_ms && fm1_ms - ui_event_ms < 2000u)
@@ -1057,7 +1108,7 @@ static void draw_bottom(void)                    /* rows 116 .. 239 */
         ui_cat(b, sizeof b, "%   ");
         ui_cat(b, sizeof b, UI_VERSION);
     }
-    cv_text(ink_in(&AF_S, b, 240), 104, &AF_S, b, home || ui_event_ms || beh.acting != NBH ? T_THEME : T_DIM);
+    cv_text(ink_in(&AF_S, b, 240), 117, &AF_S, b, home || ui_event_ms || beh.acting != NBH ? T_THEME : T_DIM);
     cv_blit(0, 116);
 }
 
@@ -1119,16 +1170,32 @@ static void ui_leds(void)
     if (fm1_led_anim_on())                               /* the power-on sweep still runs (hal/fm1_led_anim.h) */
         return;
     memset(nl, 0, sizeof nl);
-    for (i = 0; i < NKEYS; i++)
-        if ((notes >> i) & 1u || totem_on[i])  /* (TOTEM: its objects stay lit) */
+    memset(fm1_led_mid, 0, sizeof fm1_led_mid);
+    for (i = 0; i < 12u; i++)
+        if ((notes >> i) & 1u || totem_on[i])
             led_on(nl, 14u + i);
+    /* Five triads: winning depth full, superseded held depths mid, root landmarks mid. */
+    for (i = 0; i < 5u; i++) {
+        uint32_t d, root = 12u + i * 3u;
+        if (!morphic_depth[i])
+            led_on(fm1_led_mid, 14u + root);
+        for (d = 1u; d <= 3u; d++) {
+            uint32_t bit = i * 3u + d - 1u, key = root + d - 1u;
+            if (morphic_held & (1u << bit)) {
+                if (morphic_depth[i] == d)
+                    led_on(nl, 14u + key);
+                else
+                    led_on(fm1_led_mid, 14u + key);
+            }
+        }
+    }
     for (i = 0; i < 14u; i++)
         if ((btns >> i) & 1u)
             led_on(nl, i);
-    if (sys.octave < 0)
-        led_on(nl, panel.btn[B_OCTDN]);
-    if (sys.octave > 0)
-        led_on(nl, panel.btn[B_OCTUP]);
+    if (sys.octave > -3)
+        led_on(fm1_led_mid, panel.btn[B_OCTDN]); /* an available direction: steady mid-level */
+    if (sys.octave < 3)
+        led_on(fm1_led_mid, panel.btn[B_OCTUP]);
     led_on(nl, panel.btn[sys.page != PAGE_MORPHIC ? B_GLO : B_HOME]);
     if (ble_app_status() == BLE_APP_ST_READY)            /* PLAY (red): a BLE MIDI peer is connected */
         led_on(nl, panel.btn[B_PLAY]);
@@ -1140,7 +1207,7 @@ static void ui_leds(void)
 #endif
     for (i = 0; i < FM1_NCOL; i++) {
         fm1_led[i] = nl[i];
-        fm1_led_mid[i] = 0;
+        /* mid-level landmarks were assembled from the Morphic Keyboard state above. */
     }
 }
 
