@@ -117,6 +117,10 @@ GPL-3.0-only, like Felucca; see [LICENSING.md](LICENSING.md) and [CREDITS.md](CR
 The complete creative assignment of every physical FM-1 control — while preserving the familiar workflow — is documented in [LIMINAL — THE PHYSICAL INSTRUMENT](docs/LIMINAL_PHYSICAL_INTERFACE_CRAYON.md).
 
 
+## Core concept — the living Voynich codex
+
+The shared [LIMINAL Core Concept](docs/engineering/LIMINAL_CORE_CONCEPT.md) defines the instrument as a living, Voynich-inspired musical codex. It separates musical reality, the six Voynich-inspired musical grammars and the four existing visual lenses (CONSTELLATION, ORGANISM, TERRAIN and MANUSCRIPT), so the manuscript identity deepens the experience without creating a maze of new screens.
+
 ## Reciprocal instrument philosophy
 
 LIMINAL's next design direction — equal creative initiative, musical (not personal) memory, and instrument-first interaction — is documented for all agents in [THE INSTRUMENT THAT PLAYS BACK](docs/LIMINAL_RECIPROCAL_INSTRUMENT_PHILOSOPHY.md).
