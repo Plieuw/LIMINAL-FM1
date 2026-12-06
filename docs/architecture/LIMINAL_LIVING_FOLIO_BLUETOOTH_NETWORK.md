@@ -127,3 +127,86 @@ Keep the existing contract:
 5. When external MIDI clock is eventually supported, should it be selected per source or follow the first valid clock?
 
 The manuscript remains an artistic grammar, not a decoded translation. The source labels, timing marks and pathways are LIMINAL's own visual language.
+
+
+## Research update — proximity as a musical dimension (GitHub review)
+
+### Findings from the actual FM-1 transport
+
+The existing LIMINAL BLE host scan already receives a signal-strength value for every advertisement:
+- `ble_app_service()` drains `ble_ll_scan_take(pdu, &rssi)`.
+- Each sample is passed to `ble_scan_add(&ba_scan, pdu, n, rssi, fm1_ms)`.
+- The current UI-facing `ble_app_scan_device()` reduces this to coarse bars using `ble_scan_bars()`; it does not expose a continuous per-device signal value.
+
+This is the best first implementation point: retain a bounded, per-device filtered signal estimate from the scan table while the radio is already scanning. Do not start a second scanner or add a new radio loop.
+
+A second promising route exists in public Taixin TXW82x SDK headers: `BLE_IOCTL_GET_RSSI = 16` and `ble_ll_get_rssi(ops)` are exposed by the low-level controller interface. That suggests the chipset can report link RSSI for an active connection. However, the current LIMINAL `ble_app.c` does not expose the controller ops pointer, and the precise return semantics / role coverage have not been verified against the FM-1's shipped SDK binary. Treat this as a research lead, not a proven callable API. Do not reach into vendor internals until the exact SDK version and call context are confirmed.
+
+### Recommended two-layer proximity model
+
+**Layer 1 — passive discovery (first, low risk):**
+- In BLE HOST scanning mode, maintain a small fixed table (e.g. 4–8 entries) of explicitly selected/allowed devices from the existing scan results.
+- Keep the existing scan parser and timestamp. Store raw RSSI, filtered RSSI, last-seen time, address type and a session-local identity.
+- Use RSSI only as a *relative proximity signal*. Do not display metres or imply direction.
+- The user explicitly selects which discovered sources may influence the instrument. Unselected advertisements are ignored after discovery; no background tracking of arbitrary nearby devices.
+- Rotating/private addresses may change. Treat a changed address as a new encounter unless the user reselects/re-identifies it. Avoid persistent address logging.
+
+**Layer 2 — connected-source signal (after SDK verification):**
+- When a BLE-MIDI link is active, sample its link RSSI from the controller only in a bounded main-loop service at a low rate (e.g. 2–4 Hz), never in audio or radio interrupt context.
+- Associate it with the current connection generation/session.
+- On disconnect, mark signal unavailable immediately and release that source's held notes. Preserve only a genuine musical memory, not a live proximity value.
+- Current firmware appears to maintain one active BLE connection, not a set of concurrent independent BLE links. Do not promise multi-connection RSSI until the controller/host stack is proven to support it. Several *advertising* devices can still be compared while scanning.
+
+### Filtering and confidence
+
+RSSI is not a tape measure. Orientation, transmitter power, antenna placement, walls, reflections and body absorption can change it substantially. Use it as a stable gesture, not a literal distance.
+
+Recommended fixed-point pipeline:
+1. Reject invalid / stale samples and clamp to a plausible RSSI range.
+2. Apply a small median-of-3 (or trimmed sample) to reject single-packet spikes.
+3. Apply a time-aware one-pole IIR; update only when a new sample arrives.
+4. Add hysteresis to the proximity bands so the UI and sound do not chatter at boundaries.
+5. Track confidence from sample age and variance. If confidence falls, reduce modulation depth rather than inventing a position.
+6. Reinitialize the filter on a new session; never carry an old device's filter state into a new peer.
+
+Start with qualitative bands (NEAR / MID / FAR / FAINT / LOST), not metres. Allow optional per-device calibration later. Relative ranking among currently selected sources is more honest than a generic distance estimate because different devices transmit at different powers.
+
+### Creative mapping — the ORBITAL FIELD
+
+Each selected source becomes a small orbiting presence in the COSMOGRAPH:
+- The source's *identity* gives it a stable visual glyph and orbit lane for the current session.
+- The *filtered proximity* changes its orbit radius / ring: close sources approach the central instrument; distant sources remain at the outer edge.
+- The *signal confidence* controls how sharply the node is drawn. A stale or uncertain node becomes diffuse, then fades to a remembered mark.
+- The orbit angle is a deterministic identity-derived placement for visual separation only. It is **not** a measured physical direction; one antenna cannot infer bearing.
+- Multiple sources can occupy separate lanes and be compared. A live SYNAPTIC route remains visually distinct from a passive advertisement.
+
+Musical influence should be continuous but bounded and musical:
+- Near: stronger *influence depth* or more direct coupling.
+- Far: slower, softer, more diffuse influence; more memory than direct control.
+- Crossing a band can trigger one restrained event (e.g. a single growth/decay gesture), not repeated triggers from RSSI jitter.
+- Map proximity to a dedicated influence amount, not directly to pitch or master volume by default. Good targets: modulation depth, resonator send, delay feedback within safe bounds, spectral blend, pan *width* or the rate of a slow LFO.
+- Give each source a user-selectable role (SEED / TIDE / ORBIT / MEMORY). A source can contribute MIDI notes and/or proximity influence, independently. Default proximity influence is OFF until explicitly enabled.
+- Preserve the four encoder roles. The selected source's influence can be inspected/adjusted through the existing SYNAPTIC page and PRESETS navigation; no new controls.
+
+### Why not simply estimate metres?
+
+Open GitHub proximity projects use RSSI filtering, calibration and hysteresis, but also acknowledge multipath and orientation errors. Some use a Kalman filter and path-loss model; that is useful when a user truly needs a coarse range estimate, but it adds calibration assumptions and lag. For LIMINAL, a time-aware IIR plus hysteretic musical zones is simpler, smaller and more expressive. We should only add a Kalman filter if FM-1 measurements demonstrate a clear benefit.
+
+### Other BLE devices: a practical compatibility ladder
+
+1. **BLE-MIDI device:** receives and sends actual MIDI events through the existing standard service.
+2. **Ordinary BLE advertiser:** can provide presence/proximity only, if explicitly selected and identifiable during the current scan. It cannot provide arbitrary musical controls unless it broadcasts a documented data format.
+3. **Known custom GATT device:** add a dedicated adapter for that exact service and documented characteristic; translate its values into the normalized LIMINAL source model.
+4. **Phone companion / sensor bridge:** a small companion app can translate phone sensors or app state into a documented custom BLE service. This is the most flexible route for expressive non-MIDI data without pretending every BLE gadget speaks the same language.
+
+No Bluetooth audio input is implied by any of these layers.
+
+### Acceptance additions
+
+- In HOST scan mode, show at least 4 selected advertisements with independent filtered signal and last-seen age, if the existing scan table supplies them.
+- Verify that signal values actually vary on the FM-1 hardware; test stationary, rotating, obstructed and moving cases.
+- A source's orbit radius follows filtered signal, while its angle remains clearly a visual identity lane, not bearing.
+- Low confidence / stale data fades and stops influencing DSP.
+- Band transitions use hysteresis and cannot chatter.
+- A selected source can be excluded immediately; no persistent passive tracking.
+- Connected-link RSSI remains disabled until the exact TXW82x SDK call path is verified on both FM-1 chipsets / builds.
