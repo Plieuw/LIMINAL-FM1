@@ -798,6 +798,93 @@ static void fx_tests(void)
     reset();
 }
 
+/* PHASE ARCHAEOLOGY (synth.c): a note inherits a fading trace of its predecessor, in the HERBARIUM grammar only */
+static void arch_tests(void)
+{
+    uint32_t k, b = NVOICE, peak0;
+    int32_t a0;
+    reset();
+    character_load_test(2);                      /* (ORGANISM: HERBARIUM's grammar) */
+    midi_in(1, 0x90, 60, 100); run_ms(100);
+    midi_in(1, 0x90, 64, 100); run_ms(2);
+    for (k = 0; k < NVOICE; k++)
+        if (voice[k].stage != ST_OFF && voice[k].note == 64u)
+            b = k;
+    a0 = b < NVOICE ? voice[b].arch_amt : 0;
+    check("PHASE ARCHAEOLOGY: the second note carries a trace of the first (HERBARIUM grammar)",
+          b < NVOICE && voice[b].arch_from == 60u && a0 > 3000 && voice[b].arch_inc == NOTE_INC[60]);
+    peak = 0;
+    run_ms(1500);
+    peak0 = (uint32_t)peak;
+    check("... it fades away (~0.2 s to a third), in range", b < NVOICE && voice[b].arch_amt == 0 && peak0 <= 32767u);
+    midi_in(1, 0xB0, 123, 0); run_ms(300);
+    reset();
+    character_load_test(2);
+    fm1_in.notes = 1u << 14;                     /* MATERIE BLOOM held: the trace transformed, a fifth up */
+    run_ms(5);
+    midi_in(1, 0x90, 60, 100); run_ms(50);
+    midi_in(1, 0x90, 67, 100); run_ms(2);
+    b = NVOICE;
+    for (k = 0; k < NVOICE; k++)
+        if (voice[k].stage != ST_OFF && voice[k].note == 67u)
+            b = k;
+    check("... MATERIE BLOOM: stronger, and transformed (the predecessor a fifth up)",
+          b < NVOICE && voice[b].arch_amt > a0 && voice[b].arch_inc == NOTE_INC[60] + (NOTE_INC[60] >> 1));
+    fm1_in.notes = 0;
+    midi_in(1, 0xB0, 123, 0); run_ms(300);
+    reset();
+    character_load_test(0);                      /* (BASIS: the existing engine, no trace) */
+    midi_in(1, 0x90, 60, 100); run_ms(50);
+    midi_in(1, 0x90, 64, 100); run_ms(2);
+    a0 = 0;
+    for (k = 0; k < NVOICE; k++)
+        a0 |= voice[k].arch_amt;
+    check("... not in the other grammars (BASIS sounds as before)", a0 == 0);
+    midi_in(1, 0xB0, 123, 0); run_ms(300);
+    reset();
+}
+
+/* GLYPH memory (glyph.c): finished notes and gestures as descriptors for the screen */
+static void glyph_tests(void)
+{
+    glyph_ev_t g[GLYPH_N];
+    int n;
+    uint32_t ph;
+    reset();
+    sys.bpm = 120;
+    midi_in(1, 0xB0, 123, 0); run_ms(700);       /* (a beat of silence: the next note starts a phrase) */
+    midi_in(1, 0x90, 60, 100); run_ms(200); midi_in(1, 0x80, 60, 0); run_ms(50);
+    midi_in(1, 0x90, 64, 90); run_ms(100); midi_in(1, 0x80, 64, 0); run_ms(50);
+    midi_in(1, 0x90, 67, 80); run_ms(300); midi_in(1, 0x80, 67, 0); run_ms(5);
+    n = glyph_read(g, GLYPH_N);
+    ph = n >= 3 ? g[2].phrase : 0;
+    check("GLYPH: three notes, newest first, with their intervals (0, +4, +3) and lengths",
+          n >= 3 && g[0].kind == GLYPH_NOTE && g[0].a == 67u && g[1].a == 64u && g[2].a == 60u &&
+          g[2].interval == 0 && g[1].interval == 4 && g[0].interval == 3 &&
+          g[2].dur_ms >= 195u && g[2].dur_ms <= 215u && g[0].dur_ms >= 295u && g[0].b == 80u &&
+          g[0].phrase == ph && g[1].phrase == ph);
+    run_ms(800);                                 /* (more than a beat of silence) */
+    midi_in(1, 0x90, 72, 100); run_ms(100); midi_in(1, 0x80, 72, 0); run_ms(5);
+    n = glyph_read(g, 4);
+    check("... after a beat of silence: a new phrase, its first interval 0",
+          n == 4 && g[0].a == 72u && g[0].phrase == (uint8_t)(ph + 1u) && g[0].interval == 0);
+    fm1_in.notes = 1u << 13;                     /* MATERIE GROW held 200 ms, then BLOOM a moment */
+    run_ms(200);
+    fm1_in.notes = 1u << 13 | 1u << 14;
+    run_ms(50);
+    fm1_in.notes = 0;
+    run_ms(10);
+    n = glyph_read(g, 1);
+    check("... a held triad: one GESTURE when let go, its deepest depth (BLOOM) and length",
+          n == 1 && g[0].kind == GLYPH_GESTURE && g[0].a == 0u && g[0].b == 3u && g[0].dur_ms >= 240u);
+    midi_in(1, 0x90, 50, 100); run_ms(20);
+    keys_panic_req = 1; run_ms(10);
+    n = glyph_read(g, 1);
+    check("... a panic ends notes without a descriptor (they did not end by themselves)",
+          n == 1 && g[0].kind == GLYPH_GESTURE);
+    reset();
+}
+
 static void behaviour_tests(void)
 {
     static uint32_t a[128], b[128];
@@ -1448,6 +1535,8 @@ int main(int argc, char **argv)
     behaviour_tests();
     kiem_tests();
     fx_tests();
+    arch_tests();
+    glyph_tests();
     memory_tests();
     breed_tests();
     primitive_tests();

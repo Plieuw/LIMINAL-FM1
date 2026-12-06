@@ -57,6 +57,8 @@ enum { VIS_PLAYER, VIS_PEER, VIS_LATER };
 static uint16_t vis_q[VISQ];
 static volatile uint32_t vis_w;
 
+#include "glyph.c"                               /* (GLYPH memory: every finished note and gesture, for the screen) */
+
 static void ev_dispatch(const lm_ev_t *e)
 {
     uint8_t *on = e->src >= SRC_USB && e->src <= SRC_BLE ? src_on[e->src - SRC_USB] : 0;
@@ -79,6 +81,7 @@ static void ev_dispatch(const lm_ev_t *e)
         vis_w++;
         if (ev_held[e->note] < 255u)
             ev_held[e->note]++;
+        glyph_note_on(e->note, e->vel, e->src);
         synth_note_on(e->note, e->vel, e->zones);   /* (again while held: the synth takes its own voice over) */
         break;
     case EV_NOTE_OFF:
@@ -89,8 +92,10 @@ static void ev_dispatch(const lm_ev_t *e)
         }
         if (!(e->zones & ZONE_PITCH) || !ev_held[e->note])
             return;
-        if (--ev_held[e->note] == 0u)
+        if (--ev_held[e->note] == 0u) {
             synth_note_off(e->note);
+            glyph_note_off(e->note);
+        }
         break;
     case EV_ALL_OFF: {
         uint32_t k;
@@ -98,6 +103,7 @@ static void ev_dispatch(const lm_ev_t *e)
             ev_held[k] = 0;
         for (k = 0; k < 48u; k++)
             src_on[k / 16u][k % 16u] = 0;
+        glyph_all_off();
         synth_all_off();
         break;
     }

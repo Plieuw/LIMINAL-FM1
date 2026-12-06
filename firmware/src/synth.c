@@ -191,7 +191,23 @@ typedef struct {
     int16_t body_cos, body_sin;                  /* BALNEA: mode rotation, Q15 */
     uint32_t body_inc, noise_rnd;
     int32_t transient;                           /* APOTHECA: short deterministic noise excitation, Q15 */
+    uint32_t arch_ph, arch_inc;                  /* PHASE ARCHAEOLOGY: the predecessor's trace in the modulator */
+    int32_t arch_amt;                            /* its depth now, Q15 (0: none; it fades) */
+    uint8_t arch_from;                           /* the note it came from (0xFF: none): the screen's ROOT -> branch */
 } voice_t;
+
+/* PHASE ARCHAEOLOGY (docs/architecture/LIMINAL_LIVING_MANUSCRIPT_EXPERIENCE.md §6, pass 4), behind PHASE_ARCH and
+ * only in the HERBARIUM acoustic grammar (ORGANISM, the HERBARIUM species, hybrids that inherit it): a new note
+ * inherits a fading trace of the note before it. The predecessor's modulator phase carries on in the new voice's
+ * modulator as a second component at the predecessor's own frequency, fading in ~0.3 s: continuity from note to
+ * note, not a repeat of its pitch. MATERIE's triad: ROOT the trace a little stronger, GROW more, BLOOM a transformed
+ * trace (the predecessor a fifth up). The played note stays the reference: the trace only colours its modulator.
+ * Cost: one more sine a sample in a voice while its trace lasts. Off: the sound is the existing engine's. */
+#ifndef PHASE_ARCH
+#define PHASE_ARCH 1
+#endif
+static uint32_t arch_last_inc;                   /* the last note started: its increment, its voice, its note */
+static uint8_t arch_last_v, arch_last_note = 0xFFu;
 static voice_t voice[NVOICE];
 static uint32_t voice_clock;
 static uint32_t c1_blocks;                       /* blocks in which core 1 rendered voices (the screen shows it) */
@@ -340,6 +356,8 @@ static void voice_block(voice_t *v, uint32_t *cinc, uint32_t *minc, int32_t *idx
         *idx = (*idx * (24576 + (v->env >> 11))) >> 15;               /* 0..32766: up to pi radians */
     *pan = v->dim[D_SPACE] * 258;
     *steps = v->dim[D_RHYTHM] ? RHYTHM_STEPS[(v->dim[D_RHYTHM] - 1) * 6 / 127] : 0u;
+    if (v->arch_amt)                             /* PHASE ARCHAEOLOGY: the trace fades (~0.2 s to a third) */
+        v->arch_amt = v->arch_amt > 256 ? v->arch_amt - (v->arch_amt >> 8) - 1 : 0;
     if (v->glide != v->inc) {                    /* FLUX: the pitch glides (~25 ms) to the new note */
         int32_t d = (int32_t)(v->glide - v->inc);
         v->inc += d / 6 ? (uint32_t)(d / 6) : (uint32_t)d;
@@ -375,6 +393,10 @@ static void voice_render(voice_t *v, uint32_t n, int32_t *l, int32_t *r)
             }
         }
         mo = sine_at(v->mph);
+        if (v->arch_amt) {                       /* PHASE ARCHAEOLOGY: the predecessor's trace (|mo| < 1.7 x full) */
+            mo += (sine_at(v->arch_ph) * v->arch_amt) >> 15;
+            v->arch_ph += v->arch_inc;
+        }
         c = sine_at(v->cph + ((uint32_t)(mo * idx) << 1));
         if (fq)                                  /* MATTER, the wavefolder: sin(pi/2 x gain x c), folds back over +-1 */
             c = sine_at((uint32_t)(c * fq) << 7);
@@ -506,6 +528,19 @@ static void synth_note_on(uint32_t note, uint32_t vel, uint32_t zones)
         v->body_re = v->body_im = 0;
         v->body_inc = 0;
         voice_body_tune(v);
+        v->arch_amt = 0;
+        v->arch_from = 0xFFu;
+        if (PHASE_ARCH && blk.acoustic == AC_HERBARIUM && arch_last_note != 0xFFu && arch_last_note != note) {
+            static const int32_t add[4] = {0, 4915, 9830, 16384};   /* (MATERIE's ROOT / GROW / BLOOM) */
+            uint32_t d = morph_gesture[0] > 3u ? 3u : morph_gesture[0];
+            v->arch_amt = 6554 + add[d];         /* (0.2 .. 0.7 of the modulator) */
+            v->arch_inc = d >= 3u ? arch_last_inc + (arch_last_inc >> 1) : arch_last_inc;
+            v->arch_ph = voice[arch_last_v % NVOICE].mph;   /* (the predecessor's phase carries on) */
+            v->arch_from = arch_last_note;
+        }
+        arch_last_inc = NOTE_INC[note];
+        arch_last_note = (uint8_t)note;
+        arch_last_v = (uint8_t)pick;
         for (j = 0; j < ND; j++)
             v->nudge[j] = 0;
         voice_targets(v);
@@ -572,6 +607,9 @@ static void synth_kill(void)                     /* (tests) silence at once */
     for (k = 0; k < 5u; k++)                     /* (and the Morphic field's growth: each test starts from rest) */
         morph_growth[k] = 0;
     fx_reset();                                  /* (the effects' memory too) */
+    arch_last_note = 0xFFu;                      /* (and PHASE ARCHAEOLOGY's predecessor) */
+    for (k = 0; k < NVOICE; k++)
+        voice[k].arch_amt = 0;
 }
 
 static void synth_render(int32_t *out, uint32_t n)

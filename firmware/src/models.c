@@ -51,6 +51,7 @@ static void model_control_update(uint32_t key, uint32_t down)
         }
         if (morphic_depth[group] != win) {
             morphic_depth[group] = (uint8_t)win;
+            glyph_gesture(group, win);           /* (GLYPH memory: a held triad, written when let go) */
             gest_apply(group);
         }
     }

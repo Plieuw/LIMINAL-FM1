@@ -92,6 +92,10 @@ tape-echo, tot ~1,5 s). Wisselen gaat met een korte overgang (geen klik). GLASS 
 zolang je ze vasthoudt). **FX** nog eens sluit de laag; het effect blijft klinken. Uit: SELECT op OFF. Nog niet
 opgeslagen met SAVE. Bij CPU-druk gaat het effect als eerste uit.
 
+**Faselagen (ORGANISM, HERBARIUM).** In deze klankfamilie neemt een nieuwe noot een vervagend spoor van de noot
+ervoor mee in zijn modulatie: een melodie klinkt als één groeiend geheel. MATERIE vasthouden maakt het spoor sterker;
+BLOOM verandert het (de vorige noot een kwint hoger). In de andere karakters klinkt alles als voorheen.
+
 **Kruisen (HYBRID).** De laatste plek onder PRESETS is HYBRID: een nieuwe soort, gekruist uit de twee soorten waarop je
 het laatst speelde (alleen voorbijdraaien telt niet). Speel bijvoorbeeld op ORGANISM, dan op DREAM, en draai naar
 HYBRID: de statusregel toont "ORGANISM x DREAM". Elke dimensie neemt zijn koppelingen van één ouder mee, envelope en
