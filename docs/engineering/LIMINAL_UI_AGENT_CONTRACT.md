@@ -142,6 +142,10 @@ A feature is ready for integration when:
 - Its code compiles in the target configuration.
 - Its tests and unverified assumptions are documented.
 
+## 9A. Usability implementation specification
+
+The practical next-step UI contract is [LIMINAL_USABILITY_LIVING_FOLIO_SPEC.md](LIMINAL_USABILITY_LIVING_FOLIO_SPEC.md). Implement its three priorities in order: (A) persistent PLAY/SHAPE/EXPLORE information hierarchy and encoder feedback, (B) truthful COSMOGRAPH navigation plus a unified LED/screen feedback language, and (C) bounded musical event memory. Treat these as design requirements, not proof of implementation. Preserve the existing source-backed hardware mappings and validate each pass at 240×240.
+
 ## 10. Design north star
 
 Keep the instrument expressive, surprising and welcoming. Let the interface feel like exploring a world rather than configuring a machine. Use restraint: one meaningful visual event is better than many unrelated animations.
