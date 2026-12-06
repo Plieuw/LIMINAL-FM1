@@ -61,6 +61,7 @@ static struct ble_scan_tab ba_scan BLE_POOL;
 static struct ble_peer ba_peer BLE_POOL; /* last peer selected by the user; RAM-only */
 static uint8_t ba_peer_valid, ba_reconnect;
 static uint32_t ba_reconnect_at;
+static uint8_t ba_place_addr[6], ba_place_rand, ba_place_valid; /* explicit, RAM-only PLACE selection */
 #endif
 #endif
 
@@ -77,6 +78,8 @@ void ble_app_init(void)
     ble_zero((uint8_t *)&ba_peer, sizeof ba_peer);
     ba_peer_valid = ba_reconnect = 0u;
     ba_reconnect_at = 0u;
+    ble_zero(ba_place_addr, sizeof ba_place_addr);
+    ba_place_rand = ba_place_valid = 0u;
 #endif
 #endif
 }
@@ -473,6 +476,67 @@ int ble_app_scan_device(uint8_t index, char name[24], int *rssi)
 #endif
 }
 
+uint8_t ble_app_presence_count(void)
+{
+#if BLE_CENTRAL
+    uint8_t idx[BLE_SCAN_N];
+    return (uint8_t)(ba_up ? ble_scan_presence_list(&ba_scan, idx) : 0u);
+#else
+    return 0u;
+#endif
+}
+
+int ble_app_presence_device(uint8_t index, char name[24], uint8_t *strength,
+                            uint8_t *confidence, uint32_t *age_ms, int *selected)
+{
+#if BLE_CENTRAL
+    uint8_t idx[BLE_SCAN_N];
+    uint32_t n = ba_up ? ble_scan_presence_list(&ba_scan, idx) : 0u, k;
+    const struct ble_found *e;
+    if (index >= n)
+        return -1;
+    e = &ba_scan.e[idx[index]];
+    if (name) {
+        for (k = 0; k < 23u && e->name[k]; k++)
+            name[k] = e->name[k];
+        name[k] = 0;
+    }
+    if (strength) *strength = e->strength;
+    if (confidence) *confidence = e->confidence;
+    if (age_ms) *age_ms = fm1_ms - e->seen_ms;
+    if (selected)
+        *selected = ba_place_valid && ba_place_rand == e->addr_rand &&
+                    ble_eq(ba_place_addr, e->addr, 6u);
+    return 0;
+#else
+    (void)index; if (name) name[0] = 0;
+    if (strength) *strength = 0u; if (confidence) *confidence = 0u;
+    if (age_ms) *age_ms = 0u; if (selected) *selected = 0;
+    return -1;
+#endif
+}
+
+int ble_app_presence_select(int index)
+{
+#if BLE_CENTRAL
+    uint8_t idx[BLE_SCAN_N];
+    uint32_t n = ba_up ? ble_scan_presence_list(&ba_scan, idx) : 0u;
+    if (index < 0) {
+        ba_place_valid = 0u;
+        return 0;
+    }
+    if ((uint32_t)index >= n)
+        return -1;
+    ble_cpy(ba_place_addr, ba_scan.e[idx[index]].addr, 6u);
+    ba_place_rand = ba_scan.e[idx[index]].addr_rand;
+    ba_place_valid = 1u;
+    return 0;
+#else
+    (void)index;
+    return -1;
+#endif
+}
+
 int ble_app_connect(uint8_t index)
 {
 #if BLE_CENTRAL
@@ -603,6 +667,12 @@ int ble_app_scan_start(void) { return -1; }
 uint8_t ble_app_scan_count(void) { return 0u; }
 int ble_app_scan_device(uint8_t index, char name[24], int *rssi)
 { (void)index; if (name) name[0] = 0; if (rssi) *rssi = 0; return -1; }
+uint8_t ble_app_presence_count(void) { return 0u; }
+int ble_app_presence_device(uint8_t index, char name[24], uint8_t *strength,
+                            uint8_t *confidence, uint32_t *age_ms, int *selected)
+{ (void)index; if (name) name[0] = 0; if (strength) *strength = 0u;
+  if (confidence) *confidence = 0u; if (age_ms) *age_ms = 0u; if (selected) *selected = 0; return -1; }
+int ble_app_presence_select(int index) { (void)index; return -1; }
 int ble_app_connect(uint8_t index) { (void)index; return -1; }
 void ble_app_disconnect(void) {}
 #endif
