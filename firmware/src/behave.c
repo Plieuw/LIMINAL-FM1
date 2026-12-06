@@ -159,11 +159,11 @@ static void beh_service(void)
     }
     while (bq_r != bq_w) {                       /* the player's notes */
         net_ev_t e = beh_q[bq_r % NETQ];
-        uint32_t t = (now & ~0xFFFFu) | e.delay_ms;
+        uint32_t t = (now >> 16 << 16) | e.delay_ms;
         RING_PUBLISH();
         bq_r++;
         if (t > now)                             /* (the 16-bit time wrapped since) */
-            t -= 0x10000u;
+            t -= 65536u;
         if (e.type == EV_NOTE_ON) {
             if (beh.step && now < beh.busy_until + beh_beat_ms()) {   /* the player plays over a proposal: it yields */
                 beh_cancel_n++;
