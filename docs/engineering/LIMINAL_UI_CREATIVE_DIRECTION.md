@@ -180,3 +180,22 @@ Every UI change must answer:
 8. Can another agent understand the visual grammar and extend it without inventing a conflicting style?
 
 **North star:** the player should feel that their music leaves a world a little different from how they found it.
+
+## 11. First implementation — remembered motif on the canvas
+
+**Status:** IMPLEMENTED in source; CI verification pending.
+
+The first UI feature is now in `firmware/src/ui.c`:
+
+- `canvas_memory()` renders the saved `beh_mem` phrase as a quiet visual trace.
+- It uses the actual remembered note values and onset offsets. It does not invent notes or animate an unrelated pattern.
+- CONSTELLATION renders a connected sequence of small note-stars.
+- ORGANISM renders the same phrase as a small family of buds around the central body.
+- TERRAIN renders it as a faint contour across pitch and time.
+- The trace is deliberately restrained, fixed to the existing maximum of eight remembered notes, and skipped under synth pressure.
+- It is drawn behind the live voice picture and fresh note marks, so the current performance remains visually dominant.
+- The UI screenshot harness now captures all three memory interpretations in addition to the existing world and event screenshots.
+
+This is the first step toward a Musical Memory Garden: the instrument can retain a musical idea and let the player see that it belongs to the continuing life of the current world.
+
+**Verification boundary:** the source and screenshot harness have been committed. The firmware CI run is the next check; this is not yet a claim of hardware-tested rendering or LED behaviour.
